@@ -99,6 +99,16 @@ git apply --whitespace=nowarn "$ROOT/patches/susfs/0001-jack-core-local-addition
 applied+=("susfs_patch_to_4.14.patch@${susfs_sha:0:12} (core files)" "susfs/0001-jack-core-local-additions.patch")
 # sdcardfs sus_path (/sdcard/Android/data and obb) is part of Jack's core
 # since ef537d74 (PR #227), so no extra patch is needed here.
+# sus_path: isolated processes (uid 90000+) must not be allowed. Port of
+# simonpunk's susfs4ksu a5baf90d. Skipped once Jack's core has it.
+isofix="$ROOT/patches/susfs/0002-sus-path-isolated-uid.patch"
+if git apply --reverse --check "$isofix" 2>/dev/null; then
+  echo "  0002-sus-path-isolated-uid.patch: already in Jack's core"
+  applied+=("susfs/0002-sus-path-isolated-uid.patch (already in Jack's core)")
+else
+  git apply --whitespace=nowarn "$isofix"
+  applied+=("susfs/0002-sus-path-isolated-uid.patch")
+fi
 
 log "$ROOT_NAME: $KSU_REPO ($KSU_REF)"
 if [[ "$ROOT_FLAVOR" == bakasu ]]; then
