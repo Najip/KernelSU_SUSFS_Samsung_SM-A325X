@@ -1,11 +1,11 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-11-29T05:40:53Z",
+  "checked": "2026-11-29T16:43:21Z",
   "sources": {
     "aigis": {
-      "commit": "eceab939daefb0a98fc1f015a0ad5e6249c7075a",
-      "date": "2026-11-29T05:17:09Z",
-      "subject": "chore: bump KernelSU to 6a9851e0 [skip ci]",
+      "commit": "8674b6c23f4cf01b29f02e2d7b783c6d59519fa2",
+      "date": "2026-11-29T11:08:03Z",
+      "subject": "chore: bump NoMount to 6849f00 [skip ci]",
       "name": "Aigis kernel",
       "repo": "https://github.com/SlamZDank/Aigis-Kernel-A32",
       "branch": "bpf-5.15-legion"
