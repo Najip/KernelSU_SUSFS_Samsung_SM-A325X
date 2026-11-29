@@ -97,6 +97,20 @@ PY
 sed -e "s|@KERNEL_ID@|$kernel_id|" -e "s|@KERNEL_RELEASE@|$release|" -e "s|@NOMOUNT_MODE@|${NOMOUNT_MODE:-lkm}|" \
   "$ROOT/anykernel/nomount-check.sh" > "$work/nomount-check.sh"
 add_after_boot "$work/nomount-check.sh"
+# ROM check used by the module installers below. Put before the
+# "## end boot install" line, so it comes before every installer added after it.
+python3 - "$ak3/anykernel.sh" "$ROOT/anykernel/rom-check.sh" <<'PY'
+import sys
+p, add = sys.argv[1], open(sys.argv[2]).read()
+s = open(p).read()
+for marker in ("## end boot install", "## end install"):
+    if s.count(marker) == 1:
+        open(p, "w").write(s.replace(marker, add.strip("\n") + "\n" + marker, 1))
+        break
+else:
+    sys.exit("anykernel.sh: no single '## end boot install' or '## end install' line")
+PY
+grep -q '^rom_check() {' "$ak3/anykernel.sh"
 grep -q '^nomount_check;' "$ak3/anykernel.sh"
 # Every zip: the JPEG + BBR fix module (mtk_mm access for apps; BBR by Juan, LumiROM).
 cp -r "$ROOT/anykernel/jpeg-bbr" "$ak3/jpeg-bbr"
@@ -195,6 +209,7 @@ PY
   unzip -p "$vzip_path" valhall/system/vendor/lib64/egl/libGLES_mali.so | cmp - "$vak3/valhall/system/vendor/lib64/egl/libGLES_mali.so"
   unzip -p "$vzip_path" anykernel.sh | grep -q '^valhall_install;'
   unzip -p "$vzip_path" anykernel.sh | grep -q '^jpeg_bbr_install;'
+  unzip -p "$vzip_path" anykernel.sh | grep -q '^rom_check() {'
   unzip -l "$vzip_path" | grep -q 'META-INF/com/google/android/update-binary'
 fi
 

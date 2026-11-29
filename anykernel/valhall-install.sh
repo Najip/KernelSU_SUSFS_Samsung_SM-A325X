@@ -3,8 +3,18 @@
 ## (A32-Mali-Valhall-Drivers-KSU-Module.zip) straight into /data/adb/modules.
 valhall_install() {
   local mod=/data/adb/modules/a32-gpu-upgrade;
-  ui_print " " "Installing the Valhall GPU drivers module...";
+  rom_check;
   mountpoint -q /data 2>/dev/null || mount /data 2>/dev/null;
+  if [ "$ROM_VALHALL" = 1 ]; then
+    # The ROM ships the same r32p1 libraries itself (LumiROM 9.0.4 and newer).
+    ui_print " " "ROM already has the Valhall r32p1 GPU drivers: drivers module not needed.";
+    if [ -d $mod ] || [ -d /data/adb/modules_update/a32-gpu-upgrade ]; then
+      rm -rf $mod /data/adb/modules_update/a32-gpu-upgrade;
+      ui_print "Old Valhall GPU drivers module removed.";
+    fi;
+    return 0;
+  fi;
+  ui_print " " "Installing the Valhall GPU drivers module...";
   if [ ! -d /data/adb ]; then
     ui_print "! /data/adb not found (data not mounted or decrypted)." "! Kernel is installed. Install A32-Mali-Valhall-Drivers-KSU-Module.zip from the KernelSU manager.";
     return 0;
