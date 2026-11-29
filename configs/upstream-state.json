@@ -1,19 +1,19 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-11-28T08:37:24Z",
+  "checked": "2026-11-29T05:40:53Z",
   "sources": {
     "aigis": {
-      "commit": "214d329618ba744df22611468adb8f2cca79e88e",
-      "date": "2026-11-28T06:00:23Z",
-      "subject": "chore: bump KernelSU to 361fff86 [skip ci]",
+      "commit": "eceab939daefb0a98fc1f015a0ad5e6249c7075a",
+      "date": "2026-11-29T05:17:09Z",
+      "subject": "chore: bump KernelSU to 6a9851e0 [skip ci]",
       "name": "Aigis kernel",
       "repo": "https://github.com/SlamZDank/Aigis-Kernel-A32",
       "branch": "bpf-5.15-legion"
     },
     "bakasu": {
-      "commit": "99ff0a27ca5477180da6d70e7387b91b0a9aa5b7",
-      "date": "2026-11-28T06:27:47Z",
-      "subject": "manager: fix dead telegram link",
+      "commit": "6a9851e06ef5173af3f9b4c22231817bec5bb828",
+      "date": "2026-11-29T05:08:48Z",
+      "subject": "kernel: add ksu_advance_original_types compat layer",
       "name": "BakaSU",
       "repo": "https://github.com/Baka-SU/BakaSU",
       "branch": "main"
@@ -27,9 +27,9 @@
       "branch": "tiann-rebase"
     },
     "susfs": {
-      "commit": "ef537d74c6966c2a76d258a4108ec1b40fdd8d1f",
-      "date": "2026-11-27T14:43:02Z",
-      "subject": "susfs_patches: fix: incorrect path under sdcardfs",
+      "commit": "935a98c0d11c02b5bd1db57d2832b66d641568b5",
+      "date": "2026-11-29T03:19:22Z",
+      "subject": "susfs_patches: i_state to i_mapping->flags",
       "name": "Jack's SUSFS (4.14 patch)",
       "repo": "https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd",
       "branch": "mainline",
@@ -45,6 +45,28 @@
     }
   },
   "history": [
+    {
+      "found": "2026-11-29T05:40:53Z",
+      "changed": [
+        "bakasu",
+        "susfs"
+      ],
+      "commits": {
+        "bakasu": "6a9851e06ef5173af3f9b4c22231817bec5bb828",
+        "susfs": "935a98c0d11c02b5bd1db57d2832b66d641568b5"
+      },
+      "build": {
+        "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+        "plan": {
+          "aigis-bakasu": {
+            "mode": "kernel"
+          },
+          "aigis-xxksu": {
+            "mode": "kernel"
+          }
+        }
+      }
+    },
     {
       "found": "2026-11-28T08:37:24Z",
       "changed": [
@@ -208,25 +230,25 @@
   ],
   "files": {
     "aigis-bakasu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46126771548",
-      "date": "2026-11-28T08:38:33Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+      "date": "2026-11-29T05:40:59Z"
     },
     "aigis-bakasu-nomount": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46126771548",
-      "date": "2026-11-28T08:38:33Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+      "date": "2026-11-29T05:40:59Z"
     },
     "aigis-xxksu-nomount": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46126771548",
-      "date": "2026-11-28T08:38:33Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+      "date": "2026-11-29T05:40:59Z"
     },
     "aigis-xxksu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46126771548",
-      "date": "2026-11-28T08:38:33Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+      "date": "2026-11-29T05:40:59Z"
     }
   },
   "last_build": {
-    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46126771548",
-    "date": "2026-11-28T08:38:33Z",
+    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46230195108",
+    "date": "2026-11-29T05:40:59Z",
     "plan": {
       "aigis-bakasu": {
         "mode": "kernel"
