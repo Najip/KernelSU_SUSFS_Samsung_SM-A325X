@@ -40,16 +40,16 @@ Which one to pick: both use the same Aigis kernel, SUSFS and NoMount; only the r
 This table is refreshed automatically each time a full Release is published.
 
 <!-- SOURCES:START -->
-Last release: [build-20261127-147](../../releases/tag/build-20261127-147)
+Last release: [build-20261129-158](../../releases/tag/build-20261129-158)
 
 | Part | Used by | Source | Branch / version | Commit | Commit date |
 |---|---|---|---|---|---|
-| Kernel | Both kernels | [SlamZDank/Aigis-Kernel-A32](https://github.com/SlamZDank/Aigis-Kernel-A32) | `bpf-5.15-legion`, Linux 4.14.357 | [`b6dea3021a3f`](https://github.com/SlamZDank/Aigis-Kernel-A32/commit/b6dea3021a3f7baf62ee1173d1d5b8e3ceb0baa1) | 2026-11-23 |
-| BakaSU (root) | Aigis (BakaSU) | [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU) | `main`, KSU_VERSION 35286, tag v4.2.0-rc3 | [`cac1e79355ef`](https://github.com/Baka-SU/BakaSU/commit/cac1e79355ef451539f5c5ba9dc2bda1c64069de) | 2026-11-26 |
-| xxKSU (root) | Aigis (xxKSU) | [Najip/xxKSU](https://github.com/Najip/xxKSU) | `sync-mojito`, KSU_VERSION 32733, tag v3.3.1-xx-20261126-316ec43c | [`316ec43c73f6`](https://github.com/Najip/xxKSU/commit/316ec43c73f64bf58910b593b12ac9610eaa1999) | 2026-11-26 |
-| SUSFS patch | Both kernels | [JackA1ltman/NonGKI_Kernel_Build_2nd](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd) | `mainline`, SUSFS v2.4.0, `Patches/Patch/susfs_patch_to_4.14.patch` | [`ec069a4e34f9`](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd/commit/ec069a4e34f992d602a6b40d2e211df2516e2865) | 2026-11-18 |
-| BakaSU manager app | Aigis (BakaSU) | [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU) | Actions build [Build Manager #3820](https://github.com/Baka-SU/BakaSU/actions/runs/45853379332), `BakaSU_v4.2.0-rc3_35286-arm64-v8a-release.apk` | [`cac1e79355ef`](https://github.com/Baka-SU/BakaSU/commit/cac1e79355ef451539f5c5ba9dc2bda1c64069de) | 2026-11-26 |
-| xxKSU manager app | Aigis (xxKSU) | [Najip/xxKSU](https://github.com/Najip/xxKSU) | Release [v3.3.1-xx-20261126-316ec43c](https://github.com/Najip/xxKSU/releases/tag/v3.3.1-xx-20261126-316ec43c), `KernelSU_v3.3.1-xx-20261126-316ec43c_32747-release.apk` | [`316ec43c73f6`](https://github.com/Najip/xxKSU/commit/316ec43c73f64bf58910b593b12ac9610eaa1999) | 2026-11-26 |
+| Kernel | Both kernels | [SlamZDank/Aigis-Kernel-A32](https://github.com/SlamZDank/Aigis-Kernel-A32) | `bpf-5.15-legion`, Linux 4.14.357 | [`eceab939daef`](https://github.com/SlamZDank/Aigis-Kernel-A32/commit/eceab939daefb0a98fc1f015a0ad5e6249c7075a) | 2026-11-29 |
+| BakaSU (root) | Aigis (BakaSU) | [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU) | `main`, KSU_VERSION 35292, tag v4.2.0-rc3 | [`6a9851e06ef5`](https://github.com/Baka-SU/BakaSU/commit/6a9851e06ef5173af3f9b4c22231817bec5bb828) | 2026-11-29 |
+| xxKSU (root) | Aigis (xxKSU) | [Najip/xxKSU](https://github.com/Najip/xxKSU) | `sync-mojito`, KSU_VERSION 32733, tag v3.3.1-xx-20261128-a48116fd | [`a48116fd57e3`](https://github.com/Najip/xxKSU/commit/a48116fd57e31b6726b41b63bb8415611fa1ab80) | 2026-11-28 |
+| SUSFS patch | Both kernels | [JackA1ltman/NonGKI_Kernel_Build_2nd](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd) | `mainline`, SUSFS v2.4.0, `Patches/Patch/susfs_patch_to_4.14.patch` | [`e2778a3083ec`](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd/commit/e2778a3083ec63658e7cd3927f5362786bb8d339) | 2026-11-29 |
+| BakaSU manager app | Aigis (BakaSU) | [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU) | Actions build [Build Manager #3851](https://github.com/Baka-SU/BakaSU/actions/runs/46228091503), `BakaSU_v4.2.0-rc3_35292-arm64-v8a-release.apk` | [`6a9851e06ef5`](https://github.com/Baka-SU/BakaSU/commit/6a9851e06ef5173af3f9b4c22231817bec5bb828) | 2026-11-29 |
+| xxKSU manager app | Aigis (xxKSU) | [Najip/xxKSU](https://github.com/Najip/xxKSU) | Release [v3.3.1-xx-20261128-a48116fd](https://github.com/Najip/xxKSU/releases/tag/v3.3.1-xx-20261128-a48116fd), `KernelSU_v3.3.1-xx-20261128-a48116fd_32748-release.apk` | [`a48116fd57e3`](https://github.com/Najip/xxKSU/commit/a48116fd57e31b6726b41b63bb8415611fa1ab80) | 2026-11-28 |
 <!-- SOURCES:END -->
 
 Other parts (pinned in this repo):
