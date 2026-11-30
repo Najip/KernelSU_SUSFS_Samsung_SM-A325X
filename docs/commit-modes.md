@@ -37,7 +37,7 @@ With NoMount `lkm`, a `Pre-release` or `Release` attaches the module ZIP and `no
 
 ## XDA posts
 
-Every full Release (`Release`, or `Release from pre-release`) also makes `XDA-posts-<tag>.txt` (BBCode, made by `scripts/xda_posts.py`, not attached to the release):
+Every full Release (`Release`, or `Release from pre-release`) also makes `XDA-post2-changelog-<tag>.txt` and `XDA-post3-updates-<tag>.txt` (one file per post, BBCode, made by `scripts/xda_posts.py`, not attached to the release):
 
 - **Post #2, changelog**: this release in full (the long build info folded into a spoiler), then a list of the older full Releases with links.
 - **Post #3, updates**: the text of [`docs/xda-updates.txt`](xda-updates.txt) (news, known issues, recommended modules) plus a line with the newest stable release. I edit that file by hand when there is news.

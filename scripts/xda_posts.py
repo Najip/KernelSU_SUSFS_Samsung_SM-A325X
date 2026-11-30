@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Make the XDA thread title and posts #2 (changelog) and #3 (updates) for a full Release, in BBCode.
 
-  xda_posts.py <notes.md> <release-tag> <release-url> <out.txt>   (used by the workflow)
-  xda_posts.py --release <tag> [out.txt]                          (by hand, needs gh)
+  xda_posts.py <notes.md> <release-tag> <release-url> <out-folder>  (used by the workflow)
+  xda_posts.py --release <tag> [out-folder]                       (by hand, needs gh)
 
 Post #2 = the changelog: this release in full (from its release notes),
 then a short list of the older full Releases with links.
 Post #3 = the updates post: the text in docs/xda-updates.txt.
-Open the file, copy each part and replace the whole post on XDA.
+Each goes in its own file: XDA-post2-changelog-<tag>.txt and
+XDA-post3-updates-<tag>.txt (title + OP banner: XDA-title-banner-<tag>.txt).
+Open a file and replace the whole post on XDA with it.
 Post #1 (OP) and the title are in docs/xda-thread.txt and are pasted by hand.
 """
 import json
@@ -139,24 +141,18 @@ def make(md, tag, url, date):
         "",
         updates_text(),
     ]
-    return "\n".join([
-        f"XDA TITLE AND POSTS #2 / #3 FOR {tag} (BBCode)",
-        "Lines starting with \">>\" are notes, do not paste them.",
-        "On XDA: update the thread title if versions changed, then edit post #2 and post #3.",
-        "",
-        ">> ==================== THREAD TITLE ====================",
-        "",
-        title,
-        "",
-        ">> ==================== POST #2: CHANGELOG ====================",
-        "",
-        *post2,
-        "",
-        ">> ==================== POST #3: UPDATES ====================",
-        "",
-        *post3,
-        "",
+    note = 'Lines starting with ">>" are notes, do not paste them.'
+    text2 = "\n".join([
+        f"XDA POST #2 (CHANGELOG) FOR {tag} (BBCode)", note,
+        "On XDA: edit post #2 and replace all of it with the text below.", "",
+        *post2, "",
     ])
+    text3 = "\n".join([
+        f"XDA POST #3 (UPDATES) FOR {tag} (BBCode)", note,
+        "On XDA: edit post #3 and replace all of it with the text below.", "",
+        *post3, "",
+    ])
+    return text2, text3
 
 
 def make_title_banner(md, tag):
@@ -184,7 +180,7 @@ def make_title_banner(md, tag):
 def main(argv):
     if len(argv) >= 2 and argv[0] == "--release":
         tag = argv[1]
-        out = argv[2] if len(argv) > 2 else f"XDA-posts-{tag}.txt"
+        out = argv[2] if len(argv) > 2 else "."
         rel = gh_json(["release", "view", tag, "--json", "body,url,publishedAt"])
         md, url, date = rel["body"], rel["url"], (rel.get("publishedAt") or "")[:10]
     elif len(argv) == 4:
@@ -193,10 +189,15 @@ def main(argv):
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     else:
         sys.exit(__doc__)
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(make(md, tag, url, date or datetime.now(timezone.utc).strftime("%Y-%m-%d")))
-    print(f"XDA posts #2 and #3: {out}")
-    banner_out = os.path.join(os.path.dirname(out), f"XDA-title-banner-{tag}.txt")
+    # out: a folder, or (older callers) a file path whose folder is used.
+    d = out if os.path.isdir(out) or not out.endswith(".txt") else os.path.dirname(out)
+    os.makedirs(d or ".", exist_ok=True)
+    text2, text3 = make(md, tag, url, date or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    for name, text in ((f"XDA-post2-changelog-{tag}.txt", text2), (f"XDA-post3-updates-{tag}.txt", text3)):
+        with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"XDA {name.split('-')[1]}: {os.path.join(d, name)}")
+    banner_out = os.path.join(d, f"XDA-title-banner-{tag}.txt")
     with open(banner_out, "w", encoding="utf-8") as f:
         f.write(make_title_banner(md, tag))
     print(f"XDA title & banner: {banner_out}")

@@ -4,7 +4,7 @@ Paste each part into the XDA editor as it is (it understands BBCode).
 Lines starting with ">>" are notes for me, do not paste them.
 >> Title and post #1 are pasted once (edit them by hand when something big changes).
 >> Posts #2 and #3 are made by scripts/xda_posts.py: every full Release attaches
->> XDA-posts-<tag>.txt with both.
+>> XDA-post2-changelog-<tag>.txt and XDA-post3-updates-<tag>.txt.
 
 >> TITLE (thread title box)
 [KERNEL][A325F/M/N][STABLE] KernelSU (BakaSU / xxKSU) + SUSFS 2.4.0 + NoMount
@@ -134,7 +134,8 @@ Every release lists the exact commits it was built from, so it can be rebuilt 1:
 [B]Last updated:[/B] (XDA fills this in)
 
 >> ==================== POSTS #2 AND #3 ====================
->> #2 = changelog, #3 = updates. Take them from XDA-posts-<tag>.txt on each
+>> #2 = changelog, #3 = updates. Take them from XDA-post2-changelog-<tag>.txt and
+>> XDA-post3-updates-<tag>.txt on each
 >> full Release (or run: python3 scripts/xda_posts.py --release <tag>).
 >> The text of post #3 is kept in docs/xda-updates.txt.
 

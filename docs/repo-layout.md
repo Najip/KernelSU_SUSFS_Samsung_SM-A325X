@@ -14,7 +14,7 @@
 | `tools/collect-logs.sh` | Log collector for TWRP and rooted Android (Termux) |
 | `docs/xda-thread.txt` | XDA thread title and post #1 (BBCode), pasted by hand |
 | `docs/xda-updates.txt` | Text of XDA post #3 (news, known issues, recommended modules), edited by hand |
-| `scripts/xda_posts.py` | Makes `XDA-posts-<tag>.txt` (XDA posts #2 and #3) for every full Release |
+| `scripts/xda_posts.py` | Makes `XDA-post2-changelog-<tag>.txt` and `XDA-post3-updates-<tag>.txt` (XDA posts #2 and #3, one file each) for every full Release |
 | `scripts/telegram_post.py` | Makes `Telegram-post-<tag>.txt`, `.html`, and `.tg.html` (Telegram Markdown and HTML) for every full Release |
 | `scripts/xda_changelog.py` | Turns the release notes into BBCode (used by `xda_posts.py`) |
 | `tools/extract_log.py` | Makes a short version of a GitHub Actions build log (opens a file picker) |

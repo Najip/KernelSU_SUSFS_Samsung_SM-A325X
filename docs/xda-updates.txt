@@ -1,7 +1,7 @@
 >> TEXT OF XDA POST #3 (updates). Edit this by hand: newest news at the top,
 >> keep "Known issues" and "Recommended modules" up to date.
 >> Lines starting with ">>" are notes and are left out. scripts/xda_posts.py adds
->> the title and the "newest stable release" line and puts it into XDA-posts-<tag>.txt.
+>> the title and the "newest stable release" line and puts it into XDA-post3-updates-<tag>.txt.
 >> Put ">> not in Telegram" on the line under an entry's title to keep it out of
 >> the Telegram post (it stays in XDA post #3).
 
