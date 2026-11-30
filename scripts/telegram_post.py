@@ -100,12 +100,12 @@ def make_lines(md, tag, url, date):
     root_p, susfs_p, nomount_p = version_parts(v)
     both = len(v["roots"]) > 1
     if both:
-        about = (f"Aigis kernel (SlamZDank) in two root flavors, pick one: BakaSU {v['bakasu']} or "
+        about = (f"Aigis kernel (@SlamZDank) in two root flavors, pick one: BakaSU {v['bakasu']} or "
                  f"xxKSU {v['xxksu']} (backslashxx). Both have {susfs_p} and {nomount_p}. "
                  "For the Galaxy A32 4G (SM-A325F/M/N). Tested by me on A325F with LumiROM 9.")
         download = "Download (kernel ZIPs + BakaSU and xxKSU managers)"
     else:
-        about = (f"Aigis kernel (SlamZDank) with {root_p} root, {susfs_p} and {nomount_p}, "
+        about = (f"Aigis kernel (@SlamZDank) with {root_p} root, {susfs_p} and {nomount_p}, "
                  "for the Galaxy A32 4G (SM-A325F/M/N). Tested by me on A325F with LumiROM 9.")
         download = f"Download (kernel ZIP + {v['roots'][0]} manager)"
     head = [

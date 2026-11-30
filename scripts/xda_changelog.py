@@ -103,9 +103,8 @@ def main(notes, tag, url, target):
         f"[B]Download:[/B] [URL='{url}']GitHub release {tag}[/URL]",
         "",
     ]
-    tail = ["", "[I]Built automatically with GitHub Actions.[/I]"]
     with open(target, "w", encoding="utf-8") as f:
-        f.write("\n".join(head) + "\n" + convert(md) + "\n" + "\n".join(tail) + "\n")
+        f.write("\n".join(head) + "\n" + convert(md) + "\n")
     print(f"XDA changelog: {target}")
 
 

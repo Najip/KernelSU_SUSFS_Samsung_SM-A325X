@@ -133,7 +133,6 @@ def make(md, tag, url, date):
         post2 += ["", "[SIZE=5][B]Older versions[/B][/SIZE]", "[LIST]"]
         post2 += [f"[*][URL='{RELEASES}/tag/{t}']{t}[/URL] ({d})" for t, d in older]
         post2 += ["[/LIST]"]
-    post2 += ["", "[I]Built automatically with GitHub Actions.[/I]"]
     post3 = [
         "[CENTER][SIZE=6][B]Updates and announcements[/B][/SIZE][/CENTER]",
         f"News, plans and known issues are posted here. Newest stable release: [URL='{url}']{tag}[/URL] ({date}) — {root_p}, {susfs_p}, {nomount_p}.",

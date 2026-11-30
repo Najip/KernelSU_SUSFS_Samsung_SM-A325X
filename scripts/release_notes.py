@@ -43,6 +43,8 @@ def slug(url):
 
 
 def line(repo, c):
+    if is_bot(c):
+        return ""  # dropped by new_commits()
     sha = c["sha"]
     msg = c["commit"]["message"].splitlines()[0]
     return f"- [`{sha[:8]}`](https://github.com/{repo}/commit/{sha}) {msg}"
@@ -107,8 +109,29 @@ def since_date(repo, old, new):
     return [note] + [line(repo, c) for c in out], len(out)
 
 
+# This repo's own bot commits (Upstream check state saves, README table
+# refreshes): still committed, but left out of the release notes.
+BOT_SUBJECT = re.compile(r"^(Upstream check: (only ignored kernel commits|first check|"
+                         r"(aigis|bakasu|xxksu|susfs|nomount)( (aigis|bakasu|xxksu|susfs|nomount))*)$"
+                         r"|README: sources for release )")
+
+
+def is_bot(c):
+    a = (c.get("author") or {}).get("login", "") or c["commit"]["author"]["name"]
+    return a == "github-actions[bot]" and bool(BOT_SUBJECT.match(c["commit"]["message"].splitlines()[0]))
+
+
 def new_commits(repo, old, new, path=None):
-    """Return (lines, total) of commits in old..new (newest first)."""
+    """Return (lines, total) of commits in old..new (newest first), without bot commits."""
+    lines, total = _new_commits(repo, old, new, path)
+    bots = lines.count("")
+    lines = [x for x in lines if x]
+    if bots and not any(x.startswith("- [") for x in lines):
+        lines = [x for x in lines if "older commits were only rebased" not in x]
+    return lines, max(total - bots, 0)
+
+
+def _new_commits(repo, old, new, path=None):
     if old == new:
         return [], 0
     if path:
