@@ -112,7 +112,8 @@ def since_date(repo, old, new):
 # This repo's own bot commits (Upstream check state saves, README table
 # refreshes): still committed, but left out of the release notes.
 BOT_SUBJECT = re.compile(r"^(Upstream check: (only ignored kernel commits|first check|"
-                         r"(aigis|bakasu|xxksu|susfs|nomount)( (aigis|bakasu|xxksu|susfs|nomount))*)$"
+                         r"removed states of deleted branches|"
+                         r"(aigis|bakasu|xxksu|susfs|nomount|anykernel)( (aigis|bakasu|xxksu|susfs|nomount|anykernel))*)$"
                          r"|README: sources for release )")
 
 

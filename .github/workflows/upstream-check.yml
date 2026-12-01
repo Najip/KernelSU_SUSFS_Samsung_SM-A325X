@@ -1,12 +1,27 @@
 name: Upstream check
-run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && ' (manual)' || '' }}
+run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && ' (manual)' || '' }}${{ github.ref_name != github.event.repository.default_branch && format(' [{0}, dry run]', github.ref_name) || '' }}
 
 # Three times a day: did the Aigis kernel, BakaSU (main), Jack's SUSFS 4.14
-# patch or NoMount (master only) get new commits since the last check? The
-# newest commits seen are saved in configs/upstream-state.json on the default
-# branch. When something is new, one Build Kernel run (commit mode Latest,
-# release type Pre-release, NoMount master) rebuilds the kernel (kernel tree,
-# BakaSU or SUSFS changed) or only the NoMount module (NoMount changed).
+# patch, NoMount (master only) or the Aigis AnyKernel get new commits since the
+# last check? Every branch of this repo that has scripts/sources.conf and
+# scripts/upstream_check.py is checked with its own copy of them, so a branch
+# follows the sources it is set up for. When something is new for a branch,
+# one Build Kernel run on that branch (commit mode Latest, release type
+# Pre-release, NoMount master) rebuilds the kernel (kernel tree, BakaSU or
+# SUSFS changed) or only the NoMount module (NoMount changed). Pre-releases of
+# other branches than the default one are tagged <branch>-YYYYMMDD-N.
+#
+# The newest commits each branch has seen are saved on the default branch:
+# configs/upstream-state.json for the default branch, and
+# configs/upstream-state/<branch>.json (slashes as dashes) for the others. A
+# new branch starts from the commits the default branch has seen, so what it
+# is set up to build differently is built at its first check. The state of a
+# deleted branch is removed.
+#
+# Started by hand on another branch than the default one, it is a dry run:
+# every branch is checked and shown in the summary, nothing is built or saved.
+# Repo variable UPSTREAM_SKIP_BRANCHES: branches not to check (space-separated
+# globs, for example "wip/* old-*").
 on:
   schedule:
     # 07:00, 15:00 and 23:00 in Jakarta (UTC+7)
@@ -28,11 +43,11 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  # Branch the CI build runs on. Set the
-  # repo variable UPSTREAM_BUILD_REF to change it; when that branch no longer
-  # exists, the default branch is used.
-  BUILD_REF: ${{ vars.UPSTREAM_BUILD_REF || github.event.repository.default_branch }}
-  STATE: configs/upstream-state.json
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+  DRY_RUN: ${{ github.ref_name != github.event.repository.default_branch }}
+  BUILD: ${{ github.event_name == 'schedule' || inputs.build }}
+  SKIP_BRANCHES: ${{ vars.UPSTREAM_SKIP_BRANCHES }}
+  STATE_DIR: configs/upstream-state
 
 jobs:
   check:
@@ -45,75 +60,151 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
 
-      - name: Use the sources of the build branch
+      - name: Check every branch
         run: |
           set -euo pipefail
-          if ! git fetch -q --depth=1 origin "$BUILD_REF" 2>/dev/null; then
-            echo "::notice::Branch $BUILD_REF not found, using ${{ github.event.repository.default_branch }}."
-            BUILD_REF=${{ github.event.repository.default_branch }}
-            git fetch -q --depth=1 origin "$BUILD_REF"
-          fi
-          echo "BUILD_REF=$BUILD_REF" >> "$GITHUB_ENV"
-          git show FETCH_HEAD:scripts/sources.conf > "$RUNNER_TEMP/sources.conf"
-          git show FETCH_HEAD:scripts/upstream_check.py > "$RUNNER_TEMP/upstream_check.py" 2>/dev/null \
-            || cp scripts/upstream_check.py "$RUNNER_TEMP/upstream_check.py"
-          echo "Build branch: $BUILD_REF"
+          git fetch -q --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'
+          work=$RUNNER_TEMP/upstream
+          rm -rf -- "$work"; mkdir -p "$work/save"
+          summary=$work/summary.md; : > "$summary"
+          state_of() {
+            if [[ $1 == "$DEFAULT_BRANCH" ]]; then echo configs/upstream-state.json
+            else echo "$STATE_DIR/${1//\//-}.json"; fi
+          }
+          out() { sed -n "s/^$2=//p" "$1/out" | tail -n1; }
 
-      - name: Compare with the last check
-        id: check
-        run: python3 "$RUNNER_TEMP/upstream_check.py" "$RUNNER_TEMP/sources.conf" "$STATE"
-
-      - name: Start the Pre-release build of what changed
-        id: build
-        if: steps.check.outputs.changed == 'true' && steps.check.outputs.plan != '{}' && (github.event_name == 'schedule' || inputs.build)
-        # One Build Kernel run (Pre-release, NoMount master): only what changed is
-        # rebuilt (plan.json), the other files are taken from an earlier run.
-        run: python3 "$RUNNER_TEMP/upstream_check.py" start "$STATE" plan.json "$GITHUB_REPOSITORY" "$BUILD_REF"
-
-      - name: Summary
-        run: |
-          {
-            if [[ "${{ steps.check.outputs.first }}" == true ]]; then
-              echo "### First check: commits saved, nothing to compare yet"
-            elif [[ "${{ steps.check.outputs.changed }}" == true ]]; then
-              echo "## New upstream commits"
-              cat changes.md
-              if [[ "${{ steps.build.conclusion }}" == success ]]; then
-                echo "## Pre-release build started (NoMount master)"
-                echo "Only what changed is rebuilt on $BUILD_REF; the rest is taken from the earlier run."
-                echo
-                cat builds.md
+          # The default branch first, then the others.
+          mapfile -t others < <(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin \
+            | grep -vx HEAD | grep -vxF "$DEFAULT_BRANCH" | sort || true)
+          branches=("$DEFAULT_BRANCH" "${others[@]}")
+          kept=() failed=() built=() keys=() lines=()
+          firsts=false moved_any=false n=0
+          for b in "${branches[@]}"; do
+            skip=false
+            set -f
+            for g in $SKIP_BRANCHES; do [[ $b == $g ]] && skip=true; done
+            set +f
+            st=$(state_of "$b")
+            if [[ $skip == true ]]; then
+              kept+=("$st")
+              echo "## \`$b\`: skipped (UPSTREAM_SKIP_BRANCHES)" >> "$summary"
+              continue
+            fi
+            if ! git cat-file -e "origin/$b:scripts/sources.conf" 2>/dev/null \
+               || ! git cat-file -e "origin/$b:scripts/upstream_check.py" 2>/dev/null; then
+              echo "## \`$b\`: skipped (no scripts/sources.conf or scripts/upstream_check.py)" >> "$summary"
+              continue
+            fi
+            kept+=("$st")
+            n=$((n + 1)); d=$work/$n; mkdir -p "$d"; : > "$d/out"
+            git show "origin/$b:scripts/sources.conf" > "$d/sources.conf"
+            git show "origin/$b:scripts/upstream_check.py" > "$d/upstream_check.py"
+            echo "::group::$b"
+            seeded=false
+            if [[ -f $st ]]; then
+              cp "$st" "$d/state.json"
+            elif [[ $b != "$DEFAULT_BRANCH" && -f configs/upstream-state.json ]]; then
+              # New branch: start from the commits the default branch has seen
+              # (not its builds: this branch builds its own files).
+              python3 - configs/upstream-state.json "$d/state.json" <<'PY'
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          json.dump({"sources": s.get("sources", {}), "history": []}, open(sys.argv[2], "w"), indent=2)
+          PY
+              seeded=true
+            fi
+            if ! (cd "$d" && GITHUB_OUTPUT="$d/out" python3 upstream_check.py sources.conf state.json); then
+              echo "::endgroup::"
+              echo "::error::Upstream check failed for $b"
+              failed+=("$b")
+              echo "## \`$b\`: check failed, see the log" >> "$summary"
+              continue
+            fi
+            changed=$(out "$d" changed); first=$(out "$d" first); moved=$(out "$d" moved)
+            plan=$(out "$d" plan); list=$(out "$d" changed_list)
+            build=none
+            if [[ $changed == true && $plan != '{}' ]]; then
+              if [[ $DRY_RUN == true ]]; then build=dry
+              elif [[ $BUILD != true ]]; then build=unticked
+              elif (cd "$d" && python3 upstream_check.py start state.json plan.json "$GITHUB_REPOSITORY" "$b"); then
+                build=started; built+=("$b")
               else
-                echo "No build started (manual check with Build unticked)."
+                build=failed; failed+=("$b")
+                echo "::error::Could not start the build of $b"
               fi
-            else
-              echo "### No new upstream commits"
             fi
-            if [[ -s ignored.md ]]; then
-              echo
-              echo "## Ignored commits (no build)"
-              cat ignored.md
+            echo "::endgroup::"
+            # Saved unless its build did not start (then the next check tries again).
+            if [[ $build != failed && ( $changed == true || $moved == true || $first == true || $seeded == true ) ]]; then
+              mkdir -p "$work/save/$(dirname "$st")"
+              cp "$d/state.json" "$work/save/$st"
+              [[ -n $list ]] && keys+=($list) && lines+=("$b: $list")
+              [[ -z $list && $first == true ]] && firsts=true && lines+=("$b: first check")
+              [[ -z $list && $first != true && $seeded == true ]] && firsts=true && lines+=("$b: new branch, saved")
+              [[ -z $list && $first != true && $seeded != true && $moved == true ]] && moved_any=true && lines+=("$b: only ignored kernel commits")
             fi
-            echo
-            cat sources.md
+            {
+              echo "## \`$b\`"
+              [[ $seeded == true ]] && echo "New branch: compared with the commits \`$DEFAULT_BRANCH\` has seen." && echo
+              if [[ $first == true ]]; then
+                echo "### First check: commits saved, nothing to compare yet"
+              elif [[ $changed == true ]]; then
+                echo "### New upstream commits"
+                cat "$d/changes.md"
+                case $build in
+                  started) echo "### Pre-release build started on \`$b\` (NoMount master)"
+                           echo "Only what changed is rebuilt; the rest is taken from an earlier run of this branch."
+                           echo; cat "$d/builds.md" ;;
+                  dry) echo "Dry run: no build started, nothing saved." ;;
+                  unticked) echo "No build started (manual check with Build unticked)." ;;
+                  failed) echo "**The build could not be started**; this branch's state was not saved, so the next check tries again." ;;
+                esac
+              else
+                echo "### No new upstream commits"
+              fi
+              if [[ -s $d/ignored.md ]]; then echo; echo "### Ignored commits (no build)"; cat "$d/ignored.md"; fi
+              echo; cat "$d/sources.md"; echo
+            } >> "$summary"
+          done
+
+          # States of branches that no longer exist.
+          removed=()
+          if [[ -d $STATE_DIR ]]; then
+            for f in "$STATE_DIR"/*.json; do
+              [[ -e $f ]] || continue
+              printf '%s\n' "${kept[@]}" | grep -xF -- "$f" >/dev/null || removed+=("$f")
+            done
+          fi
+          [[ ${#removed[@]} -gt 0 ]] && echo "Removed states of deleted branches: ${removed[*]}" >> "$summary"
+
+          {
+            [[ $DRY_RUN == true ]] && echo "# Dry run on \`$GITHUB_REF_NAME\`: nothing built or saved" && echo
+            cat "$summary"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save the commits seen
-        if: steps.check.outputs.changed == 'true' || steps.check.outputs.moved == 'true' || steps.check.outputs.first == 'true'
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          cp "$STATE" "$RUNNER_TEMP/state.json"
-          branch=${{ github.event.repository.default_branch }}
-          for attempt in 1 2 3; do
-            git fetch -q origin "$branch" && git reset -q --hard FETCH_HEAD
-            mkdir -p "$(dirname "$STATE")"
-            cp "$RUNNER_TEMP/state.json" "$STATE"
-            git add "$STATE"
-            if git diff --cached --quiet; then echo 'State already saved.'; exit 0; fi
-            git commit -q -m "Upstream check: ${{ steps.check.outputs.changed_list || (steps.check.outputs.first == 'true' && 'first check' || 'only ignored kernel commits') }}"
-            git push -q origin "HEAD:$branch" && exit 0
-            sleep 5
-          done
-          echo '::error::Could not save the upstream state.'; exit 1
+          if [[ $DRY_RUN != true ]] && { [[ -n $(ls -A "$work/save") ]] || [[ ${#removed[@]} -gt 0 ]]; }; then
+            order=(aigis bakasu xxksu susfs nomount anykernel)
+            subj=()
+            for k in "${order[@]}"; do printf '%s\n' "${keys[@]}" | grep -xF -- "$k" >/dev/null && subj+=("$k"); done
+            if [[ ${#subj[@]} -gt 0 ]]; then subject="Upstream check: ${subj[*]}"
+            elif [[ $firsts == true ]]; then subject="Upstream check: first check"
+            elif [[ $moved_any == true ]]; then subject="Upstream check: only ignored kernel commits"
+            else subject="Upstream check: removed states of deleted branches"; fi
+            body=$(printf '%s\n' "${lines[@]}" ${removed[@]+"${removed[@]/#/removed: }"})
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            saved=false
+            for attempt in 1 2 3; do
+              git fetch -q origin "$DEFAULT_BRANCH" && git reset -q --hard FETCH_HEAD
+              cp -a "$work/save/." .
+              for f in "${removed[@]}"; do git rm -q --ignore-unmatch -- "$f"; done
+              [[ -f configs/upstream-state.json ]] && git add -- configs/upstream-state.json
+              [[ -d $STATE_DIR ]] && git add -A -- "$STATE_DIR"
+              if git diff --cached --quiet; then echo 'State already saved.'; saved=true; break; fi
+              git commit -q -m "$subject" -m "$body"
+              if git push -q origin "HEAD:$DEFAULT_BRANCH"; then saved=true; break; fi
+              sleep 5
+            done
+            [[ $saved == true ]] || { echo '::error::Could not save the upstream state.'; exit 1; }
+          fi
+          [[ ${#failed[@]} -eq 0 ]] || { echo "::error::Failed: ${failed[*]}"; exit 1; }
