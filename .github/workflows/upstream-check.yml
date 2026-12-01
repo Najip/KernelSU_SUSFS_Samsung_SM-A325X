@@ -1,5 +1,5 @@
 name: Upstream check
-run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && ' (manual)' || '' }}${{ github.ref_name != github.event.repository.default_branch && format(' [{0}, dry run]', github.ref_name) || '' }}
+run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && format(' (manual) [{0}{1}]', github.ref_name, github.ref_name != github.event.repository.default_branch && !inputs.real_run && ', dry run' || '') || '' }}
 
 # Three times a day: did the Aigis kernel, BakaSU (main), Jack's SUSFS 4.14
 # patch, NoMount (master only) or the Aigis AnyKernel get new commits since the
@@ -18,8 +18,10 @@ run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && ' (manua
 # is set up to build differently is built at its first check. The state of a
 # deleted branch is removed.
 #
-# Started by hand on another branch than the default one, it is a dry run:
-# every branch is checked and shown in the summary, nothing is built or saved.
+# The scheduled check checks every branch. Started by hand, it checks only
+# the branch it is started on ("Use workflow from"). On another branch than
+# the default one that is a dry run (shown in the summary, nothing built or
+# saved) unless "Real run" is ticked, to try a changed check before merging.
 # Repo variable UPSTREAM_SKIP_BRANCHES: branches not to check (space-separated
 # globs, for example "wip/* old-*").
 on:
@@ -32,6 +34,10 @@ on:
         description: 'Start the CI build when something changed (untick = only check and save)'
         type: boolean
         default: true
+      real_run:
+        description: 'Real run: when started on another branch than main, build and save for real (unticked = dry run)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,7 +50,9 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
   DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-  DRY_RUN: ${{ github.ref_name != github.event.repository.default_branch }}
+  DRY_RUN: ${{ github.ref_name != github.event.repository.default_branch && !inputs.real_run }}
+  # Manual runs: only the branch the run was started on.
+  ONLY_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || '' }}
   BUILD: ${{ github.event_name == 'schedule' || inputs.build }}
   SKIP_BRANCHES: ${{ vars.UPSTREAM_SKIP_BRANCHES }}
   STATE_DIR: configs/upstream-state
@@ -85,6 +93,11 @@ jobs:
             for g in $SKIP_BRANCHES; do [[ $b == $g ]] && skip=true; done
             set +f
             st=$(state_of "$b")
+            if [[ -n $ONLY_BRANCH && $b != "$ONLY_BRANCH" ]]; then
+              # Not checked by this manual run: its state stays as it is.
+              kept+=("$st")
+              continue
+            fi
             if [[ $skip == true ]]; then
               kept+=("$st")
               echo "## \`$b\`: skipped (UPSTREAM_SKIP_BRANCHES)" >> "$summary"
@@ -179,6 +192,7 @@ jobs:
 
           {
             [[ $DRY_RUN == true ]] && echo "# Dry run on \`$GITHUB_REF_NAME\`: nothing built or saved" && echo
+            [[ -n $ONLY_BRANCH ]] && echo "Manual run: only \`$ONLY_BRANCH\` was checked." && echo
             cat "$summary"
           } >> "$GITHUB_STEP_SUMMARY"
 
