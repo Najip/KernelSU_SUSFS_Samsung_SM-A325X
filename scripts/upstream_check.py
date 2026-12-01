@@ -18,6 +18,10 @@ Watched (Aigis with BakaSU is the only kernel):
                 (the 4.14 patch the build uses)
   nomount       NOMOUNT_REPO, master branch only. Commits that only touch docs
                 are ignored.
+  anykernel     AK3_REPO / AK3_REF, only commits that touched the AK3_FROM_TREE
+                folder: the AnyKernel the zip is packed with, which Aigis keeps
+                on its kernel-ci branch since 30 Nov 2026. A change rebuilds
+                both kernels like a kernel change.
 
 Only what changed is rebuilt, in one Build Kernel run (Latest, Pre-release,
 NoMount master). The plan (plan= in $GITHUB_OUTPUT) says: kernel = build it
@@ -48,11 +52,12 @@ MAX_HISTORY = 50
 
 def conf(path, source):
     """Values of sources.conf for one KERNEL_SOURCE (the file is bash)."""
-    keys = ["KERNEL_REPO", "KERNEL_REF", "KSU_REPO", "KSU_REF", "SUSFS_REPO", "SUSFS_REF", "SUSFS_PATCH", "NOMOUNT_REPO"]
+    keys = ["KERNEL_REPO", "KERNEL_REF", "KSU_REPO", "KSU_REF", "SUSFS_REPO", "SUSFS_REF", "SUSFS_PATCH", "NOMOUNT_REPO",
+            "AK3_FROM_TREE", "AK3_REPO", "AK3_REF"]
     script = f'KERNEL_SOURCE={source}; . "$1" >/dev/null; ' + "; ".join(f'echo "{k}=${{{k}}}"' for k in keys)
     out = subprocess.check_output(["bash", "-c", script, "conf", path], text=True,
                                   env={k: v for k, v in os.environ.items()
-                                       if not k.startswith(("KERNEL_", "KSU_", "SUSFS_", "NOMOUNT_"))})
+                                       if not k.startswith(("KERNEL_", "KSU_", "SUSFS_", "NOMOUNT_", "AK3_"))})
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
@@ -239,6 +244,9 @@ def main(conf_path, state_path):
         # NoMount: master only.
         "nomount": ("NoMount", slug(bk["NOMOUNT_REPO"]), "master", None),
     }
+    # AnyKernel folder of the zip, when it comes from another branch than the kernel.
+    if bk.get("AK3_REPO") and bk.get("AK3_REF") and bk.get("AK3_FROM_TREE") and bk["AK3_REF"] != bk["KERNEL_REF"]:
+        watched["anykernel"] = ("Aigis AnyKernel", slug(bk["AK3_REPO"]), bk["AK3_REF"], bk["AK3_FROM_TREE"])
     # xxKSU: watch its newest release, not the branch tip (its APK must exist).
     pin = {}
     if slug(xk["KSU_REPO"]).lower() == "najip/xxksu" and not re.fullmatch(r"[0-9a-f]{40}", xk["KSU_REF"]):
@@ -333,7 +341,7 @@ def build_plan(changed):
     """Per kernel: kernel (build), nomount (keep the kernel, build NoMount) or reuse."""
     c = set(changed)
     full = set()
-    if c & {"aigis", "susfs"}:
+    if c & {"aigis", "susfs", "anykernel"}:
         full = set(KERNELS)
     else:
         if "bakasu" in c:

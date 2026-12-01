@@ -11,6 +11,30 @@ index 8c4c1cb0f..8417b8778 100644
 +	bool "xxKSU direct parent-kernel hooks"
 +	depends on KSU=y
 +	default y
+diff --git a/arch/arm64/configs/a32_slamzdank_defconfig b/arch/arm64/configs/a32_slamzdank_defconfig
+index c394487f0..10e1484b7 100644
+--- a/arch/arm64/configs/a32_slamzdank_defconfig
++++ b/arch/arm64/configs/a32_slamzdank_defconfig
+@@ -5993,3 +5993,7 @@ CONFIG_ARCH_HAS_SG_CHAIN=y
+ CONFIG_SBITMAP=y
+ # CONFIG_STRING_SELFTEST is not set
+ CONFIG_ZRAM_DEF_COMP_LZ4=y
++
++# ReSukiSU + No Mount
++CONFIG_KSU_MANUAL_HOOK=y
++CONFIG_NOMOUNT=y
+diff --git a/arch/arm64/configs/a32_vigus_defconfig b/arch/arm64/configs/a32_vigus_defconfig
+index 7a717298c..9043bcb0d 100644
+--- a/arch/arm64/configs/a32_vigus_defconfig
++++ b/arch/arm64/configs/a32_vigus_defconfig
+@@ -5964,3 +5964,7 @@ CONFIG_SG_POOL=y
+ CONFIG_ARCH_HAS_SG_CHAIN=y
+ CONFIG_SBITMAP=y
+ # CONFIG_STRING_SELFTEST is not set
++
++# ReSukiSU
++CONFIG_KSU_MANUAL_HOOK=y
++CONFIG_KPM=y
 diff --git a/arch/arm64/configs/xxksu-aigis.config b/arch/arm64/configs/xxksu-aigis.config
 new file mode 100644
 index 000000000..9912e0893
@@ -92,43 +116,61 @@ index 35bbbcae6..90103b723 100644
  
  			if (!user)
  				break;
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index 04353fb1a..ba61f1eb3 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -253,4 +253,5 @@ source "drivers/battery/fuelgauge/sm5714_fuelgauge/Kconfig" # ADDED BY LEGO AUTO
+ source "drivers/usb/typec/sm/sm5714/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ source "drivers/battery/charger/sm5714_charger/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ source "drivers/battery/common/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 4710a7e30..0a59c313f 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -232,3 +232,6 @@ obj-y += battery/fuelgauge/sm5714_fuelgauge/ # ADDED BY LEGO AUTOMATICALLY: DO N
+ obj-y += usb/typec/sm/sm5714/ # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ obj-y += battery/charger/sm5714_charger/ # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ obj-y += battery/common/ # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
++
++
++obj-$(CONFIG_KSU) += kernelsu/
 diff --git a/drivers/input/input.c b/drivers/input/input.c
-index 865bf6a47..93c19e320 100644
+index 5db75c06c..93c19e320 100644
 --- a/drivers/input/input.c
 +++ b/drivers/input/input.c
-@@ -377,17 +377,20 @@ static int input_get_disposition(struct input_dev *dev,
+@@ -376,10 +376,21 @@ static int input_get_disposition(struct input_dev *dev,
+ 	*pval = value;
  	return disposition;
  }
- #ifdef CONFIG_KSU
--extern bool ksu_input_hook __read_mostly;
++#ifdef CONFIG_KSU
 +extern struct static_key_true ksu_is_input_hook_enabled;
- extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
- #endif
++extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
++#endif
 +
  static void input_handle_event(struct input_dev *dev,
  			       unsigned int type, unsigned int code, int value)
  {
  	int disposition = input_get_disposition(dev, type, code, &value);
--#ifdef CONFIG_KSU
--	if (unlikely(ksu_input_hook))
 +#if defined(CONFIG_KSU_SUSFS) && !defined(CONFIG_XXKSU_MANUAL_HOOKS)
 +	if (static_branch_unlikely(&ksu_is_input_hook_enabled))
- 		ksu_handle_input_handle_event(&type, &code, &value);
- #endif
++		ksu_handle_input_handle_event(&type, &code, &value);
++#endif
 +
 +
  	if (disposition != INPUT_IGNORE_EVENT && type != EV_SYN)
  		add_input_randomness(type, code, value);
  
 diff --git a/fs/Kconfig b/fs/Kconfig
-index 416d6c43c..256df6a13 100644
+index 618151063..256df6a13 100644
 --- a/fs/Kconfig
 +++ b/fs/Kconfig
-@@ -316,5 +316,6 @@ source "fs/nls/Kconfig"
+@@ -316,4 +316,6 @@ source "fs/nls/Kconfig"
  source "fs/dlm/Kconfig"
  source "fs/unicode/Kconfig"
  
--source "fs/nomount/Kconfig"
 +source "fs/Kconfig.susfs"
 +
  endmenu
@@ -210,7 +252,7 @@ index 000000000..0bc339fb4
 +
 +endmenu
 diff --git a/fs/Makefile b/fs/Makefile
-index 503254738..f2cfc0e1d 100644
+index d08e7ddb1..f2cfc0e1d 100644
 --- a/fs/Makefile
 +++ b/fs/Makefile
 @@ -15,12 +15,26 @@ obj-y :=	open.o read_write.o file_table.o super.o \
@@ -240,6 +282,12 @@ index 503254738..f2cfc0e1d 100644
  obj-$(CONFIG_PROC_FS) += proc_namespace.o
  obj-$(CONFIG_PROC_DLOG) += dlog_hook.o
  
+@@ -138,3 +152,5 @@ obj-$(CONFIG_CEPH_FS)		+= ceph/
+ obj-$(CONFIG_PSTORE)		+= pstore/
+ obj-$(CONFIG_EFIVAR_FS)		+= efivarfs/
+ obj-$(CONFIG_EROFS_FS)		+= erofs/
++
++obj-$(CONFIG_NOMOUNT) += nomount/
 diff --git a/fs/bakasu_preinit.h b/fs/bakasu_preinit.h
 new file mode 100644
 index 000000000..c9e107f99
@@ -307,7 +355,7 @@ index 000000000..c9e107f99
 +
 +#endif
 diff --git a/fs/exec.c b/fs/exec.c
-index 2b8cc2167..88a5c0e9d 100644
+index f69f466cc..88a5c0e9d 100644
 --- a/fs/exec.c
 +++ b/fs/exec.c
 @@ -1,3 +1,4 @@
@@ -429,7 +477,7 @@ index 2b8cc2167..88a5c0e9d 100644
  out_free:
  	free_bprm(bprm);
  	kfree(pathbuf);
-@@ -2063,36 +2131,36 @@ out_files:
+@@ -2063,6 +2131,25 @@ out_files:
  	if (displaced)
  		reset_files_struct(displaced);
  out_ret:
@@ -455,37 +503,7 @@ index 2b8cc2167..88a5c0e9d 100644
  	if (filename)
  		putname(filename);
  	return retval;
- }
- 
--#ifdef CONFIG_KSU_MANUAL_HOOK
--__attribute__((hot))
--extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
--				void *argv, void *envp, int *flags);
--__attribute__((hot))
--extern int ksu_handle_post_execveat(int *fd, struct filename **filename_ptr,
--				void *argv, void *envp, int *flags, int *retval);
--#endif
- static int do_execveat_common(int fd, struct filename *filename,
- 			      struct user_arg_ptr argv,
- 			      struct user_arg_ptr envp,
- 			      int flags)
- {
--#ifdef CONFIG_KSU_MANUAL_HOOK
--	int retval;
--	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
--	
--	retval = __do_execve_file(fd, filename, argv, envp, flags, NULL);
--	
--	ksu_handle_post_execveat(&fd, &filename, &argv, &envp, &flags, &retval);
--	
--	return retval;
--#else
- 	return __do_execve_file(fd, filename, argv, envp, flags, NULL);
--#endif
- }
- 
- int do_execve_file(struct file *file, void *__argv, void *__envp)
-@@ -2102,7 +2170,6 @@ int do_execve_file(struct file *file, void *__argv, void *__envp)
+@@ -2083,7 +2170,6 @@ int do_execve_file(struct file *file, void *__argv, void *__envp)
  
  	return __do_execve_file(AT_FDCWD, NULL, argv, envp, 0, file);
  }
@@ -493,7 +511,7 @@ index 2b8cc2167..88a5c0e9d 100644
  int do_execve(struct filename *filename,
  	const char __user *const __user *__argv,
  	const char __user *const __user *__envp)
-@@ -2190,6 +2257,10 @@ SYSCALL_DEFINE3(execve,
+@@ -2171,6 +2257,10 @@ SYSCALL_DEFINE3(execve,
  		const char __user *const __user *, argv,
  		const char __user *const __user *, envp)
  {
@@ -504,7 +522,7 @@ index 2b8cc2167..88a5c0e9d 100644
  #ifdef CONFIG_KDP_CRED
  	struct filename *path = getname(filename);
  	int error = PTR_ERR(path);
-@@ -2243,6 +2314,10 @@ SYSCALL_DEFINE5(execveat,
+@@ -2224,6 +2314,10 @@ SYSCALL_DEFINE5(execveat,
  		const char __user *const __user *, envp,
  		int, flags)
  {
@@ -515,7 +533,7 @@ index 2b8cc2167..88a5c0e9d 100644
  	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
  
  	return do_execveat(fd,
-@@ -2255,6 +2330,10 @@ COMPAT_SYSCALL_DEFINE3(execve, const char __user *, filename,
+@@ -2236,6 +2330,10 @@ COMPAT_SYSCALL_DEFINE3(execve, const char __user *, filename,
  	const compat_uptr_t __user *, argv,
  	const compat_uptr_t __user *, envp)
  {
@@ -526,7 +544,7 @@ index 2b8cc2167..88a5c0e9d 100644
  	return compat_do_execve(getname(filename), argv, envp);
  }
  
-@@ -2264,6 +2343,10 @@ COMPAT_SYSCALL_DEFINE5(execveat, int, fd,
+@@ -2245,6 +2343,10 @@ COMPAT_SYSCALL_DEFINE5(execveat, int, fd,
  		       const compat_uptr_t __user *, envp,
  		       int,  flags)
  {
@@ -1548,7 +1566,7 @@ index d309171b6..6366b2ea2 100644
  			   inode_mark->wd, inode->i_ino, inode->i_sb->s_dev,
  			   inotify_mark_user_mask(mark));
 diff --git a/fs/open.c b/fs/open.c
-index 5d562e5a4..4dc4d73d6 100644
+index 812bb26ab..4dc4d73d6 100644
 --- a/fs/open.c
 +++ b/fs/open.c
 @@ -31,6 +31,9 @@
@@ -1561,17 +1579,7 @@ index 5d562e5a4..4dc4d73d6 100644
  
  #include "internal.h"
  
-@@ -353,16 +356,19 @@ SYSCALL_DEFINE4(fallocate, int, fd, int, mode, loff_t, offset, loff_t, len)
- 	}
- 	return error;
- }
--#ifdef CONFIG_KSU_MANUAL_HOOK
--__attribute__((hot)) 
--extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
--				int *mode, int *flags);
--#endif
- /*
-  * access() needs to use the real uid/gid, not the effective uid/gid.
+@@ -358,6 +361,14 @@ SYSCALL_DEFINE4(fallocate, int, fd, int, mode, loff_t, offset, loff_t, len)
   * We do this by temporarily clearing all FS-related capabilities and
   * switching the fsuid/fsgid around to the real ones.
   */
@@ -1586,20 +1594,18 @@ index 5d562e5a4..4dc4d73d6 100644
  SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
  {
  	const struct cred *old_cred;
-@@ -372,9 +378,10 @@ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
+@@ -367,6 +378,10 @@ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
  	struct vfsmount *mnt;
  	int res;
  	unsigned int lookup_flags = LOOKUP_FOLLOW;
--#ifdef CONFIG_KSU_MANUAL_HOOK
--	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
 +#ifdef CONFIG_KSU_SUSFS
 +	struct filename *fname = NULL;
- #endif
++#endif
 +
  	if (mode & ~S_IRWXO)	/* where's F_OK, X_OK, W_OK, R_OK? */
  		return -EINVAL;
  
-@@ -416,7 +423,23 @@ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
+@@ -408,7 +423,23 @@ SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
  
  	old_cred = override_creds(override_cred);
  retry:
@@ -2672,7 +2678,7 @@ index e6f4c7b88..0c5e360f9 100644
  }
  #endif
 diff --git a/fs/stat.c b/fs/stat.c
-index 7a1fb50b1..85ca41b29 100644
+index 7c9eb3451..85ca41b29 100644
 --- a/fs/stat.c
 +++ b/fs/stat.c
 @@ -20,6 +20,23 @@
@@ -2790,34 +2796,15 @@ index 7a1fb50b1..85ca41b29 100644
  	if (error)
  		goto out;
  
-@@ -352,34 +416,18 @@ SYSCALL_DEFINE2(newlstat, const char __user *, filename,
+@@ -352,7 +416,6 @@ SYSCALL_DEFINE2(newlstat, const char __user *, filename,
  
  	return cp_new_stat(&stat, statbuf);
  }
 -
--#ifdef CONFIG_KSU_MANUAL_HOOK
--__attribute__((hot)) 
--extern int ksu_handle_stat(int *dfd, const char __user **filename_user,
--				int *flags);
--
--extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);
--#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)
--extern void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr); // optional
--#endif
--#endif
--
  #if !defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_SYS_NEWFSTATAT)
  SYSCALL_DEFINE4(newfstatat, int, dfd, const char __user *, filename,
  		struct stat __user *, statbuf, int, flag)
- {
- 	struct kstat stat;
- 	int error;
--#ifdef CONFIG_KSU_MANUAL_HOOK
--	ksu_handle_stat(&dfd, &filename, &flag);
--#endif
- 	error = vfs_fstatat(dfd, filename, &stat, flag);
- 	if (error)
- 		return error;
+@@ -365,7 +428,6 @@ SYSCALL_DEFINE4(newfstatat, int, dfd, const char __user *, filename,
  	return cp_new_stat(&stat, statbuf);
  }
  #endif
@@ -2825,52 +2812,34 @@ index 7a1fb50b1..85ca41b29 100644
  SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
  {
  	struct kstat stat;
-@@ -387,11 +435,10 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
+@@ -373,7 +435,10 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
  
  	if (!error)
  		error = cp_new_stat(&stat, statbuf);
 -
--#ifdef CONFIG_KSU_MANUAL_HOOK
 +#ifdef CONFIG_XXKSU_MANUAL_HOOKS
 +	/* xxKSU: report init.rc size including the injected KernelSU rc lines. */
- 	ksu_handle_newfstat_ret(&fd, &statbuf);
- #endif
--
++	ksu_handle_newfstat_ret(&fd, &statbuf);
++#endif
  	return error;
  }
  
-@@ -511,11 +558,10 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
+@@ -493,7 +558,10 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
  
  	if (!error)
  		error = cp_new_stat64(&stat, statbuf);
 -
--#ifdef CONFIG_KSU_MANUAL_HOOK // for 32-bit
 +#ifdef CONFIG_XXKSU_MANUAL_HOOKS
 +	/* xxKSU: same init.rc size fix for a 32-bit init. */
- 	ksu_handle_fstat64_ret(&fd, &statbuf);
- #endif
--
++	ksu_handle_fstat64_ret(&fd, &statbuf);
++#endif
  	return error;
  }
  
-@@ -524,9 +570,6 @@ SYSCALL_DEFINE4(fstatat64, int, dfd, const char __user *, filename,
- {
- 	struct kstat stat;
- 	int error;
--#ifdef CONFIG_KSU_MANUAL_HOOK // 32-bit su
--	ksu_handle_stat(&dfd, &filename, &flag); 
--#endif
- 	error = vfs_fstatat(dfd, filename, &stat, flag);
- 	if (error)
- 		return error;
-@@ -682,11 +725,6 @@ COMPAT_SYSCALL_DEFINE2(newfstat, unsigned int, fd,
+@@ -657,7 +725,6 @@ COMPAT_SYSCALL_DEFINE2(newfstat, unsigned int, fd,
  
  	if (!error)
  		error = cp_compat_stat(&stat, statbuf);
--
--#ifdef CONFIG_KSU_MANUAL_HOOK
--	ksu_handle_newfstat_ret(&fd, &statbuf);
--#endif
 -
  	return error;
  }
@@ -5490,19 +5459,17 @@ index 862fc2e6e..12d1e1c48 100644
  }
  
 diff --git a/kernel/reboot.c b/kernel/reboot.c
-index bb28dc908..2d57757e0 100644
+index 38553308a..2d57757e0 100644
 --- a/kernel/reboot.c
 +++ b/kernel/reboot.c
-@@ -282,18 +282,33 @@ static DEFINE_MUTEX(reboot_mutex);
+@@ -282,12 +282,33 @@ static DEFINE_MUTEX(reboot_mutex);
   *
   * reboot doesn't sync: do that yourself before calling this.
   */
--#ifdef CONFIG_KSU_MANUAL_HOOK
--extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);
 +#ifdef CONFIG_KSU_SUSFS
 +#include <linux/susfs.h>
 +#include <linux/susfs_ksu.h>
- #endif
++#endif
 +
  SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
  		void __user *, arg)
@@ -5510,8 +5477,6 @@ index bb28dc908..2d57757e0 100644
  	struct pid_namespace *pid_ns = task_active_pid_ns(current);
  	char buffer[256];
  	int ret = 0;
--#ifdef CONFIG_KSU_MANUAL_HOOK
--	ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
 +#ifdef CONFIG_KSU_SUSFS
 +	if (system_state == SYSTEM_RUNNING &&
 +	    (u32)magic1 == SUSFS_KSU_INSTALL_MAGIC1) {
@@ -5523,7 +5488,7 @@ index bb28dc908..2d57757e0 100644
 +			susfs_set_priority_uid_filter(&arg);
 +			return 0;
 +		}
- #endif
++#endif
 +		return ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
 +	}
 +#endif
@@ -6035,3 +6000,34 @@ index 0cfa51c50..1e3eebbe4 100644
  };
  
  static ssize_t selinux_transaction_write(struct file *file, const char __user *buf, size_t size, loff_t *pos)
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index 5f9bdcdcb..52d7e40dd 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -105,7 +105,7 @@ static int context_struct_to_string(struct policydb *policydb,
+ 				    char **scontext,
+ 				    u32 *scontext_len);
+ 
+-static void context_struct_compute_av(struct policydb *policydb,
++void context_struct_compute_av(struct policydb *policydb,
+ 				      struct context *scontext,
+ 				      struct context *tcontext,
+ 				      u16 tclass,
+@@ -464,7 +464,7 @@ static int dump_masked_av_helper(void *k, void *d, void *args)
+ 	return 0;
+ }
+ 
+-static void security_dump_masked_av(struct policydb *policydb,
++void security_dump_masked_av(struct policydb *policydb,
+ 				    struct context *scontext,
+ 				    struct context *tcontext,
+ 				    u16 tclass,
+@@ -626,7 +626,7 @@ void services_compute_xperms_drivers(
+  * Compute access vectors and extended permissions based on a context
+  * structure pair for the permissions in a particular class.
+  */
+-static void context_struct_compute_av(struct policydb *policydb,
++void context_struct_compute_av(struct policydb *policydb,
+ 				      struct context *scontext,
+ 				      struct context *tcontext,
+ 				      u16 tclass,

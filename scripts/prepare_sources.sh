@@ -67,6 +67,23 @@ kernel_subject=$(git show -s --format=%s HEAD)
 rm -rf -- out KernelSU NoMount fs/nomount .gitmodules drivers/kernelsu
 
 applied=()
+# AnyKernel folder for the zip (scripts/package_zip.sh packs AK3_FROM_TREE from
+# the kernel tree). Aigis keeps it on its kernel-ci branch since 30 Nov 2026,
+# so when the kernel branch has none it is copied in from AK3_REPO at AK3_REF.
+if [[ -n "${AK3_FROM_TREE:-}" && ! -f "$AK3_FROM_TREE/anykernel.sh" ]]; then
+  [[ -n "${AK3_REPO:-}" && -n "${AK3_REF:-}" ]] \
+    || { echo "The kernel tree has no $AK3_FROM_TREE folder and AK3_REPO / AK3_REF are not set" >&2; exit 1; }
+  log "AnyKernel: $AK3_REPO ($AK3_REF), folder $AK3_FROM_TREE"
+  ak3_up=$(mktemp -d)
+  fetch "$AK3_REPO" "$AK3_REF" "$ak3_up"
+  [[ -f "$ak3_up/$AK3_FROM_TREE/anykernel.sh" ]] \
+    || { echo "$AK3_REPO ($AK3_REF) has no $AK3_FROM_TREE/anykernel.sh" >&2; exit 1; }
+  ak3_sha=$(git -C "$ak3_up" rev-parse HEAD)
+  rm -rf -- "$AK3_FROM_TREE"
+  cp -a "$ak3_up/$AK3_FROM_TREE" "$AK3_FROM_TREE"
+  rm -rf -- "$ak3_up"
+  applied+=("AnyKernel: $AK3_FROM_TREE of $AK3_REF @ ${ak3_sha:0:12}")
+fi
 log "Converting the tree to the BakaSU + SUSFS layout"
 git apply --whitespace=nowarn "$ROOT/patches/$KERNEL_BASE_PATCH"
 applied+=("$KERNEL_BASE_PATCH")

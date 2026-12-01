@@ -4,7 +4,8 @@
 
 The **Upstream check** workflow runs three times a day (07:00, 15:00 and 23:00 Jakarta time) and looks for new commits in:
 
-- the Aigis kernel (`bpf-5.15-legion`)
+- the Aigis kernel (`kernel-4.14-bpf5.15-legion`)
+- the Aigis AnyKernel folder (`kernel-ci`, only commits that changed `AnyKernel/`), which the kernel ZIP is packed with
 - BakaSU (`main`)
 - xxKSU ([Najip/xxKSU](https://github.com/Najip/xxKSU) `sync-mojito`, which follows backslashxx's mojito updates). New xxKSU releases also start a pre-release build right away from Najip/xxKSU itself (secret `KERNEL_DISPATCH_TOKEN`), so this check is the backup.
 - Jack's SUSFS (`mainline`), only commits that changed the 4.14 patch the build uses
@@ -17,7 +18,7 @@ What gets built:
 
 | New commit in | Result |
 |---|---|
-| Aigis kernel, BakaSU, xxKSU or SUSFS patch | kernel and NoMount module built (for the flavor that changed, both for the kernel and SUSFS) |
+| Aigis kernel or AnyKernel, BakaSU, xxKSU or SUSFS patch | kernel and NoMount module built (for the flavor that changed, both for the kernel and SUSFS) |
 | NoMount only | kernel ZIP kept from the earlier automatic run, NoMount module built from the saved kernel kit (no kernel compile) |
 
 The check passes this to Build Kernel in its `reuse` box. In manual runs leave it empty for a normal build, or paste a run link (or just its number) to keep that run's kernel ZIP. Its NoMount module is kept too when it has one from the chosen **NoMount branch**; otherwise a new one is built from its kernel kit. `nomount <run link>` always builds a new NoMount module. It needs commit mode `Latest` and NoMount `lkm`; release type `CI`, `Pre-release` or `Release` (a full Release of that tested run, Verified not needed). A kept kernel comes from the last automatic run, or from the run that last built it; if that run failed or its files have expired (30 days), the kernel is built instead. Each kept kernel's `build-info.txt` names the run its ZIP was taken from. The run summary of the check has a **File / Built in run** table that marks each file as a new build or reused. The started run is checked by its title; the check fails if it is not the planned one.

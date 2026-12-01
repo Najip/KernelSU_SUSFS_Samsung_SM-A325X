@@ -6,7 +6,7 @@ One kernel, Aigis, is built in two root flavors: **BakaSU** and **xxKSU**. The *
 
 ## Aigis kernel
 
-- The [Aigis kernel by SlamZDank](https://github.com/SlamZDank/Aigis-Kernel-A32) from its default branch `bpf-5.15-legion` (BPF backports and the Android 15+ `netbpfload` workaround), with the SUSFS hooks of its `bpf-5.15-legion-susfs` branch.
+- The [Aigis kernel by SlamZDank](https://github.com/SlamZDank/Aigis-Kernel-A32) from its branch `kernel-4.14-bpf5.15-legion` (BPF backports and the Android 15+ `netbpfload` workaround), with the SUSFS hooks of its `bpf-5.15-legion-susfs` branch. Since 30 Nov 2026 that branch is the plain kernel source: Aigis moved KernelSU, NoMount, AnyKernel and its CI to the `kernel-ci` branch (now its default branch) and no longer updates `bpf-5.15-legion`. The base patch puts back the KernelSU integration the old branch had, and the AnyKernel folder is taken from `kernel-ci`.
 - Aigis keeps its own CPU/GPU tuning.
 - **Valhall GPU** (ticked by default, allowed with every release type): ticked = the Aigis Valhall r32p1 setup with their GPU tuning. There is one ZIP, which writes the r32p1 dtb and also installs their [Valhall drivers module](https://github.com/SlamZDank/Aigis-Kernel-A32/releases/download/GPU-Update/A32-Mali-Valhall-Drivers-KSU-Module.zip) (no kernel-only ZIP). ZIP names get `-vgpu`. Unticked = stock A32 GPU (`patches/base/0002-aigis-stock-gpu.patch`).
 - **Compiler**: `aigis` (default) = ZyC Clang 14.0.6 the way the Aigis CI builds it; `main` = AOSP Clang 14 (ZIP names get `-aospclang`).
