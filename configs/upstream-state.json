@@ -1,6 +1,6 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-12-03T01:11:56Z",
+  "checked": "2026-12-03T17:51:00Z",
   "sources": {
     "aigis": {
       "commit": "8674b6c23f4cf01b29f02e2d7b783c6d59519fa2",
@@ -11,9 +11,9 @@
       "branch": "bpf-5.15-legion"
     },
     "bakasu": {
-      "commit": "8f80c0678b562177ebd96ac7a5b5310e6a21cb72",
-      "date": "2026-12-02T13:22:57Z",
-      "subject": "kernel: recover unexported Clang target flags for preinit runner (#688)",
+      "commit": "7752a11d391a24887045e7a6cc3679bc5fa038f7",
+      "date": "2026-12-03T12:27:26Z",
+      "subject": "manager: keep ksu:// shortcuts working with the alternative icon (#677)",
       "name": "BakaSU",
       "repo": "https://github.com/Baka-SU/BakaSU",
       "branch": "main"
@@ -45,6 +45,27 @@
     }
   },
   "history": [
+    {
+      "found": "2026-12-03T17:51:00Z",
+      "changed": [
+        "bakasu"
+      ],
+      "commits": {
+        "bakasu": "7752a11d391a24887045e7a6cc3679bc5fa038f7"
+      },
+      "build": {
+        "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47167098435",
+        "plan": {
+          "aigis-bakasu": {
+            "mode": "kernel"
+          },
+          "aigis-xxksu": {
+            "mode": "reuse",
+            "run": "47009720505"
+          }
+        }
+      }
+    },
     {
       "found": "2026-12-03T01:11:56Z",
       "changed": [
@@ -354,12 +375,12 @@
   ],
   "files": {
     "aigis-bakasu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46893110847",
-      "date": "2026-12-02T13:35:23Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47167098435",
+      "date": "2026-12-03T17:51:04Z"
     },
     "aigis-bakasu-nomount": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/46893110847",
-      "date": "2026-12-02T13:35:23Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47167098435",
+      "date": "2026-12-03T17:51:04Z"
     },
     "aigis-xxksu-nomount": {
       "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47009720505",
@@ -371,15 +392,15 @@
     }
   },
   "last_build": {
-    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47009720505",
-    "date": "2026-12-03T01:13:13Z",
+    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/47167098435",
+    "date": "2026-12-03T17:51:04Z",
     "plan": {
       "aigis-bakasu": {
-        "mode": "reuse",
-        "run": "46893110847"
+        "mode": "kernel"
       },
       "aigis-xxksu": {
-        "mode": "kernel"
+        "mode": "reuse",
+        "run": "47009720505"
       }
     }
   }
