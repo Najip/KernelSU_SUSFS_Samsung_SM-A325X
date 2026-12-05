@@ -22,7 +22,7 @@
 | `patches/kernelsu/` | Small changes to xxKSU itself (native wrappers, SUSFS lifecycle calls) |
 | `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files |
 | `patches/bakasu/` | Takes out the kernel's own SELinux hide hooks (BakaSU does them itself) |
-| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM) and flashlight fixes (SM5714, by aartzz) |
+| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), WiFi GRO flush fix and IPv4 list RX fix |
 | `configs/a325x-bakasu-susfs.config`, `configs/a325x-xxksu-susfs.config` | Options the finished kernel config must have (BakaSU / xxKSU) |
 | `configs/verified.json` | Commits pinned by the last successful `Promoted` build |
 | `scripts/resolve_commits.py` | Picks the commits for Latest, Verified and Promoted |
