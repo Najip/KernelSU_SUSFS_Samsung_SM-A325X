@@ -217,6 +217,27 @@ else
   git apply --whitespace=nowarn "$flashfix"
   applied+=("0002-flashlight-sm5714.patch")
 fi
+# WiFi fixes: 0003 flushes RX packets the wlan driver still holds for GRO
+# when it leaves GRO mode (held packets were never delivered and their flows
+# stalled until an interface reset); 0004 makes the backported IPv4 list
+# receive path deliver each packet once, as upstream 4.19 does. Both are
+# skipped if the tree already has them, and a changed tree where one no
+# longer fits gives a loud warning instead of a failed build.
+for wf in "$ROOT"/patches/kernel/0003-*.patch "$ROOT"/patches/kernel/0004-*.patch; do
+  wfname=$(basename "$wf")
+  if git apply --reverse --check "$wf" 2>/dev/null; then
+    echo "  $wfname: already in the kernel tree"
+    applied+=("$wfname (already in the tree)")
+  elif git apply --check --whitespace=nowarn "$wf" 2>/dev/null; then
+    echo "  $wfname"
+    git apply --whitespace=nowarn "$wf"
+    applied+=("$wfname")
+  else
+    echo "::warning::$wfname no longer fits the kernel tree and was SKIPPED"
+    echo "  WARNING: $wfname no longer fits the kernel tree, SKIPPED"
+    applied+=("$wfname SKIPPED (no longer fits the tree)")
+  fi
+done
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
   log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"

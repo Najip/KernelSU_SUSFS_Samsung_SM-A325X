@@ -1,0 +1,32 @@
+WiFi: flush GRO packets held by the wlan driver when it leaves GRO mode,
+so TCP flows do not stall until an interface reset (airplane mode).
+
+diff --git a/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c b/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
+index 597968a..6214099 100644
+--- a/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
++++ b/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
+@@ -1280,6 +1280,24 @@ uint32_t kalRxIndicateOnePkt(IN struct GLUE_INFO
+ 		DBGLOG_LIMITED(INIT, INFO, "napi_gro_receive:%p\n", prNetDev);
+ 		return WLAN_STATUS_SUCCESS;
+ 	}
++	if (ucBssIdx < MAX_BSSID_NUM) {
++		/* GRO engages only while the RX throughput of this BSS stays
++		 * above GROEnableTput, and kal_gro_flush() only runs from the
++		 * branch above.  When the throughput drops, packets still held
++		 * in napi->gro_list would never be handed to the stack and
++		 * their flows would stall until the interface is reset, so
++		 * hand them to the stack here instead.
++		 */
++		prNetDevPrivate = (struct NETDEV_PRIVATE_GLUE_INFO *)
++			netdev_priv(prNetDev);
++		if (prNetDevPrivate->napi.gro_count) {
++			preempt_disable();
++			spin_lock_bh(&prNetDevPrivate->napi_spinlock);
++			napi_gro_flush(&prNetDevPrivate->napi, false);
++			spin_unlock_bh(&prNetDevPrivate->napi_spinlock);
++			preempt_enable();
++		}
++	}
+ #endif
+ 	if (!in_interrupt())
+ 		netif_rx_ni(prSkb);
