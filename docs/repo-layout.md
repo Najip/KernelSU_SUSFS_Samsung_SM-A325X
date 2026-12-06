@@ -23,6 +23,7 @@
 | `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files, and fixes for hooks that were not ported correctly to 4.14 |
 | `anykernel/companion/`, `anykernel/companion-install.sh` | The companion module that every kernel ZIP carries (a copy of `module/` of [A325X-Aigis-Najip-Companion](https://github.com/Najip/A325X-Aigis-Najip-Companion); `SOURCE` says from which commit) and the part of the flasher that installs it |
 | `scripts/sync_companion.sh` | Copies the module from a clone of its own repo into `anykernel/companion/` |
+| `scripts/package_companion.sh`, `.github/workflows/companion.yml` | Makes the companion module ZIP; the workflow **Build Companion ZIP** makes only that ZIP, without a kernel |
 | `scripts/test_fixes.py` | The test fixes and the commits that added them; turns the **Test fixes** box (names, `all`, commit SHA or link) into fix names |
 | `scripts/susfs_hook_drift.py`, `configs/susfs-hook-baseline.txt` | Warns when Jack's patch gains or changes a hook that this tree does not have (the tree keeps its own copy of the hooks) |
 | `patches/bakasu/` | Takes out the kernel's own SELinux hide hooks (BakaSU does them itself) |

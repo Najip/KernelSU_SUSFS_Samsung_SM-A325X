@@ -41,3 +41,9 @@ A module only needs three files from the kernel it is built for: `.config`, `Mod
 To build a module with a kit, the run downloads and patches the same sources, copies the kit's `.config`, runs `make modules_prepare` (a minute or two instead of a full compile), adds the kit's `Module.symvers` and builds only NoMount. It checks that the `.config` and the kernel release match the kit, and that the module's `vermagic` matches.
 
 This is used by `Promoted`, by the upstream check (NoMount changed) and by **NoMount only** (it replaced the old separate NoMount LKM workflow). For **NoMount only**, the kit is looked up by the exact kernel: the same kernel, BakaSU and SUSFS commits, and the same build-repo patches, configs and build scripts. If no kit matches (for example a new upstream commit since the last full build), the kernel is compiled once in that run to match the module, and no kernel ZIP is made. **NoMount only** needs NoMount `lkm` and release type `CI`, and does not work with `Promoted`.
+
+## Companion module ZIP only
+
+**Build Companion ZIP** (Actions, on the left) makes only `A325X-Aigis-Najip-Companion-<version>.zip`, without building a kernel; it takes a few seconds. Press **Run workflow**, pick the branch under **Use workflow from**, and download the ZIP from **Artifacts** of the run. It is the same file that Build Kernel attaches next to the kernel ZIP. Install it from the root manager.
+
+The module itself is developed in its own repo; `scripts/sync_companion.sh` copies it into `anykernel/companion/`, and that copy is what both workflows use.

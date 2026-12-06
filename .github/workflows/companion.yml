@@ -3,12 +3,10 @@ run-name: A325X companion module ZIP only${{ github.ref_name != 'main' && format
 
 # Makes only the companion module ZIP (A325X-Aigis-Najip-Companion-<version>.zip),
 # without building a kernel: a few seconds instead of a quarter of an hour.
-#
-# STUB: the module is not on main yet. It lives on the branch
-# "companion-module" until it is tested, and this file is here so that the
-# workflow shows up under Actions (GitHub only lists a workflow that is on the
-# default branch). To use it now: Run workflow, and pick "companion-module"
-# under "Use workflow from". Merging that branch replaces this stub.
+# It is the same file that Build Kernel attaches next to the kernel ZIP
+# (scripts/package_companion.sh makes both), from anykernel/companion of the
+# branch picked under "Use workflow from". Nothing is published: the ZIP is
+# under Artifacts of the run. Install it from the root manager.
 
 on:
   workflow_dispatch:
@@ -21,10 +19,34 @@ jobs:
     name: Companion module ZIP
     runs-on: ubuntu-latest
     steps:
-      - name: Not on this branch yet
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            anykernel/companion
+            scripts/package_companion.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Make the module ZIP
         run: |
-          msg="The companion module is not on '${{ github.ref_name }}' yet. Run this workflow again and pick the branch 'companion-module' under 'Use workflow from'."
-          echo "::error::$msg"
-          echo "### No ZIP was made" >> "$GITHUB_STEP_SUMMARY"
-          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+          set -euo pipefail
+          zip=$(bash scripts/package_companion.sh "$RUNNER_TEMP/companion")
+          echo "ZIP_PATH=$zip" >> "$GITHUB_ENV"
+          {
+            echo "### Companion module ZIP: \`$(basename "$zip")\`"
+            echo '```'
+            cat anykernel/companion/module.prop
+            echo
+            cat anykernel/companion/SOURCE
+            echo "SHA256: $(sha256sum "$zip" | cut -d' ' -f1)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the module ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.ZIP_PATH }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30

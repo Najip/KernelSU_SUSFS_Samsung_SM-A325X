@@ -131,11 +131,7 @@ if [[ "${COMPANION:-true}" == true ]]; then
   rm -rf "$ak3/companion/META-INF" "$ak3/companion/customize.sh" "$ak3/companion/SOURCE"
   add_after_boot "$ROOT/anykernel/companion-install.sh"
   grep -q '^companion_install;' "$ak3/anykernel.sh"
-  mkdir -p "$PACKAGE_DIR/companion"
-  czip="$PACKAGE_DIR/companion/A325X-Aigis-Najip-Companion-$cver.zip"
-  (cd "$ROOT/anykernel/companion" && zip -qr9X "$czip" . -x SOURCE '*~')
-  unzip -tq "$czip"
-  unzip -l "$czip" | grep -q 'META-INF/com/google/android/update-binary'
+  czip=$(bash "$ROOT/scripts/package_companion.sh" "$PACKAGE_DIR/companion")
   companion_line="$cver, installed to /data/adb/modules/a325x_aigis_najip_companion (also as $(basename "$czip"))"
 fi
 dtb_line="not included (the phone's current dtb is kept)"
