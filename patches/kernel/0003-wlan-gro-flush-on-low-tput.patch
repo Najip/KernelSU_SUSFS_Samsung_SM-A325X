@@ -1,11 +1,16 @@
 WiFi: flush GRO packets held by the wlan driver when it leaves GRO mode,
 so TCP flows do not stall until an interface reset (airplane mode).
 
-diff --git a/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c b/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
-index 597968a..6214099 100644
---- a/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
-+++ b/drivers/misc/mediatek/connectivity/wlan/core/gen4m/os/linux/gl_kal.c
-@@ -1280,6 +1280,24 @@ uint32_t kalRxIndicateOnePkt(IN struct GLUE_INFO
+The tree has two copies of this driver. The kernel compiles
+connectivity/wlan_drv_gen4m/ (see connectivity/Makefile); the copy in
+connectivity/wlan/core/gen4m/ is not built. The first version of this
+patch changed the copy that is not built, so it did nothing.
+
+diff --git a/drivers/misc/mediatek/connectivity/wlan_drv_gen4m/os/linux/gl_kal.c b/drivers/misc/mediatek/connectivity/wlan_drv_gen4m/os/linux/gl_kal.c
+index 3d6ad2ce5..4bc5d496d 100644
+--- a/drivers/misc/mediatek/connectivity/wlan_drv_gen4m/os/linux/gl_kal.c
++++ b/drivers/misc/mediatek/connectivity/wlan_drv_gen4m/os/linux/gl_kal.c
+@@ -1282,6 +1282,24 @@ uint32_t kalRxIndicateOnePkt(IN struct GLUE_INFO
  		DBGLOG_LIMITED(INIT, INFO, "napi_gro_receive:%p\n", prNetDev);
  		return WLAN_STATUS_SUCCESS;
  	}
