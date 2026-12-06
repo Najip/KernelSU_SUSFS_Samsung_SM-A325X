@@ -41,7 +41,7 @@ companion_install() {
   chcon -R u:object_r:system_file:s0 $mod 2>/dev/null;
   ui_print "Companion module $(sed -n 's/^version=//p' $mod/module.prop) installed$([ $off = 1 ] && echo ' (still turned off, as before)').";
   if [ $hot = 1 ]; then
-    ui_print "It is ready now; its power plans work after the reboot into this kernel.";
+    ui_print "It is ready now, no reboot needed for the module itself.";
   else
     ui_print "Open it from the root manager to pick a power plan.";
   fi;
