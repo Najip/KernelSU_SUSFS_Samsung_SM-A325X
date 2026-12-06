@@ -23,7 +23,7 @@
 | `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files, and fixes for hooks that were not ported correctly to 4.14 |
 | `scripts/susfs_hook_drift.py`, `configs/susfs-hook-baseline.txt` | Warns when Jack's patch gains or changes a hook that this tree does not have (the tree keeps its own copy of the hooks) |
 | `patches/bakasu/` | Takes out the kernel's own SELinux hide hooks (BakaSU does them itself) |
-| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), WiFi GRO flush fix and IPv4 list RX fix |
+| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), WiFi GRO flush fix, IPv4 list RX fix and the GPU frequency floor fix (Valhall build) |
 | `configs/a325x-bakasu-susfs.config`, `configs/a325x-xxksu-susfs.config` | Options the finished kernel config must have (BakaSU / xxKSU) |
 | `configs/verified.json` | Commits pinned by the last successful `Promoted` build |
 | `scripts/resolve_commits.py` | Picks the commits for Latest, Verified and Promoted |

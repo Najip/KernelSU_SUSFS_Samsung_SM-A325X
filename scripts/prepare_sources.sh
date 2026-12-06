@@ -249,6 +249,23 @@ for wf in "$ROOT"/patches/kernel/0003-*.patch "$ROOT"/patches/kernel/0004-*.patc
     applied+=("$wfname SKIPPED (no longer fits the tree)")
   fi
 done
+# GPU floor as a frequency, adjustable at run time (see the patch header).
+# Valhall build only: the stock-GPU patch removes the floor altogether.
+gpufloor="$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
+if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then
+  if git apply --reverse --check "$gpufloor" 2>/dev/null; then
+    echo "  0005-gpu-floor-by-frequency.patch: already in the kernel tree"
+    applied+=("0005-gpu-floor-by-frequency.patch (already in the tree)")
+  elif git apply --check --whitespace=nowarn "$gpufloor" 2>/dev/null; then
+    echo "  0005-gpu-floor-by-frequency.patch"
+    git apply --whitespace=nowarn "$gpufloor"
+    applied+=("0005-gpu-floor-by-frequency.patch")
+  else
+    echo "::warning::0005-gpu-floor-by-frequency.patch no longer fits the kernel tree and was SKIPPED"
+    echo "  WARNING: 0005-gpu-floor-by-frequency.patch no longer fits the kernel tree, SKIPPED"
+    applied+=("0005-gpu-floor-by-frequency.patch SKIPPED (no longer fits the tree)")
+  fi
+fi
 # Jack's patch also carries the hooks for the rest of the kernel, but this
 # tree keeps its own copy of them (base patch). Warn when his patch gains or
 # changes a hook that the tree does not have (never fails the build).

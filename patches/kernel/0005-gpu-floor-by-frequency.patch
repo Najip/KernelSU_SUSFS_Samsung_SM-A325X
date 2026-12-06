@@ -1,0 +1,89 @@
+GPU: make the frequency floor a frequency, and adjustable.
+
+Aigis keeps the GPU above a floor because this ROM port would otherwise
+leave it at its lowest frequency. The floor was written as "OPP level 11",
+which is 663 MHz on the 30-entry stock table but 875 MHz on the 32-entry
+overclocked Valhall table, so Valhall builds held the GPU at 875 MHz (the
+stock maximum is 950 MHz) whenever it was on.
+
+The floor is now 663 MHz on every table and can be changed at run time
+through /sys/module/ged/parameters/gpu_min_floor_khz (0 = no floor).
+
+Valhall GPU builds only: the stock-GPU build removes the floor.
+
+diff --git a/drivers/misc/mediatek/gpu/ged/src/ged_dvfs.c b/drivers/misc/mediatek/gpu/ged/src/ged_dvfs.c
+index 1d1450f27..fd3804015 100644
+--- a/drivers/misc/mediatek/gpu/ged/src/ged_dvfs.c
++++ b/drivers/misc/mediatek/gpu/ged/src/ged_dvfs.c
+@@ -97,11 +97,39 @@ unsigned int gpu_bw_err_debug;
+ /* LumiROM: keep the GPU above the minimum OPP on the 90 Hz MT6768 port.
+  * The A34->A32 port has no GED KPI producer in SurfaceFlinger, so the
+  * fallback policy and the HyPer userspace hints otherwise leave the GPU
+- * at 299 MHz most of the time.  Level 11 is 663 MHz in the 30-entry
+- * MT6768 OPP table.  Thermal/power limits are applied later in
+- * mt_gpufreq_commit(), so they can still drop below this floor. */
++ * at 299 MHz most of the time.  Thermal/power limits are applied later in
++ * mt_gpufreq_commit(), so they can still drop below this floor.
++ *
++ * The floor is a frequency, not an OPP level: the OPP table is not the same
++ * in every build (30 entries on the stock table, 32 on the overclocked
++ * Valhall one), so a fixed level is a different frequency on each.  The
++ * old "level 11" meant 663 MHz on one table and 875 MHz on the other,
++ * which kept the GPU close to the stock maximum whenever it was on.
++ *
++ * gpu_min_floor_khz can be changed at run time
++ * (/sys/module/ged/parameters/gpu_min_floor_khz, 0 = no floor).  A new
++ * value is used the next time the custom boost level is written, so write
++ * /sys/kernel/ged/hal/custom_boost_gpu_freq afterwards to apply it now. */
+ #if defined(CONFIG_MACH_MT6768)
+-#define GED_GPU_MIN_LEVEL 11
++#define GED_GPU_MIN_FLOOR
++static unsigned int gpu_min_floor_khz = 663000;
++module_param(gpu_min_floor_khz, uint, 0644);
++
++/* The slowest OPP level that is still at or above the floor (level 0 is
++ * the fastest; with no floor this is the last level). */
++static unsigned int ged_gpu_min_floor_level(void)
++{
++	unsigned int num = mt_gpufreq_get_dvfs_table_num();
++	unsigned int floor = gpu_min_floor_khz;
++	unsigned int i, level = 0;
++
++	for (i = 0; i < num; i++) {
++		if (mt_gpufreq_get_freq_by_idx(i) < floor)
++			break;
++		level = i;
++	}
++	return level;
++}
+ #endif
+ 
+ static unsigned int gpu_pre_loading;
+@@ -1631,10 +1659,9 @@ static void ged_dvfs_custom_boost_gpu_freq(unsigned int ui32FreqLevel)
+ 	/* table_num - 1 => The lowest frequency */
+ 	g_cust_boost_freq_id = ui32FreqLevel;
+ 
+-#ifdef GED_GPU_MIN_LEVEL
+-	if (g_cust_boost_freq_id > GED_GPU_MIN_LEVEL &&
+-		GED_GPU_MIN_LEVEL < mt_gpufreq_get_dvfs_table_num())
+-		g_cust_boost_freq_id = GED_GPU_MIN_LEVEL;
++#ifdef GED_GPU_MIN_FLOOR
++	if (g_cust_boost_freq_id > ged_gpu_min_floor_level())
++		g_cust_boost_freq_id = ged_gpu_min_floor_level();
+ #endif
+ 
+ 	gpu_cust_boost_freq = mt_gpufreq_get_freq_by_idx(g_cust_boost_freq_id);
+@@ -2323,10 +2350,9 @@ GED_ERROR ged_dvfs_system_init(void)
+ 
+ 	g_cust_boost_freq_id = mt_gpufreq_get_dvfs_table_num() - 1;
+ 
+-#ifdef GED_GPU_MIN_LEVEL
+-	if (g_cust_boost_freq_id > GED_GPU_MIN_LEVEL &&
+-		GED_GPU_MIN_LEVEL < mt_gpufreq_get_dvfs_table_num())
+-		g_cust_boost_freq_id = GED_GPU_MIN_LEVEL;
++#ifdef GED_GPU_MIN_FLOOR
++	if (g_cust_boost_freq_id > ged_gpu_min_floor_level())
++		g_cust_boost_freq_id = ged_gpu_min_floor_level();
+ #endif
+ 
+ 	gpu_cust_boost_freq = mt_gpufreq_get_freq_by_idx(g_cust_boost_freq_id);
