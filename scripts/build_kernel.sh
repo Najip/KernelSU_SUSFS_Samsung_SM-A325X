@@ -119,6 +119,10 @@ else
   fragments=("$ROOT/configs/a325x-bakasu-susfs.config")
 fi
 [[ "${NOMOUNT_MODE:-lkm}" == integrate ]] && fragments+=("$ROOT/configs/nomount-integrate.config")
+# Config changes not yet proven on a phone: only on request (TEST_FIXES,
+# see want_fix in prepare_sources.sh).
+case " ${TEST_FIXES:-} " in *" all "*|*" config "*) fragments+=("$ROOT/configs/test-config.config") ;; esac
+case " ${TEST_FIXES:-} " in *" all "*|*" kpti "*) fragments+=("$ROOT/configs/test-kpti.config") ;; esac
 
 if [[ -n "${KERNEL_KIT:-}" ]]; then
   [[ -n "${EXTRA_MODULE_DIR:-}" ]] || { echo "KERNEL_KIT is only for building a module" >&2; exit 1; }

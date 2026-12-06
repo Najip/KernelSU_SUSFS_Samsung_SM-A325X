@@ -16,6 +16,8 @@ Environment (set by the workflow's pick job):
                  the chosen NoMount branch, else build one), "nomount <run link>"
                  (always build a new NoMount) or "all <run link>" (= auto).
   NOMOUNT_MODE, NOMOUNT_REF, NETWORK_FIX,
+  TEST_FIXES     fixes not yet proven on a phone (see prepare_sources.sh);
+                 only with release type CI
   VALHALL_GPU, AIGIS_COMPILER, BRANCH
 
 Writes to $GITHUB_OUTPUT:
@@ -42,8 +44,24 @@ import sys
 import tempfile
 from pathlib import Path
 
+
+def bad(rid):
+    """Why run rid must never be used again (configs/bad-runs.txt), or ''.
+    A run that built fine can still give a kernel that does not boot."""
+    for base in (Path.cwd(), Path(__file__).resolve().parents[1]):
+        path = base / "configs" / "bad-runs.txt"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                num, _, why = line.split("#", 1)[0].strip().partition(" ")
+                if num == str(rid):
+                    return why.strip() or "marked bad"
+            return ""
+    return ""
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
+# Fixes that are built only on request until they have booted on a phone.
+TEST_FIX_NAMES = ("wifi-gro", "ip-list", "susfs-hooks", "gpu-floor", "config", "kpti", "all")
 REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "kernel_branch", "ksu_branch", "susfs_branch")
 
 
@@ -127,6 +145,17 @@ def main():
         sources = ["aigis-bakasu"]
     mode = e.get("COMMIT_MODE", "Latest")
     nm_only = e.get("NM_ONLY") == "true"
+    test = e.get("TEST_FIXES", "").split()
+    unknown = [x for x in test if x not in TEST_FIX_NAMES]
+    if unknown:
+        # A typing mistake would otherwise give a normal kernel that looks tested.
+        fail(f"test_fixes: unknown name {' '.join(unknown)}. Known: {' '.join(TEST_FIX_NAMES)}.")
+    if test and e.get("RELEASE_TYPE", "CI") != "CI":
+        fail("test_fixes builds a kernel that may not boot: use release type CI (files stay on the run page).")
+    if test and (mode == "Promoted" or e.get("REUSE", "").strip()):
+        fail("test_fixes needs a new kernel build: not with Promoted or the reuse box.")
+    if test:
+        summary(f"### TEST BUILD\nFixes not yet proven on a phone: {' '.join(test)}. Keep a working kernel ZIP ready in recovery.\n")
     nomount_mode = e.get("NOMOUNT_MODE", "lkm")
     nomount_ref = e.get("NOMOUNT_REF", "master")
     out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "",
@@ -176,11 +205,15 @@ def main():
             if want["mode"] in ("nomount", "reuse", "auto"):
                 # Upstream check: this kernel had no update; keep its files.
                 rid = str(want["run"])
+                if bad(rid):
+                    fail(f"Run {rid} is marked bad ({bad(rid)}): its kernel is not reused.")
                 subprocess.check_call([sys.executable, str(SCRIPTS / "promoted_source.py"), "download", rid, f"source-{src}"],
                                       env=dict(os.environ, ONLY=src))
                 info = run(["promoted_source.py", "inspect", f"source-{src}/{src}"])
                 if not info.get("kernel_release"):
                     fail(f"Run {rid} has no {src} kernel files left; build it instead.")
+                if info.get("test_fixes") and e.get("RELEASE_TYPE", "CI") != "CI":
+                    fail(f"Run {rid} is a test build ({info['test_fixes']}): it is not published.")
                 build_nm = want["mode"] == "nomount"
                 if want["mode"] == "auto":
                     # Keep the run's NoMount module when it has one from the chosen branch.

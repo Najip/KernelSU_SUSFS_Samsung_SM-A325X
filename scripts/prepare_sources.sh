@@ -4,6 +4,9 @@
 #   KERNEL_DIR   where the kernel tree goes (required). Reused if it exists.
 #   INFO_DIR     where sources.json / applied-patches.txt are written (required)
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
+#   TEST_FIXES   fixes not yet proven on a phone, space separated (default
+#                none): wifi-gro ip-list susfs-hooks gpu-floor, or all.
+#                (config and kpti are config fragments, see build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
@@ -30,6 +33,34 @@ api() {
   curl -fsSL --retry 3 "${auth[@]}" "https://api.github.com/$1"
 }
 log() { printf '\n==> %s\n' "$*"; }
+# want_fix <name>: is this not-yet-proven fix asked for (TEST_FIXES)?
+# A kernel that does not boot costs a user a trip to recovery, so a fix only
+# becomes part of every build after it has booted on a real phone. Until
+# then it is built on request only, one name at a time if need be, which
+# also makes it easy to find which fix a boot problem comes from.
+want_fix() {
+  case " ${TEST_FIXES:-} " in *" all "*|*" $1 "*) return 0 ;; esac
+  return 1
+}
+# apply_fix <name> <patch>: apply a requested fix; a tree that changed under
+# it gives a warning on the run page instead of a failed build.
+apply_fix() {
+  local name=$1 patch=$2 base
+  base=$(basename "$patch")
+  want_fix "$name" || { echo "  $base: not applied (test fix '$name' not requested)"; return 0; }
+  if git apply --reverse --check "$patch" 2>/dev/null; then
+    echo "  $base: already in the kernel tree"
+    applied+=("$base (already in the tree)")
+  elif git apply --check --whitespace=nowarn "$patch" 2>/dev/null; then
+    echo "  $base (test fix '$name')"
+    git apply --whitespace=nowarn "$patch"
+    applied+=("$base (test fix '$name')")
+  else
+    echo "::warning::$base no longer fits the kernel tree and was SKIPPED"
+    echo "  WARNING: $base no longer fits the kernel tree, SKIPPED"
+    applied+=("$base SKIPPED (no longer fits the tree)")
+  fi
+}
 
 # fetch <url> <ref> <dir>: shallow-fetch one ref into <dir> and check it out clean.
 fetch() {
@@ -97,17 +128,8 @@ git apply --whitespace=nowarn "$INFO_DIR/susfs-core.patch"
 sed -i 's/[ \t]*$//' "${core_files[@]}"
 git apply --whitespace=nowarn "$ROOT/patches/susfs/0001-jack-core-local-additions.patch"
 applied+=("susfs_patch_to_4.14.patch@${susfs_sha:0:12} (core files)" "susfs/0001-jack-core-local-additions.patch")
-# Hooks that were not ported correctly to 4.14 (see the patch header). The
-# hooks come from the base patch, so this is skipped once a base patch
-# carries the fixes itself.
-hookfix="$ROOT/patches/susfs/0002-fix-4.14-port.patch"
-if git apply --reverse --check "$hookfix" 2>/dev/null; then
-  echo "  susfs/0002-fix-4.14-port.patch: already in the kernel tree"
-  applied+=("susfs/0002-fix-4.14-port.patch (already in the tree)")
-else
-  git apply --whitespace=nowarn "$hookfix"
-  applied+=("susfs/0002-fix-4.14-port.patch")
-fi
+# Hooks that were not ported correctly to 4.14 (see the patch header).
+apply_fix susfs-hooks "$ROOT/patches/susfs/0002-fix-4.14-port.patch"
 # sdcardfs sus_path (/sdcard/Android/data and obb) is part of Jack's core
 # since ef537d74 (PR #227), so no extra patch is needed here.
 
@@ -228,49 +250,25 @@ else
   git apply --whitespace=nowarn "$flashfix"
   applied+=("0002-flashlight-sm5714.patch")
 fi
-# WiFi fixes: 0003 flushes RX packets the wlan driver still holds for GRO
-# when it leaves GRO mode (held packets were never delivered and their flows
-# stalled until an interface reset); 0004 makes the backported IPv4 list
-# receive path deliver each packet once, as upstream 4.19 does. Both are
-# skipped if the tree already has them, and a changed tree where one no
-# longer fits gives a loud warning instead of a failed build.
-for wf in "$ROOT"/patches/kernel/0003-*.patch "$ROOT"/patches/kernel/0004-*.patch; do
-  wfname=$(basename "$wf")
-  if git apply --reverse --check "$wf" 2>/dev/null; then
-    echo "  $wfname: already in the kernel tree"
-    applied+=("$wfname (already in the tree)")
-  elif git apply --check --whitespace=nowarn "$wf" 2>/dev/null; then
-    echo "  $wfname"
-    git apply --whitespace=nowarn "$wf"
-    applied+=("$wfname")
-  else
-    echo "::warning::$wfname no longer fits the kernel tree and was SKIPPED"
-    echo "  WARNING: $wfname no longer fits the kernel tree, SKIPPED"
-    applied+=("$wfname SKIPPED (no longer fits the tree)")
-  fi
-done
+# WiFi: packets held for GRO were never delivered once the throughput dropped.
+apply_fix wifi-gro "$ROOT/patches/kernel/0003-wlan-gro-flush-on-low-tput.patch"
+# IPv4 list receive path: deliver each packet once, as upstream 4.19 does.
+apply_fix ip-list "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
 # GPU floor as a frequency, adjustable at run time (see the patch header).
 # Valhall build only: the stock-GPU patch removes the floor altogether.
-gpufloor="$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
 if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then
-  if git apply --reverse --check "$gpufloor" 2>/dev/null; then
-    echo "  0005-gpu-floor-by-frequency.patch: already in the kernel tree"
-    applied+=("0005-gpu-floor-by-frequency.patch (already in the tree)")
-  elif git apply --check --whitespace=nowarn "$gpufloor" 2>/dev/null; then
-    echo "  0005-gpu-floor-by-frequency.patch"
-    git apply --whitespace=nowarn "$gpufloor"
-    applied+=("0005-gpu-floor-by-frequency.patch")
-  else
-    echo "::warning::0005-gpu-floor-by-frequency.patch no longer fits the kernel tree and was SKIPPED"
-    echo "  WARNING: 0005-gpu-floor-by-frequency.patch no longer fits the kernel tree, SKIPPED"
-    applied+=("0005-gpu-floor-by-frequency.patch SKIPPED (no longer fits the tree)")
-  fi
+  apply_fix gpu-floor "$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
 fi
 # Jack's patch also carries the hooks for the rest of the kernel, but this
 # tree keeps its own copy of them (base patch). Warn when his patch gains or
 # changes a hook that the tree does not have (never fails the build).
+# Without the test fix susfs-hooks its own lines are expected to be missing:
+# they are listed as plain text then, not as a warning on the run page.
+drift_mark='::warning::'
+want_fix susfs-hooks || drift_mark='(expected, test fix susfs-hooks not applied) '
 python3 "$ROOT/scripts/susfs_hook_drift.py" "$susfs_patch" . \
-  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" || true
+  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" \
+  | sed "s/^::warning::/$drift_mark/" || true
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
   log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"

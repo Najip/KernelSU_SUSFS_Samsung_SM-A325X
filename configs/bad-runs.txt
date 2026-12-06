@@ -1,0 +1,4 @@
+# Build Kernel runs whose kernel must never be used again: one run number per
+# line, the reason after it. Promoted, the reuse box and the Upstream check
+# all skip these runs.
+47531522528  2026-12-05 build 171 (pre-release build-20261205-171): boot loop before the boot logo

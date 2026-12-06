@@ -42,6 +42,20 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+
+def bad(rid):
+    """Why run rid must never be used again (configs/bad-runs.txt), or ''.
+    A run that built fine can still give a kernel that does not boot."""
+    for base in (Path.cwd(), Path(__file__).resolve().parents[1]):
+        path = base / "configs" / "bad-runs.txt"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                num, _, why = line.split("#", 1)[0].strip().partition(" ")
+                if num == str(rid):
+                    return why.strip() or "marked bad"
+            return ""
+    return ""
+
 MAX_LIST = 20
 MAX_HISTORY = 50
 
@@ -367,6 +381,9 @@ def run_id(url):
 def usable(repo, rid, kernel):
     """Did run rid succeed and are the files of this kernel still there?"""
     if not rid:
+        return False
+    if bad(rid):
+        print(f"Run {rid}: marked bad ({bad(rid)}), not used for {kernel}.")
         return False
     run = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/actions/runs/{rid}"], text=True))
     if run.get("conclusion") != "success":

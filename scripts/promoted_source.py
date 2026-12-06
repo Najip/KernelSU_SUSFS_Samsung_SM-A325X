@@ -32,6 +32,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def bad(rid):
+    """Why run rid must never be used again (configs/bad-runs.txt), or ''.
+    A run that built fine can still give a kernel that does not boot."""
+    for base in (Path.cwd(), Path(__file__).resolve().parents[1]):
+        path = base / "configs" / "bad-runs.txt"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                num, _, why = line.split("#", 1)[0].strip().partition(" ")
+                if num == str(rid):
+                    return why.strip() or "marked bad"
+            return ""
+    return ""
+
 WORKFLOW = "kernel.yml"
 # Artifact with the release files of each kernel.
 ARTIFACT = {"mzggr": "release-files", "aigis": "release-files-aigis",
@@ -91,6 +105,13 @@ def find():
         title = run.get("display_title", "")
         # run-name contains "(Latest)" for commit mode Latest.
         if "(Latest)" not in title:
+            continue
+        # Never a kernel that is known not to boot, or one with test fixes.
+        if bad(run["id"]):
+            print(f"Skipping run {run['id']} ({title}): marked bad, {bad(run['id'])}.")
+            continue
+        if "(TEST " in title:
+            print(f"Skipping run {run['id']} ({title}): a test build.")
             continue
         # Older runs: only the default options.
         if ("[syscall_table]" in title or "[branch_link]" in title or "integrate" in title or "LKM only" in title
@@ -221,6 +242,8 @@ def inspect(folder):
         "has_nomount": str(has_ko and has_nm_zip).lower(),
         "network_fix": "false" if info_value(info, "Network fix (UDP GSO)") == "not applied" else "true",
         "nomount_branch": nm_branch,
+        # Fixes not yet proven on a phone that this kernel was built with.
+        "test_fixes": info_value(info, "TEST BUILD, fixes not yet proven on a phone") or "",
     })
     emit(out)
 
