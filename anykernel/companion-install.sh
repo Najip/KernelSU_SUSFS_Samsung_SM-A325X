@@ -1,12 +1,18 @@
 ## Companion module (power plans, kernel settings, logs, issue reports; its
 ## WebUI opens from the root manager): installs the root module
 ## a325x_aigis_najip_companion (folder companion/ of this zip) straight into
-## /data/adb/modules. A module the user turned off stays off, and a newer one
-## installed by hand is kept. The module keeps its settings outside its own
-## folder (/data/adb/a325x_companion), so replacing it loses nothing.
+## /data/adb/modules. A module the user turned off stays off, one marked for
+## removal in the manager is not put back, and a newer one installed by hand
+## is kept. The module keeps its settings outside its own folder
+## (/data/adb/a325x_companion), so replacing it loses nothing.
+## Works the same when this zip is flashed in Android from the root manager
+## (hot install): the module has nothing that is mounted or loaded at boot,
+## so its files can be replaced while it runs, and it is usable at once.
 companion_install() {
   local id=a325x_aigis_najip_companion;
-  local mod=/data/adb/modules/$id new= old= off=0;
+  local mod=/data/adb/modules/$id new= old= off=0 hot=0;
+  [ "$BOOTMODE" = true ] && hot=1;
+  ps -A 2>/dev/null | grep zygote | grep -v grep >/dev/null && hot=1;
   mountpoint -q /data 2>/dev/null || mount /data 2>/dev/null;
   ui_print " " "Installing the companion module...";
   if [ ! -d /data/adb ]; then
@@ -17,6 +23,10 @@ companion_install() {
   old=$(sed -n 's/^versionCode=//p' $mod/module.prop 2>/dev/null);
   if [ -n "$old" ] && [ -n "$new" ] && [ "$old" -gt "$new" ] 2>/dev/null; then
     ui_print "A newer companion module is installed already: kept.";
+    return 0;
+  fi;
+  if [ -e $mod/remove ]; then
+    ui_print "Companion module is marked for removal in the manager: not installed.";
     return 0;
   fi;
   [ -e $mod/disable ] && off=1;
@@ -30,6 +40,10 @@ companion_install() {
   chmod 755 $mod/companion.sh $mod/service.sh $mod/uninstall.sh;
   chcon -R u:object_r:system_file:s0 $mod 2>/dev/null;
   ui_print "Companion module $(sed -n 's/^version=//p' $mod/module.prop) installed$([ $off = 1 ] && echo ' (still turned off, as before)').";
-  ui_print "Open it from the root manager to pick a power plan.";
+  if [ $hot = 1 ]; then
+    ui_print "It is ready now; its power plans work after the reboot into this kernel.";
+  else
+    ui_print "Open it from the root manager to pick a power plan.";
+  fi;
 }
 companion_install;

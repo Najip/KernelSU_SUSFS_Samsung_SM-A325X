@@ -6,13 +6,16 @@
 # checks again every time it is asked to change something.
 
 REPO_URL=https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X
+# COMPANION_ROOT is a test hook (tests/run.sh), as in companion.sh.
+R=${COMPANION_ROOT:-}
+LIVE_DIR=$R/data/adb/modules/a325x_aigis_najip_companion
 
 if [ "$BOOTMODE" = true ]; then
-  ver=$(cat /proc/version 2>/dev/null)
+  ver=$(cat "$R/proc/version" 2>/dev/null)
   ok=0
   case "$ver" in
     *Aigis*gh.Najip*) ok=1 ;;
-    *Aigis*) [ -e /sys/module/ged/parameters/gpu_min_floor_khz ] && ok=1 ;;
+    *Aigis*) [ -e "$R/sys/module/ged/parameters/gpu_min_floor_khz" ] && ok=1 ;;
   esac
   if [ "$ok" != 1 ]; then
     ui_print "*********************************************"
@@ -33,3 +36,50 @@ set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/companion.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
+
+# Hot install. The root manager unpacks a module into modules_update/<id> and
+# only moves it into place at the next boot. This module has nothing that the
+# system mounts or loads at boot (only scripts and the WebUI), so the same
+# files are also put into the live folder now, and the "update" marker that
+# the manager leaves is taken away afterwards: the module works at once and
+# the manager does not ask for a reboot. First installs and updates alike.
+# Not in recovery (nothing is running there), and if any step fails the
+# normal install stays as it is and a reboot finishes it.
+hot_install() {
+  [ "$BOOTMODE" = true ] || return 1
+  [ "$MODPATH" != "$LIVE_DIR" ] || return 1
+  mkdir -p "$LIVE_DIR" || return 1
+  for f in module.prop companion.sh service.sh uninstall.sh; do
+    cp -f "$MODPATH/$f" "$LIVE_DIR/$f" || return 1
+  done
+  # The WebUI is swapped through a new folder: if the copy fails, the old
+  # one stays instead of being deleted first.
+  rm -rf "$LIVE_DIR/webroot.new"
+  cp -rf "$MODPATH/webroot" "$LIVE_DIR/webroot.new" || return 1
+  [ -s "$LIVE_DIR/webroot.new/index.html" ] || { rm -rf "$LIVE_DIR/webroot.new"; return 1; }
+  rm -rf "$LIVE_DIR/webroot"
+  mv "$LIVE_DIR/webroot.new" "$LIVE_DIR/webroot" || return 1
+  # Installing again takes back an uninstall asked for earlier. A module that
+  # was turned off stays off ("disable" is not touched).
+  rm -f "$LIVE_DIR/remove"
+  set_perm_recursive "$LIVE_DIR" 0 0 0755 0644
+  set_perm "$LIVE_DIR/companion.sh" 0 0 0755
+  set_perm "$LIVE_DIR/service.sh" 0 0 0755
+  set_perm "$LIVE_DIR/uninstall.sh" 0 0 0755
+  return 0
+}
+
+if hot_install; then
+  # The manager writes its "update" marker after this script ends: clear it
+  # then (twice, in case the manager is slow), with the staged copy.
+  (
+    sleep 1
+    rm -f "$LIVE_DIR/update"
+    rm -rf "$MODPATH"
+    sleep 2
+    rm -f "$LIVE_DIR/update"
+  ) >/dev/null 2>&1 &
+  ui_print "- Ready now, no reboot needed."
+elif [ "$BOOTMODE" = true ]; then
+  ui_print "- Reboot to finish the install."
+fi
