@@ -8,6 +8,7 @@ One kernel, Aigis, is built in two root flavors: **BakaSU** and **xxKSU**. The *
 
 - The [Aigis kernel by SlamZDank](https://github.com/SlamZDank/Aigis-Kernel-A32) from its default branch `bpf-5.15-legion` (BPF backports and the Android 15+ `netbpfload` workaround), with the SUSFS hooks of its `bpf-5.15-legion-susfs` branch.
 - Aigis keeps its own CPU/GPU tuning.
+- Config on top of Aigis (`configs/a325x-*.config`): nl80211 testmode on and nf_tables off (both as in the stock A32 config), slab freelist hardening, and KPTI on (Meltdown protection for the two Cortex-A75 cores; `kpti=off` on the kernel command line turns it off).
 - **Valhall GPU** (ticked by default, allowed with every release type): ticked = the Aigis Valhall r32p1 setup with their GPU tuning. There is one ZIP, which writes the r32p1 dtb and also installs their [Valhall drivers module](https://github.com/SlamZDank/Aigis-Kernel-A32/releases/download/GPU-Update/A32-Mali-Valhall-Drivers-KSU-Module.zip) (no kernel-only ZIP). ZIP names get `-vgpu`. Unticked = stock A32 GPU (`patches/base/0002-aigis-stock-gpu.patch`).
 - **Compiler**: `aigis` (default) = ZyC Clang 14.0.6 the way the Aigis CI builds it; `main` = AOSP Clang 14 (ZIP names get `-aospclang`).
 - Config: `a32_slamzdank_defconfig` + `bakasu-aigis.config` (the Aigis BakaSU setup) + the GPU fragment, then checked against `configs/a325x-bakasu-susfs.config` (BakaSU) or `configs/a325x-xxksu-susfs.config` (xxKSU).
