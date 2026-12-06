@@ -97,6 +97,17 @@ git apply --whitespace=nowarn "$INFO_DIR/susfs-core.patch"
 sed -i 's/[ \t]*$//' "${core_files[@]}"
 git apply --whitespace=nowarn "$ROOT/patches/susfs/0001-jack-core-local-additions.patch"
 applied+=("susfs_patch_to_4.14.patch@${susfs_sha:0:12} (core files)" "susfs/0001-jack-core-local-additions.patch")
+# Hooks that were not ported correctly to 4.14 (see the patch header). The
+# hooks come from the base patch, so this is skipped once a base patch
+# carries the fixes itself.
+hookfix="$ROOT/patches/susfs/0002-fix-4.14-port.patch"
+if git apply --reverse --check "$hookfix" 2>/dev/null; then
+  echo "  susfs/0002-fix-4.14-port.patch: already in the kernel tree"
+  applied+=("susfs/0002-fix-4.14-port.patch (already in the tree)")
+else
+  git apply --whitespace=nowarn "$hookfix"
+  applied+=("susfs/0002-fix-4.14-port.patch")
+fi
 # sdcardfs sus_path (/sdcard/Android/data and obb) is part of Jack's core
 # since ef537d74 (PR #227), so no extra patch is needed here.
 
@@ -238,6 +249,11 @@ for wf in "$ROOT"/patches/kernel/0003-*.patch "$ROOT"/patches/kernel/0004-*.patc
     applied+=("$wfname SKIPPED (no longer fits the tree)")
   fi
 done
+# Jack's patch also carries the hooks for the rest of the kernel, but this
+# tree keeps its own copy of them (base patch). Warn when his patch gains or
+# changes a hook that the tree does not have (never fails the build).
+python3 "$ROOT/scripts/susfs_hook_drift.py" "$susfs_patch" . \
+  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" || true
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
   log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"

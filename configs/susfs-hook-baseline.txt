@@ -1,0 +1,45 @@
+# Hook lines of Jack's susfs_patch_to_4.14.patch that this tree does not
+# have word for word, reviewed and accepted (the tree does the same thing
+# another way). Written by scripts/susfs_hook_drift.py --update.
+# Format: file<TAB>line
+block/ioprio.c	if (current_uid().val >= 10000 && susfs_is_priority_uid_filtered(uid.val))
+fs/Makefile	# Detect by signature, not by version.
+fs/Makefile	# susfs: kernel_read() changed signature in v4.14; some 4.9 backport the new one.
+fs/Makefile	obj-$(CONFIG_KSU_SUSFS) += susfs.o
+fs/namei.c	#endif // #ifdef CONFIG_KSU_SUSFS
+fs/namei.c	#endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+fs/namei.c	#endif// #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
+fs/namei.c	#ifdef CONFIG_KSU_SUSFS
+fs/namei.c	extern __attribute__((hot)) bool susfs_is_inode_sus_path(struct inode *inode);
+fs/namespace.c	if (!ida_pre_get(&mnt_id_ida, GFP_KERNEL))
+fs/namespace.c	res = ida_get_new_above(&mnt_id_ida, DEFAULT_KSU_MNT_ID, &mnt->mnt_id);
+fs/namespace.c	res = susfs_mnt_alloc_ksu_id(mnt);
+fs/namespace.c	static int susfs_mnt_alloc_ksu_id(struct mount *mnt)
+fs/namespace.c	} while (res == -EAGAIN);
+fs/notify/fdinfo.c	static void fanotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark, struct file *file)
+fs/proc/task_mmu.c	goto skip_sus_map_walk;
+fs/proc/task_mmu.c	if (!last_vma) {
+fs/proc/task_mmu.c	if (!rollup_mode) {
+fs/proc/task_mmu.c	if (vma->vm_file && SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))) {
+fs/proc/task_mmu.c	return SEQ_SKIP;
+fs/proc/task_mmu.c	skip_sus_map_walk:
+fs/readdir.c	#endif // #ifdef CONFIG_KSU_SUSFS
+fs/readdir.c	#endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+fs/readdir.c	#ifdef CONFIG_KSU_SUSFS
+fs/readdir.c	extern __attribute__((hot)) bool susfs_is_inode_sus_path(struct inode *inode);
+fs/stat.c	if (!err && sus_result_mask)
+fs/stat.c	if (sus_result_mask)
+fs/stat.c	if (susfs_is_inode_sus_kstat(inode, &is_fuse)) {
+fs/stat.c	int err = inode->i_op->getattr(path, stat, request_mask,
+fs/stat.c	query_flags);
+fs/stat.c	return err;
+fs/stat.c	sus_result_mask = is_fuse ? STATX_SUS_KSTAT_FUSE : STATX_SUS_KSTAT;
+fs/stat.c	susfs_sus_kstat_spoof_generic_fillattr(inode, stat, sus_result_mask);
+fs/stat.c	u32 sus_result_mask = 0;
+fs/super.c	DEFAULT_KSU_MNT_MINOR_DEV, &dev);
+fs/super.c	error = ida_get_new_above(&unnamed_dev_ida,
+fs/super.c	goto retry_susfs;
+fs/super.c	if (static_branch_unlikely(&susfs_is_sdcard_android_data_not_decrypted)) {
+fs/super.c	if (susfs_is_current_ksu_domain()) {
+fs/super.c	retry_susfs:
+kernel/sys.c	extern void susfs_spoof_uname(struct new_utsname* tmp);

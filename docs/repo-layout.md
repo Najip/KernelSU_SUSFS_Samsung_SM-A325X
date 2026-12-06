@@ -20,7 +20,8 @@
 | `tools/extract_log.py` | Makes a short version of a GitHub Actions build log (opens a file picker) |
 | `patches/base/` | Turns Aigis into the BakaSU + SUSFS inline-hook layout or the xxKSU + SUSFS manual-hook layout, and the stock GPU option |
 | `patches/kernelsu/` | Small changes to xxKSU itself (native wrappers, SUSFS lifecycle calls) |
-| `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files |
+| `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files, and fixes for hooks that were not ported correctly to 4.14 |
+| `scripts/susfs_hook_drift.py`, `configs/susfs-hook-baseline.txt` | Warns when Jack's patch gains or changes a hook that this tree does not have (the tree keeps its own copy of the hooks) |
 | `patches/bakasu/` | Takes out the kernel's own SELinux hide hooks (BakaSU does them itself) |
 | `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), WiFi GRO flush fix and IPv4 list RX fix |
 | `configs/a325x-bakasu-susfs.config`, `configs/a325x-xxksu-susfs.config` | Options the finished kernel config must have (BakaSU / xxKSU) |

@@ -1,0 +1,242 @@
+SUSFS: fix four places where the hooks were not ported correctly to 4.14
+(checked against JackA1ltman's susfs_patch_to_4.14.patch and simonpunk's
+kernel-4.14 branch).
+
+- fs/namei.c: open_redirect reopened the redirect target into the struct
+  file that the first walk had already opened, leaking that open; it also
+  walked the old string again after a trailing symlink. Use a fresh file.
+- fs/proc/fd.c: the spoofed fdinfo printed an "ino:" line that 4.14 never
+  prints, which gave hidden files away. Print what 4.14 prints.
+- fs/proc/fd.c, fs/proc/base.c: keep the tree's fdinfo access rules
+  (ptrace-checked, readable by the app itself); the SUSFS hooks had
+  replaced the files with an older copy and lost them.
+- fs/notify/fdinfo.c: d_path() fails with an error pointer, not NULL.
+
+diff --git a/fs/namei.c b/fs/namei.c
+index 307cf07..019cdfb 100644
+--- a/fs/namei.c
++++ b/fs/namei.c
+@@ -3955,22 +3955,52 @@ static struct file *path_openat(struct nameidata *nd,
+ 			fake_filename = susfs_open_redirect_spoof_do_sys_openat(nd->path.dentry->d_inode);
+ 			if (fake_filename && !IS_ERR(fake_filename)) {
+ 				const char *new_s = NULL;
++				struct file *new_file;
++
+ 				terminate_walk(nd);
++				/*
++				 * The first walk already opened the original
++				 * file into 'file'. Opening the redirect target
++				 * into that same struct file would leak the
++				 * first open (its path and inode references are
++				 * never dropped), so close it properly and open
++				 * the target into a fresh one.
++				 */
++				new_file = get_empty_filp();
++				if (IS_ERR(new_file)) {
++					fput(file);
++					putname(fake_filename);
++					return new_file;
++				}
++				new_file->f_flags = op->open_flag;
++				fput(file);
++				file = new_file;
++				opened = 0;
++
+ 				restore_nameidata();
+ 				set_nameidata(nd, old_dfd, fake_filename);
+ 				new_s = path_init(nd, flags);
+ 				if (IS_ERR(new_s)) {
+-					put_filp(file);
++					/*
++					 * path_init() drops any RCU lock it took
++					 * before failing, but leaves LOOKUP_RCU set
++					 * in nd->flags and nd->path stale, so
++					 * terminate_walk() here would unlock an
++					 * unheld lock / double-put the path. Only
++					 * undo what the hook itself changed.
++					 */
+ 					nd->name = old_name;
+ 					putname(fake_filename);
++					put_filp(file);
+ 					return ERR_CAST(new_s);
+ 				}
+ 				while (!(error = link_path_walk(new_s, nd)) &&
+ 					(error = do_last(nd, file, op, &opened)) > 0) {
+ 					nd->flags &= ~(LOOKUP_OPEN|LOOKUP_CREATE|LOOKUP_EXCL);
+-					s = trailing_symlink(nd);
+-					if (IS_ERR(s)) {
+-						error = PTR_ERR(s);
++					/* walk the symlink body next, not the old string */
++					new_s = trailing_symlink(nd);
++					if (IS_ERR(new_s)) {
++						error = PTR_ERR(new_s);
+ 						break;
+ 					}
+ 				}
+diff --git a/fs/notify/fdinfo.c b/fs/notify/fdinfo.c
+index 6366b2e..2ab1134 100644
+--- a/fs/notify/fdinfo.c
++++ b/fs/notify/fdinfo.c
+@@ -134,7 +134,7 @@ static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
+ 					goto orig_flow;
+ 				}
+ 				dpath = d_path(&file->f_path, pathname, PAGE_SIZE);
+-				if (!dpath) {
++				if (IS_ERR_OR_NULL(dpath)) {
+ 					goto out_kfree;
+ 				}
+ 				if (kern_path(dpath, 0, &path)) {
+diff --git a/fs/proc/base.c b/fs/proc/base.c
+index baefa15..d6a2c7a 100644
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -3318,7 +3318,7 @@ static const struct pid_entry tgid_base_stuff[] = {
+ 	DIR("task",       S_IRUGO|S_IXUGO, proc_task_inode_operations, proc_task_operations),
+ 	DIR("fd",         S_IRUSR|S_IXUSR, proc_fd_inode_operations, proc_fd_operations),
+ 	DIR("map_files",  S_IRUSR|S_IXUSR, proc_map_files_inode_operations, proc_map_files_operations),
+-	DIR("fdinfo",     S_IRUSR|S_IXUSR, proc_fdinfo_inode_operations, proc_fdinfo_operations),
++	DIR("fdinfo",     S_IRUGO|S_IXUGO, proc_fdinfo_inode_operations, proc_fdinfo_operations),
+ 	DIR("ns",	  S_IRUSR|S_IXUGO, proc_ns_dir_inode_operations, proc_ns_dir_operations),
+ #ifdef CONFIG_NET
+ 	DIR("net",        S_IRUGO|S_IXUGO, proc_net_inode_operations, proc_net_operations),
+@@ -3738,7 +3738,7 @@ static const struct inode_operations proc_tid_comm_inode_operations = {
+  */
+ static const struct pid_entry tid_base_stuff[] = {
+ 	DIR("fd",        S_IRUSR|S_IXUSR, proc_fd_inode_operations, proc_fd_operations),
+-	DIR("fdinfo",    S_IRUSR|S_IXUSR, proc_fdinfo_inode_operations, proc_fdinfo_operations),
++	DIR("fdinfo",    S_IRUGO|S_IXUGO, proc_fdinfo_inode_operations, proc_fdinfo_operations),
+ 	DIR("ns",	 S_IRUSR|S_IXUGO, proc_ns_dir_inode_operations, proc_ns_dir_operations),
+ #ifdef CONFIG_NET
+ 	DIR("net",        S_IRUGO|S_IXUGO, proc_net_inode_operations, proc_net_operations),
+diff --git a/fs/proc/fd.c b/fs/proc/fd.c
+index 4dc3ae8..50f5eaa 100644
+--- a/fs/proc/fd.c
++++ b/fs/proc/fd.c
+@@ -6,6 +6,7 @@
+ #include <linux/fdtable.h>
+ #include <linux/namei.h>
+ #include <linux/pid.h>
++#include <linux/ptrace.h>
+ #include <linux/security.h>
+ #include <linux/file.h>
+ #include <linux/seq_file.h>
+@@ -65,6 +66,10 @@ static int seq_show(struct seq_file *m, void *v)
+ 		return ret;
+ 
+ #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
++	/* fdinfo on 4.14 has no "ino:" line (that came with 5.14), so the
++	 * spoofed output must not have one either: an extra line only on
++	 * hidden files would itself give them away.
++	 */
+ 	if (susfs_is_current_app_uid()) {
+ 		struct inode *inode = file_inode(file);
+ 		bool is_fuse = false;
+@@ -72,10 +77,9 @@ static int seq_show(struct seq_file *m, void *v)
+ 			int mnt_id = real_mount(file->f_path.mnt)->mnt_id;
+ 			unsigned long ino = inode->i_ino;
+ 			susfs_sus_kstat_spoof_proc_fd_seq_show(&mnt_id, &ino, inode->i_sb->s_dev);
+-			seq_printf(m, "pos:\t%lli\nflags:\t0%o\nmnt_id:\t%i\nino:\t%lu\n",
++			seq_printf(m, "pos:\t%lli\nflags:\t0%o\nmnt_id:\t%i\n",
+ 					(long long)file->f_pos, f_flags,
+-					mnt_id,
+-					ino);
++					mnt_id);
+ 			goto bypass_orig_flow;
+ 		}
+ 	}
+@@ -85,39 +89,12 @@ static int seq_show(struct seq_file *m, void *v)
+ 	if (likely(susfs_is_current_proc_umounted())) {
+ 		struct mount *mnt = real_mount(file->f_path.mnt);
+ 		if (mnt->mnt_id >= DEFAULT_KSU_MNT_ID) {
+-			struct path path;
+-			char *pathname = kmalloc(PAGE_SIZE, GFP_KERNEL);
+-			char *dpath;
+-
+-			if (!pathname) {
+-				goto orig_flow;
+-			}
+-			dpath = d_path(&file->f_path, pathname, PAGE_SIZE);
+-			if (!dpath) {
+-				goto out_kfree;
+-			}
+-			if (kern_path(dpath, 0, &path)) {
+-				goto out_kfree;
+-			}
+-			if (!d_backing_inode(path.dentry)) {
+-				goto out_path_put;
+-			}
+-
+-			seq_printf(m, "pos:\t%lli\nflags:\t0%o\nmnt_id:\t%i\nino:\t%lu\n",
++			seq_printf(m, "pos:\t%lli\nflags:\t0%o\nmnt_id:\t%i\n",
+ 					(long long)file->f_pos, f_flags,
+-					susfs_get_non_sus_mnt_id_from_mnt(mnt),
+-					d_backing_inode(path.dentry)->i_ino);
+-			path_put(&path);
+-			kfree(pathname);
++					susfs_get_non_sus_mnt_id_from_mnt(mnt));
+ 			goto bypass_orig_flow;
+-out_path_put:
+-			path_put(&path);
+-out_kfree:
+-			kfree(pathname);
+-			goto orig_flow;
+ 		}
+ 	}
+-orig_flow:
+ #endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+ 
+ 	seq_printf(m, "pos:\t%lli\nflags:\t0%o\nmnt_id:\t%i\n",
+@@ -139,8 +116,30 @@ out:
+ 	return 0;
+ }
+ 
++static int proc_fdinfo_access_allowed(struct inode *inode)
++{
++	bool allowed = false;
++	struct task_struct *task = get_proc_task(inode);
++
++	if (!task)
++		return -ESRCH;
++
++	allowed = ptrace_may_access(task, PTRACE_MODE_READ_FSCREDS);
++	put_task_struct(task);
++
++	if (!allowed)
++		return -EACCES;
++
++	return 0;
++}
++
+ static int seq_fdinfo_open(struct inode *inode, struct file *file)
+ {
++	int ret = proc_fdinfo_access_allowed(inode);
++
++	if (ret)
++		return ret;
++
+ 	return single_open(file, seq_show, inode);
+ }
+ 
+@@ -382,7 +381,7 @@ proc_fdinfo_instantiate(struct inode *dir, struct dentry *dentry,
+ 	struct proc_inode *ei;
+ 	struct inode *inode;
+ 
+-	inode = proc_pid_make_inode(dir->i_sb, task, S_IFREG | S_IRUSR);
++	inode = proc_pid_make_inode(dir->i_sb, task, S_IFREG | S_IRUGO);
+ 	if (!inode)
+ 		goto out;
+ 
+@@ -418,7 +417,13 @@ const struct inode_operations proc_fdinfo_inode_operations = {
+ 	.setattr	= proc_setattr,
+ };
+ 
++static int proc_open_fdinfo(struct inode *inode, struct file *file)
++{
++	return proc_fdinfo_access_allowed(inode);
++}
++
+ const struct file_operations proc_fdinfo_operations = {
++	.open		= proc_open_fdinfo,
+ 	.read		= generic_read_dir,
+ 	.iterate_shared	= proc_readfdinfo,
+ 	.llseek		= generic_file_llseek,
