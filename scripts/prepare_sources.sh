@@ -5,7 +5,7 @@
 #   INFO_DIR     where sources.json / applied-patches.txt are written (required)
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
 #   TEST_FIXES   fixes not yet proven on a phone, space separated (default
-#                none): wifi-gro ip-list susfs-hooks gpu-floor, or all.
+#                none): wifi-gro susfs-hooks gpu-floor, or all.
 #                (config and kpti are config fragments, see build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
@@ -43,18 +43,22 @@ want_fix() {
   return 1
 }
 # apply_fix <name> <patch>: apply a requested fix; a tree that changed under
-# it gives a warning on the run page instead of a failed build.
+# it gives a warning on the run page instead of a failed build. The name
+# "proven" is for a fix that has booted on a phone: it is always applied.
 apply_fix() {
-  local name=$1 patch=$2 base
+  local name=$1 patch=$2 base note=
   base=$(basename "$patch")
-  want_fix "$name" || { echo "  $base: not applied (test fix '$name' not requested)"; return 0; }
+  if [[ "$name" != proven ]]; then
+    want_fix "$name" || { echo "  $base: not applied (test fix '$name' not requested)"; return 0; }
+    note=" (test fix '$name')"
+  fi
   if git apply --reverse --check "$patch" 2>/dev/null; then
     echo "  $base: already in the kernel tree"
     applied+=("$base (already in the tree)")
   elif git apply --check --whitespace=nowarn "$patch" 2>/dev/null; then
-    echo "  $base (test fix '$name')"
+    echo "  $base$note"
     git apply --whitespace=nowarn "$patch"
-    applied+=("$base (test fix '$name')")
+    applied+=("$base$note")
   else
     echo "::warning::$base no longer fits the kernel tree and was SKIPPED"
     echo "  WARNING: $base no longer fits the kernel tree, SKIPPED"
@@ -253,7 +257,8 @@ fi
 # WiFi: packets held for GRO were never delivered once the throughput dropped.
 apply_fix wifi-gro "$ROOT/patches/kernel/0003-wlan-gro-flush-on-low-tput.patch"
 # IPv4 list receive path: deliver each packet once, as upstream 4.19 does.
-apply_fix ip-list "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
+# Proven: it is in build 171, which boots and is in daily use.
+apply_fix proven "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
 # GPU floor as a frequency, adjustable at run time (see the patch header).
 # Valhall build only: the stock-GPU patch removes the floor altogether.
 if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then

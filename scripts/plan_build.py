@@ -61,7 +61,7 @@ def bad(rid):
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 # Fixes that are built only on request until they have booted on a phone.
-TEST_FIX_NAMES = ("wifi-gro", "ip-list", "susfs-hooks", "gpu-floor", "config", "kpti", "all")
+TEST_FIX_NAMES = ("wifi-gro", "susfs-hooks", "gpu-floor", "config", "kpti", "all")
 REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "kernel_branch", "ksu_branch", "susfs_branch")
 
 

@@ -27,7 +27,7 @@ on:
         type: boolean
         default: true
       test_fixes:
-        description: 'Fixes not yet proven on a phone, space separated: wifi-gro ip-list susfs-hooks gpu-floor config kpti (or all). Empty = none. Keep release type CI'
+        description: 'Fixes not yet proven on a phone, space separated: wifi-gro susfs-hooks gpu-floor config kpti (or all). Empty = none. Keep release type CI'
         type: string
         default: ''
       uname_tag:

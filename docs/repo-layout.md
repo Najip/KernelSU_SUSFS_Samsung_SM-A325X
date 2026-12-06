@@ -23,7 +23,7 @@
 | `patches/susfs/` | Small additions on top of JackA1ltman's SUSFS core files, and fixes for hooks that were not ported correctly to 4.14 (test fix `susfs-hooks`) |
 | `scripts/susfs_hook_drift.py`, `configs/susfs-hook-baseline.txt` | Warns when Jack's patch gains or changes a hook that this tree does not have (the tree keeps its own copy of the hooks) |
 | `patches/bakasu/` | Takes out the kernel's own SELinux hide hooks (BakaSU does them itself) |
-| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz); and the test fixes (only built on request, see [Kernel details](kernels.md)): WiFi GRO flush, IPv4 list RX and the GPU frequency floor (Valhall build) |
+| `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), IPv4 list RX fix; and the test fixes (only built on request, see [Kernel details](kernels.md)): WiFi GRO flush and the GPU frequency floor (Valhall build) |
 | `configs/a325x-bakasu-susfs.config`, `configs/a325x-xxksu-susfs.config` | Options the finished kernel config must have (BakaSU / xxKSU) |
 | `configs/test-config.config`, `configs/test-kpti.config` | Config changes of the test fixes `config` and `kpti` |
 | `configs/bad-runs.txt` | Build Kernel runs whose kernel does not boot: never reused, promoted or published again |
