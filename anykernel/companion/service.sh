@@ -10,3 +10,7 @@ until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 sleep 10
 
 sh "$MODDIR/companion.sh" boot
+
+# Start the zygote heap scrubber daemon (no-op if it was turned off, or if the
+# binary was not built into this ZIP). Zygote is already up by now.
+sh "$MODDIR/companion.sh" scrub boot

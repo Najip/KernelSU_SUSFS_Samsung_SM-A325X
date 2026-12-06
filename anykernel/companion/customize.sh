@@ -36,6 +36,8 @@ set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/companion.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
+set_perm "$MODPATH/action.sh" 0 0 0755
+[ -f "$MODPATH/bin/zhs" ] && set_perm "$MODPATH/bin/zhs" 0 0 0755
 
 # Hot install. The root manager unpacks a module into modules_update/<id> and
 # only moves it into place at the next boot. This module has nothing that the
@@ -49,9 +51,13 @@ hot_install() {
   [ "$BOOTMODE" = true ] || return 1
   [ "$MODPATH" != "$LIVE_DIR" ] || return 1
   mkdir -p "$LIVE_DIR" || return 1
-  for f in module.prop companion.sh service.sh uninstall.sh; do
+  for f in module.prop companion.sh service.sh uninstall.sh action.sh; do
     cp -f "$MODPATH/$f" "$LIVE_DIR/$f" || return 1
   done
+  # The scrubber binary (only present when CI built it into this ZIP).
+  if [ -f "$MODPATH/bin/zhs" ]; then
+    mkdir -p "$LIVE_DIR/bin" && cp -f "$MODPATH/bin/zhs" "$LIVE_DIR/bin/zhs" || return 1
+  fi
   # The WebUI is swapped through a new folder: if the copy fails, the old
   # one stays instead of being deleted first.
   rm -rf "$LIVE_DIR/webroot.new"
@@ -66,6 +72,8 @@ hot_install() {
   set_perm "$LIVE_DIR/companion.sh" 0 0 0755
   set_perm "$LIVE_DIR/service.sh" 0 0 0755
   set_perm "$LIVE_DIR/uninstall.sh" 0 0 0755
+  set_perm "$LIVE_DIR/action.sh" 0 0 0755
+  [ -f "$LIVE_DIR/bin/zhs" ] && set_perm "$LIVE_DIR/bin/zhs" 0 0 0755
   return 0
 }
 
@@ -79,6 +87,9 @@ if hot_install; then
     sleep 2
     rm -f "$LIVE_DIR/update"
   ) >/dev/null 2>&1 &
+  # Start the zygote heap scrubber now (if enabled and built into this ZIP), so
+  # it works without a reboot, like the rest of the module.
+  sh "$LIVE_DIR/companion.sh" scrub boot >/dev/null 2>&1
   ui_print "- Ready now, no reboot needed."
 elif [ "$BOOTMODE" = true ]; then
   ui_print "- Reboot to finish the install."

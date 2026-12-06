@@ -464,6 +464,16 @@ jobs:
             bash scripts/build_kernel.sh 2>&1 | tee -a "$BUILD_LOG"
           fi
 
+      - name: Set up Zig (companion scrubber binary)
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.1
+
+      - name: Build the companion scrubber binary
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        run: bash scripts/build_companion_bin.sh
+
       - name: Make flashable ZIP
         id: package
         if: env.BUILD_KERNEL == 'true'

@@ -11,6 +11,7 @@
 #   companion.sh diag              short report for the pre-filled GitHub issue
 #   companion.sh logs              full log bundle into /sdcard/Download
 #   companion.sh chargewatch       internal: loop for screen-on fast charging
+#   companion.sh scrub <cmd>       zygote heap scrubber: on|off|once|status|...
 #
 # All values of the plans come from the knob inventory of a real SM-A325X on
 # this kernel (2026-12-06): little cores 500-1800 MHz, big cores 850-2000 MHz,
@@ -28,6 +29,14 @@ DATA=$R/data/adb/a325x_companion
 CFG=$DATA/cfg
 LOG=$DATA/companion.log
 REPO_URL=https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X
+
+# Zygote heap scrubber (bin/zhs, built by CI). Its data lives under the module's
+# own data dir so uninstall.sh clears it with everything else.
+ZHS_BIN=$MODDIR/bin/zhs
+SCRUB_DATA=$DATA/scrub
+SCRUB_EXTRA=$SCRUB_DATA/extra_packages.txt
+SCRUB_LOG=$SCRUB_DATA/runtime.log
+SCRUB_OFF=$CFG/scrub_off
 
 PPM=$R/proc/ppm/policy
 GED_HAL=$R/sys/kernel/ged/hal
@@ -284,6 +293,63 @@ susfs_bin() {
   done
 }
 
+# ------------------------------------------------------------ zygote heap scrub
+# A small native daemon (bin/zhs) wipes leftover package-name strings that
+# zygote keeps in its ART heap after forking an app. A later isolated process
+# can read those through an HPROF dump, which is how detectors (e.g. Duck) spot
+# a hidden app or the root manager even when SUSFS hides everything at the
+# kernel level. Targets come from the HMA-OSS config, an editable extra list,
+# and the installed root-manager package (added so its own leftover is cleaned
+# too). Source and MIT licence are in src/zhs; it is on by default.
+scrub_available() { [ -x "$ZHS_BIN" ]; }
+scrub_enabled()   { [ ! -f "$SCRUB_OFF" ]; }
+scrub_running()   { pgrep -x zhs >/dev/null 2>&1; }
+
+scrub_setup() {
+  mkdir -p "$SCRUB_DATA" 2>/dev/null
+  chmod 0700 "$SCRUB_DATA" 2>/dev/null
+  if [ ! -f "$SCRUB_EXTRA" ]; then
+    printf '%s\n' "# Extra packages to scrub from the zygote heap (one per line, # starts a comment)." > "$SCRUB_EXTRA"
+    chmod 0600 "$SCRUB_EXTRA" 2>/dev/null
+  fi
+}
+
+# Known root-manager packages installed on the phone: the apps whose own
+# startup leaves the residue behind.
+scrub_manager_pkgs() {
+  list=$(cut -d' ' -f1 "$R/data/system/packages.list" 2>/dev/null | tr '\n' ' ')
+  for p in com.resukisu.resukisu com.sukisu.ultra me.weishu.kernelsu com.rifsxd.ksunext; do
+    case " $list " in *" $p "*) echo "$p" ;; esac
+  done
+}
+scrub_pkg_args() { for p in $(scrub_manager_pkgs); do printf ' --pkg %s' "$p"; done; }
+
+scrub_start() {
+  scrub_available || { log "scrub: binary missing"; return 1; }
+  scrub_enabled   || { log "scrub: off, not started"; return 0; }
+  scrub_setup
+  pkill -x zhs >/dev/null 2>&1
+  "$ZHS_BIN" --daemon --extra "$SCRUB_EXTRA" --log "$SCRUB_LOG" $(scrub_pkg_args) >/dev/null 2>&1 &
+  log "scrub: daemon started"
+}
+scrub_stop() { pkill -x zhs >/dev/null 2>&1; log "scrub: daemon stopped"; }
+
+scrub_status() {
+  if scrub_available; then echo "SCRUB_BIN=1"; else echo "SCRUB_BIN=0"; fi
+  if scrub_enabled;   then echo "SCRUB_ENABLED=1"; else echo "SCRUB_ENABLED=0"; fi
+  if scrub_running;   then echo "SCRUB_RUNNING=1"; else echo "SCRUB_RUNNING=0"; fi
+  if scrub_available; then
+    echo "SCRUB_VERSION=$("$ZHS_BIN" --version 2>/dev/null)"
+    scrub_setup
+    n=$("$ZHS_BIN" --list-targets --extra "$SCRUB_EXTRA" $(scrub_pkg_args) 2>/dev/null | sed -n 's/^Targets (\([0-9]*\)).*/\1/p')
+    echo "SCRUB_TARGETS=${n:-0}"
+  else
+    echo "SCRUB_VERSION="
+    echo "SCRUB_TARGETS=0"
+  fi
+  echo "SCRUB_MANAGERS=$(scrub_manager_pkgs | tr '\n' ' ' | sed 's/ *$//')"
+}
+
 # --------------------------------------------------------------------- status
 status() {
   if kernel_ok; then echo "KERNEL_OK=1"; else echo "KERNEL_OK=0"; echo "KERNEL_REASON=$kernel_reason"; fi
@@ -392,5 +458,35 @@ case "$1" in
   diag) diag ;;
   logs) logs ;;
   chargewatch) chargewatch_loop ;;
+  scrub)
+    case "$2" in
+      boot) scrub_start ;;
+      on)   rm -f "$SCRUB_OFF"; scrub_start; echo ok ;;
+      off)  : > "$SCRUB_OFF"; scrub_stop; echo ok ;;
+      once)
+        scrub_available || { echo "scrub binary not installed" >&2; exit 1; }
+        scrub_setup
+        "$ZHS_BIN" --once --extra "$SCRUB_EXTRA" --log "$SCRUB_LOG" $(scrub_pkg_args)
+        echo ok ;;
+      dry)
+        scrub_available || { echo "scrub binary not installed" >&2; exit 1; }
+        scrub_setup
+        "$ZHS_BIN" --dry-run --extra "$SCRUB_EXTRA" --log "$SCRUB_LOG" $(scrub_pkg_args) ;;
+      targets)
+        scrub_available || { echo "scrub binary not installed" >&2; exit 1; }
+        scrub_setup
+        "$ZHS_BIN" --list-targets --extra "$SCRUB_EXTRA" $(scrub_pkg_args) ;;
+      log)      tail -n 80 "$SCRUB_LOG" 2>/dev/null ;;
+      getextra) scrub_setup; cat "$SCRUB_EXTRA" 2>/dev/null ;;
+      setextra)
+        scrub_setup
+        printf '%s' "$3" | base64 -d > "$SCRUB_EXTRA" 2>/dev/null || { echo "bad data" >&2; exit 1; }
+        chmod 0600 "$SCRUB_EXTRA" 2>/dev/null
+        log "scrub: extra packages updated"
+        echo ok ;;
+      status) scrub_status ;;
+      pkgs)   scrub_manager_pkgs ;;
+      *) echo "usage: scrub on|off|once|dry|targets|log|getextra|setextra|status|pkgs" >&2; exit 1 ;;
+    esac ;;
   *) sed -n '2,14p' "$0" ;;
 esac

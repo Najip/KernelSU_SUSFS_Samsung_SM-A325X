@@ -1,6 +1,6 @@
 id=a325x_aigis_najip_companion
 name=A325X Aigis Najip Companion
-version=v0.1.0-pre.2
-versionCode=2
+version=v0.1.0-pre.3
+versionCode=3
 author=Najip
-description=Power plans, kernel settings, logs and issue reports for the A325X Aigis kernel by Najip
+description=Power plans, kernel settings, zygote heap scrub, logs and issue reports for the A325X Aigis kernel by Najip

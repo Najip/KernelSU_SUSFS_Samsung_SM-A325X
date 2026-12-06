@@ -15,6 +15,16 @@ dest=$ROOT/anykernel/companion
 rm -rf "$dest"
 mkdir -p "$dest"
 cp -r "$src/module/." "$dest/"
+# The scrubber binary is built by CI (scripts/build_companion_bin.sh), so it is
+# never carried from the clone.
+rm -rf "$dest/bin"
+# The scrubber C source travels separately (CI compiles it into bin/zhs).
+srcdest=$ROOT/anykernel/companion-src
+rm -rf "$srcdest"
+if [[ -f "$src/src/zhs/zygote_heap_scrub.c" ]]; then
+  mkdir -p "$srcdest/zhs"
+  cp "$src/src/zhs/zygote_heap_scrub.c" "$src/src/zhs/LICENSE" "$srcdest/zhs/"
+fi
 {
   echo "Copied from https://github.com/Najip/A325X-Aigis-Najip-Companion (folder module/)."
   echo "Commit: $(git -C "$src" rev-parse HEAD)"

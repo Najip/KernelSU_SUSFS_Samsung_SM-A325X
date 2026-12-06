@@ -352,6 +352,21 @@
       word-break: break-word;
       line-height: 1.45;
     }
+    .log-box.pre { white-space: pre-wrap; max-height: 240px; overflow-y: auto; }
+    .scrub-ta {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      box-sizing: border-box;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
     /* Toggle row */
     .setting-row {
       display: flex;
@@ -735,6 +750,46 @@
         </div>
       </div>
     </section>
+
+    <!-- SCRUB -->
+    <section id="tab-scrub" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Zygote heap scrub</div>
+        <div class="setting-desc">Zygote keeps the names of apps it has launched in its memory after forking them. A detector app can read that leftover and spot a hidden app — or your root manager — even when SUSFS hides it in the kernel. This wipes those leftover names from zygote's idle memory, with no ptrace, no code injection and no mounts.</div>
+        <div class="adv-item">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Scrub the zygote heap</div>
+              <div class="setting-desc" id="scrubState">Checking…</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="scrubSw" /><span class="slider"></span></label>
+          </div>
+        </div>
+        <div id="scrubRows"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" class="btn-chip primary" id="scrubOnceBtn">Run a pass now</button>
+          <button type="button" class="btn-chip" id="scrubTargetsBtn">Show targets</button>
+        </div>
+        <div class="log-box pre" id="scrubTargetsOut" style="display:none;margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Extra packages</div>
+        <div class="setting-desc" style="margin-bottom:8px;">One package name per line. Hidden apps from HMA and your installed root manager are added for you — list anything else you want wiped here.</div>
+        <textarea id="scrubExtra" class="scrub-ta" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="com.example.app"></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <button type="button" class="btn-chip primary" id="scrubSaveExtra">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Log</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <button type="button" class="btn-chip" id="scrubLogBtn">Reload log</button>
+        </div>
+        <div class="log-box pre" id="scrubLog">(no log yet)</div>
+      </div>
+    </section>
   </div>
 
   <nav class="bottom-nav">
@@ -750,6 +805,10 @@
       <button type="button" class="nav-btn" data-tab="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.18.08.38.12.58.12H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z" /></svg>
         <span>Settings</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="scrub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.4 3 7.9 8 9 5-1.1 8-4.6 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
+        <span>Scrub</span>
       </button>
     </div>
   </nav>
@@ -1062,6 +1121,7 @@
       p.classList.toggle("active", p.id === "tab-" + target);
     });
     window.scrollTo(0, 0);
+    if (target === "scrub") loadScrub();
   }
 
   function applyTheme(theme, notify) {
@@ -1140,6 +1200,96 @@
       showToast(on ? "Developer options shown in Settings" : "Developer options hidden");
     }
   });
+
+  // ---- Zygote heap scrub ----------------------------------------------------
+  function renderScrub(s) {
+    var bin = s.SCRUB_BIN === "1";
+    var en = s.SCRUB_ENABLED === "1";
+    var running = s.SCRUB_RUNNING === "1";
+    var sw = document.getElementById("scrubSw");
+    sw.checked = en; sw.disabled = !bin;
+    document.getElementById("scrubState").textContent = !bin
+      ? "Not built into this ZIP."
+      : (en ? (running ? "On — the daemon is running." : "On — starts at the next boot or when you run a pass.") : "Off.");
+    var managers = s.SCRUB_MANAGERS ? s.SCRUB_MANAGERS.trim() : "";
+    var rows = [
+      ["Daemon", !bin ? "unavailable" : (running ? "running" : (en ? "enabled, not running" : "stopped"))],
+      ["Target packages", bin ? (s.SCRUB_TARGETS || "0") : "–"],
+      ["Root manager", managers || "none found"],
+      ["Version", s.SCRUB_VERSION || "–"]
+    ];
+    var box = document.getElementById("scrubRows");
+    box.textContent = "";
+    rows.forEach(function (r) {
+      var row = el("div", "kv-row");
+      row.appendChild(el("span", "kv-key", r[0]));
+      row.appendChild(el("span", "kv-val", r[1]));
+      box.appendChild(row);
+    });
+    document.getElementById("scrubOnceBtn").disabled = !bin;
+    document.getElementById("scrubTargetsBtn").disabled = !bin;
+  }
+
+  function renderScrubDemo() {
+    renderScrub({ SCRUB_BIN: "1", SCRUB_ENABLED: "1", SCRUB_RUNNING: "1", SCRUB_TARGETS: "4",
+      SCRUB_MANAGERS: "com.resukisu.resukisu", SCRUB_VERSION: "zhs (demo)" });
+    document.getElementById("scrubExtra").value = "# demo\ncom.example.app\n";
+    document.getElementById("scrubLog").textContent = "(demo: no live log in a browser)";
+  }
+
+  function loadScrubLog() {
+    if (!hasBridge()) return Promise.resolve();
+    return ksuSpawn(SCRIPT + "scrub log").then(function (res) {
+      var t = (res.stdout || "").trim();
+      document.getElementById("scrubLog").textContent = t || "(no log yet)";
+    });
+  }
+
+  function loadScrub() {
+    if (!hasBridge()) { renderScrubDemo(); return Promise.resolve(); }
+    return ksuExec(SCRIPT + "scrub status").then(function (res) {
+      renderScrub(parseStatus(res.stdout));
+    }).then(function () {
+      return ksuExec(SCRIPT + "scrub getextra").then(function (r) {
+        document.getElementById("scrubExtra").value = r.stdout || "";
+      });
+    }).then(loadScrubLog);
+  }
+
+  function scrubRun(args, okMsg) {
+    if (!hasBridge()) { showToast("Demo: nothing changes in a browser."); return Promise.resolve(false); }
+    return ksuExec(SCRIPT + args).then(function (res) {
+      if (res.errno !== 0) { showToast("Failed: " + (res.stderr || "error " + res.errno), 5000); return false; }
+      if (okMsg) showToast(okMsg);
+      return true;
+    }).then(function (ok) { return loadScrub().then(function () { return ok; }); });
+  }
+
+  document.getElementById("scrubSw").addEventListener("change", function (e) {
+    scrubRun("scrub " + (e.target.checked ? "on" : "off"), e.target.checked ? "Scrub turned on." : "Scrub turned off.");
+  });
+  document.getElementById("scrubOnceBtn").addEventListener("click", function () {
+    if (!hasBridge()) { showToast("Demo: nothing changes in a browser."); return; }
+    showToast("Running a pass…");
+    ksuSpawn(SCRIPT + "scrub once").then(function (res) {
+      showToast(res.errno === 0 ? "Pass done." : "Failed: " + (res.stderr || "error " + res.errno), res.errno === 0 ? 2800 : 5000);
+      loadScrub();
+    });
+  });
+  document.getElementById("scrubTargetsBtn").addEventListener("click", function () {
+    var out = document.getElementById("scrubTargetsOut");
+    out.style.display = "block"; out.textContent = "Reading…";
+    if (!hasBridge()) { out.textContent = "com.example.app\ncom.resukisu.resukisu"; return; }
+    ksuSpawn(SCRIPT + "scrub targets").then(function (res) {
+      out.textContent = (res.stdout || "").trim() || "(none)";
+    });
+  });
+  document.getElementById("scrubSaveExtra").addEventListener("click", function () {
+    var text = document.getElementById("scrubExtra").value;
+    var b64 = btoa(unescape(encodeURIComponent(text)));
+    scrubRun("scrub setextra " + b64, "Saved.");
+  });
+  document.getElementById("scrubLogBtn").addEventListener("click", function () { loadScrubLog(); });
 
   (function init() {
     var theme = "system";

@@ -37,10 +37,12 @@ companion_install() {
   chown -R 0:0 $mod;
   find $mod -type d -exec chmod 755 {} \;;
   find $mod -type f -exec chmod 644 {} \;;
-  chmod 755 $mod/companion.sh $mod/service.sh $mod/uninstall.sh;
+  chmod 755 $mod/companion.sh $mod/service.sh $mod/uninstall.sh $mod/action.sh;
+  [ -f $mod/bin/zhs ] && chmod 755 $mod/bin/zhs;
   chcon -R u:object_r:system_file:s0 $mod 2>/dev/null;
   ui_print "Companion module $(sed -n 's/^version=//p' $mod/module.prop) installed$([ $off = 1 ] && echo ' (still turned off, as before)').";
   if [ $hot = 1 ]; then
+    [ $off = 1 ] || sh $mod/companion.sh scrub boot >/dev/null 2>&1;
     ui_print "It is ready now, no reboot needed for the module itself.";
   else
     ui_print "Open it from the root manager to pick a power plan.";
