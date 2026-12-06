@@ -1,0 +1,94 @@
+name: Bug report
+description: Something does not work with the kernel or the Companion module
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If you have the Companion module, open its WebUI and tap **Report Issue** in Settings: it fills in the fields below for you. Without it, fill them in by hand.
+        If a ROM does not work with this kernel, this is the place to say so: name the ROM and its version.
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel
+      description: Settings > About phone > Software information > Kernel version, or the ZIP name you flashed
+      placeholder: 4.14.357 Aigis - DEATH-forkby-gh.Najip, A325X-Aigis-BakaSU-SUSFS-...-vgpu.zip
+    validations:
+      required: true
+  - type: input
+    id: rom
+    attributes:
+      label: ROM, Android version and model
+      placeholder: LumiROM 9.0.4 (Android 17, model SM-A325F)
+    validations:
+      required: true
+  - type: input
+    id: root
+    attributes:
+      label: Root manager and SUSFS version
+      placeholder: BakaSU manager, SUSFS v2.4.0
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU build
+      description: Valhall (ZIP name has -vgpu) or stock GPU
+      placeholder: Valhall r32p1 / stock
+  - type: input
+    id: companion
+    attributes:
+      label: Companion module version
+      description: Leave empty if you do not use it
+      placeholder: v0.1.0
+  - type: textarea
+    id: settings
+    attributes:
+      label: Companion settings
+      description: Power plan and Advanced settings in use (filled in by Report Issue)
+      render: text
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Also say what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If it only happens sometimes, say what you were doing before it started
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Filled in by Report Issue. Without the module, attach what you have (for WiFi problems, the txt from the wifi_debug script)
+      render: text
+  - type: dropdown
+    id: stock
+    attributes:
+      label: Does it also happen on the kernel the ROM came with?
+      options:
+        - I did not test
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: dropdown
+    id: defaultplan
+    attributes:
+      label: Does it also happen with the Default power plan?
+      description: Default means the module changes nothing
+      options:
+        - I do not use the Companion module
+        - I did not test
+        - "Yes"
+        - "No"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, other modules that might be involved

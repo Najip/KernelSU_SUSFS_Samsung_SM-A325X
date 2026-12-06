@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to flash and how to go back
+    url: https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/blob/main/docs/flashing.md
+    about: Read this first if the phone does not boot after flashing.
