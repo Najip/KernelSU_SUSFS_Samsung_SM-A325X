@@ -124,7 +124,6 @@ fi
 # The value is turned into fix names first ("all" or a commit may be given).
 TEST_FIXES=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}")
 export TEST_FIXES
-case " $TEST_FIXES " in *" config "*) fragments+=("$ROOT/configs/test-config.config") ;; esac
 case " $TEST_FIXES " in *" kpti "*) fragments+=("$ROOT/configs/test-kpti.config") ;; esac
 
 if [[ -n "${KERNEL_KIT:-}" ]]; then

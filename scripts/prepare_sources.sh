@@ -6,8 +6,7 @@
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
 #   TEST_FIXES   fixes not yet proven on a phone (default none): fix names,
 #                "all", or a commit that added one; see scripts/test_fixes.py.
-#                Here: wifi-gro susfs-hooks gpu-floor (config and kpti are
-#                config fragments, see build_kernel.sh)
+#                (The only one left, kpti, is a config fragment: build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
@@ -137,7 +136,8 @@ sed -i 's/[ \t]*$//' "${core_files[@]}"
 git apply --whitespace=nowarn "$ROOT/patches/susfs/0001-jack-core-local-additions.patch"
 applied+=("susfs_patch_to_4.14.patch@${susfs_sha:0:12} (core files)" "susfs/0001-jack-core-local-additions.patch")
 # Hooks that were not ported correctly to 4.14 (see the patch header).
-apply_fix susfs-hooks "$ROOT/patches/susfs/0002-fix-4.14-port.patch"
+# Proven: booted in run 173 (6 Dec 2026), like 0003 and 0005 below.
+apply_fix proven "$ROOT/patches/susfs/0002-fix-4.14-port.patch"
 # sdcardfs sus_path (/sdcard/Android/data and obb) is part of Jack's core
 # since ef537d74 (PR #227), so no extra patch is needed here.
 
@@ -259,25 +259,20 @@ else
   applied+=("0002-flashlight-sm5714.patch")
 fi
 # WiFi: packets held for GRO were never delivered once the throughput dropped.
-apply_fix wifi-gro "$ROOT/patches/kernel/0003-wlan-gro-flush-on-low-tput.patch"
+apply_fix proven "$ROOT/patches/kernel/0003-wlan-gro-flush-on-low-tput.patch"
 # IPv4 list receive path: deliver each packet once, as upstream 4.19 does.
 # Proven: it is in build 171, which boots and is in daily use.
 apply_fix proven "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
 # GPU floor as a frequency, adjustable at run time (see the patch header).
 # Valhall build only: the stock-GPU patch removes the floor altogether.
 if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then
-  apply_fix gpu-floor "$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
+  apply_fix proven "$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
 fi
 # Jack's patch also carries the hooks for the rest of the kernel, but this
 # tree keeps its own copy of them (base patch). Warn when his patch gains or
 # changes a hook that the tree does not have (never fails the build).
-# Without the test fix susfs-hooks its own lines are expected to be missing:
-# they are listed as plain text then, not as a warning on the run page.
-drift_mark='::warning::'
-want_fix susfs-hooks || drift_mark='(expected, test fix susfs-hooks not applied) '
 python3 "$ROOT/scripts/susfs_hook_drift.py" "$susfs_patch" . \
-  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" \
-  | sed "s/^::warning::/$drift_mark/" || true
+  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" || true
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
   log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"
