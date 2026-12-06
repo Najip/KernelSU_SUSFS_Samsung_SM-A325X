@@ -1,0 +1,30 @@
+name: Build Companion ZIP
+run-name: A325X companion module ZIP only${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
+
+# Makes only the companion module ZIP (A325X-Aigis-Najip-Companion-<version>.zip),
+# without building a kernel: a few seconds instead of a quarter of an hour.
+#
+# STUB: the module is not on main yet. It lives on the branch
+# "companion-module" until it is tested, and this file is here so that the
+# workflow shows up under Actions (GitHub only lists a workflow that is on the
+# default branch). To use it now: Run workflow, and pick "companion-module"
+# under "Use workflow from". Merging that branch replaces this stub.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    name: Companion module ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Not on this branch yet
+        run: |
+          msg="The companion module is not on '${{ github.ref_name }}' yet. Run this workflow again and pick the branch 'companion-module' under 'Use workflow from'."
+          echo "::error::$msg"
+          echo "### No ZIP was made" >> "$GITHUB_STEP_SUMMARY"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
