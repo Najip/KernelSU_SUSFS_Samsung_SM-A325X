@@ -174,7 +174,8 @@ def download(run_id, folder):
 def locate(folder):
     folder = Path(folder)
     # Unarchived artifacts are downloaded as <name>/<name>, so only look at files.
-    every = sorted({p.name: p for p in folder.rglob("A325X-*.zip") if p.is_file()}.values())
+    every = sorted({p.name: p for p in folder.rglob("A325X-*.zip")
+                    if p.is_file() and "-Companion-" not in p.name}.values())
     # The Aigis Valhall build also has <name>-valhall.zip next to the kernel ZIP.
     zips = [p for p in every if not p.name.endswith("-valhall.zip")]
     extras = [p for p in every if p.name.endswith("-valhall.zip")]
@@ -192,6 +193,11 @@ def locate(folder):
         fail("The Latest run has no build-info.txt.")
     nomount = sorted({p.name: p for p in folder.rglob("*") if p.is_file() and "nomount" in p.parts}.values())
     return zips[0], sources[0], infos[0], nomount, extras
+
+
+def companion_zips(folder):
+    """The companion module ZIP of that run (none in older runs)."""
+    return sorted({p.name: p for p in Path(folder).rglob("A325X-*-Companion-*.zip") if p.is_file()}.values())
 
 
 def info_value(text, label):
@@ -258,6 +264,9 @@ def collect(folder, dest):
         (dest / "nomount").mkdir(exist_ok=True)
         for p in nomount:
             shutil.copy2(p, dest / "nomount" / p.name)
+    for p in companion_zips(folder):
+        (dest / "companion").mkdir(exist_ok=True)
+        shutil.copy2(p, dest / "companion" / p.name)
     sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (zip_path, *extras))
     (dest / "SHA256SUMS.txt").write_text(sums)
     for p in sorted(dest.rglob("*")):

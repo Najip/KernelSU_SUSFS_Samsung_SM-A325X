@@ -1,0 +1,35 @@
+## Companion module (power plans, kernel settings, logs, issue reports; its
+## WebUI opens from the root manager): installs the root module
+## a325x_aigis_najip_companion (folder companion/ of this zip) straight into
+## /data/adb/modules. A module the user turned off stays off, and a newer one
+## installed by hand is kept. The module keeps its settings outside its own
+## folder (/data/adb/a325x_companion), so replacing it loses nothing.
+companion_install() {
+  local id=a325x_aigis_najip_companion;
+  local mod=/data/adb/modules/$id new= old= off=0;
+  mountpoint -q /data 2>/dev/null || mount /data 2>/dev/null;
+  ui_print " " "Installing the companion module...";
+  if [ ! -d /data/adb ]; then
+    ui_print "! /data/adb not found (data not mounted or decrypted)." "! Kernel is installed, the companion module is not: install its ZIP from the root manager.";
+    return 0;
+  fi;
+  new=$(sed -n 's/^versionCode=//p' $AKHOME/companion/module.prop);
+  old=$(sed -n 's/^versionCode=//p' $mod/module.prop 2>/dev/null);
+  if [ -n "$old" ] && [ -n "$new" ] && [ "$old" -gt "$new" ] 2>/dev/null; then
+    ui_print "A newer companion module is installed already: kept.";
+    return 0;
+  fi;
+  [ -e $mod/disable ] && off=1;
+  rm -rf $mod /data/adb/modules_update/$id;
+  mkdir -p $mod;
+  cp -rf $AKHOME/companion/. $mod/;
+  [ $off = 1 ] && touch $mod/disable;
+  chown -R 0:0 $mod;
+  find $mod -type d -exec chmod 755 {} \;;
+  find $mod -type f -exec chmod 644 {} \;;
+  chmod 755 $mod/companion.sh $mod/service.sh $mod/uninstall.sh;
+  chcon -R u:object_r:system_file:s0 $mod 2>/dev/null;
+  ui_print "Companion module $(sed -n 's/^version=//p' $mod/module.prop) installed$([ $off = 1 ] && echo ' (still turned off, as before)').";
+  ui_print "Open it from the root manager to pick a power plan.";
+}
+companion_install;

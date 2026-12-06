@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A325X Aigis Companion</title>
+  <link rel="stylesheet" href="/internal/insets.css" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #eef0f4;
+      --border: #dfe3ea;
+      --btn-border: #cfd5df;
+      --text: #15181e;
+      --text-muted: #5f6876;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+      --bad: #b91c1c;
+      --bad-soft: rgba(185, 28, 28, 0.10);
+      --info: #4b5563;
+      --info-soft: rgba(75, 85, 99, 0.12);
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --switch-off: #cbd2dc;
+      --toast-bg: #1f242d;
+      --toast-text: #ffffff;
+      --radius: 16px;
+      --top-inset: var(--window-inset-top, env(safe-area-inset-top, 0px));
+      --bottom-inset: var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));
+    }
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="system"] {
+        --bg: #111318;
+        --surface: #1a1d24;
+        --surface-alt: #232730;
+        --border: #2c323e;
+        --btn-border: #4a5366;
+        --text: #eef1f6;
+        --text-muted: #98a2b3;
+        --accent: #60a5fa;
+        --accent-soft: rgba(96, 165, 250, 0.15);
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.14);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.14);
+        --bad: #f87171;
+        --bad-soft: rgba(248, 113, 113, 0.14);
+        --info: #a1a9b8;
+        --info-soft: rgba(161, 169, 184, 0.14);
+        --nav-bg: rgba(26, 29, 36, 0.95);
+        --switch-off: #3a4150;
+        --toast-bg: #e5e9f0;
+        --toast-text: #111318;
+      }
+    }
+    html[data-theme="dark"] {
+      --bg: #111318;
+      --surface: #1a1d24;
+      --surface-alt: #232730;
+      --border: #2c323e;
+      --btn-border: #4a5366;
+      --text: #eef1f6;
+      --text-muted: #98a2b3;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.15);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.14);
+      --info: #a1a9b8;
+      --info-soft: rgba(161, 169, 184, 0.14);
+      --nav-bg: rgba(26, 29, 36, 0.95);
+      --switch-off: #3a4150;
+      --toast-bg: #e5e9f0;
+      --toast-text: #111318;
+    }
+    html[data-theme="amoled"] {
+      --bg: #000000;
+      --surface: #0b0b0d;
+      --surface-alt: #151518;
+      --border: #222227;
+      --btn-border: #3f3f48;
+      --text: #f5f5f7;
+      --text-muted: #8e929b;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.14);
+      --info: #9ca3af;
+      --info-soft: rgba(156, 163, 175, 0.15);
+      --nav-bg: rgba(0, 0, 0, 0.96);
+      --switch-off: #2c2c32;
+      --toast-bg: #f5f5f7;
+      --toast-text: #000000;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: calc(var(--top-inset) + 12px);
+      padding-bottom: calc(var(--bottom-inset) + 84px);
+    }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 2px 16px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header .subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .icon-btn.primary {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+    .icon-btn:active {
+      opacity: 0.75;
+    }
+    .btn-chip {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--surface-alt);
+      border: 1px solid var(--btn-border, var(--border));
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-chip.primary {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+    .btn-chip:active {
+      opacity: 0.75;
+    }
+    .btn-chip.locked { opacity: 0.45; }
+    @media (prefers-reduced-motion: reduce) { .prog-cli { scroll-behavior: auto; } }
+    .link-quiet { background: transparent; border: none; color: var(--text-muted); text-decoration: underline; font-size: 12px; padding: 6px 0 0; cursor: pointer; text-align: left; }
+    .btn-chip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .sb-card {
+      background: var(--bad-soft);
+      border: 1px solid var(--bad);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .sb-card .sb-title { color: var(--bad); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+    .sb-card .sb-body { font-size: 13px; line-height: 1.5; }
+    .sb-card .sb-ack { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+    .sb-card .sb-ack input { width: 20px; height: 20px; accent-color: var(--bad); flex: none; }
+    .sb-card .sb-dismiss { margin-top: 10px; }
+    .sb-card .btn-chip.danger { border-color: var(--bad); color: var(--bad); }
+    .sb-card .btn-chip.danger:disabled { opacity: 0.45; }
+    .status-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+    .status-banner.ok {
+      background: var(--ok-soft);
+      border-color: rgba(74, 222, 128, 0.25);
+      color: var(--ok);
+    }
+    .status-banner.warn {
+      background: var(--warn-soft);
+      border-color: rgba(251, 191, 36, 0.25);
+      color: var(--warn);
+    }
+    .status-banner.info {
+      background: var(--info-soft);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .status-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+    .status-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      opacity: 0.88;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .card-header .card-title {
+      margin: 0;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .kv-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .kv-row:first-of-type {
+      padding-top: 0;
+    }
+    .kv-key {
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .kv-val {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-align: right;
+      word-break: break-all;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.info { background: var(--info-soft); color: var(--text-muted); }
+    .suggest-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .suggest-box.caution {
+      background: var(--warn-soft);
+    }
+    .link-btn {
+      align-self: flex-start;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .log-box {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    /* Toggle row */
+    .setting-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .setting-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .setting-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--switch-off);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+    /* Theme picker */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .theme-opt {
+      background: var(--surface-alt);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .theme-opt.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .swatch-system { background: linear-gradient(135deg, #f4f5f7 50%, #111318 50%); }
+    .swatch-light { background: #f4f5f7; }
+    .swatch-dark { background: #1a1d24; }
+    .swatch-amoled { background: #000000; }
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--bottom-inset);
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+    }
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 0 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+    }
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+    /* Fallback toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--bottom-inset) + 78px);
+      transform: translateX(-50%) translateY(16px);
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      z-index: 80;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    /* an error with a code: tap it to open the help for that code */
+    .toast.show.has-code { pointer-events: auto; cursor: pointer; }
+    .status-help { display: inline-block; margin-top: 6px; background: transparent; border: none; padding: 0; color: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; opacity: 0.85; }
+    .reboot-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--warn);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .reboot-banner.show {
+      display: flex;
+    }
+    .reboot-banner-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .reboot-banner-desc {
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.35;
+    }
+    .reboot-btn {
+      background: var(--warn);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .switch input:disabled + .slider {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .warn-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+    .warn-item {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* ---- Companion additions (same variables as the shared styles above) ---- */
+    .status-banner.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+    .plan-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .plan-opt {
+      display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
+      background: var(--surface-alt); border: 2px solid transparent; border-radius: 12px;
+      padding: 12px; color: var(--text); cursor: pointer; font: inherit;
+    }
+    .plan-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+    .plan-opt:disabled { opacity: 0.45; cursor: default; }
+    .plan-dot {
+      flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
+      border: 2px solid var(--btn-border); background: transparent;
+    }
+    .plan-opt.active .plan-dot { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+    .plan-name { font-weight: 600; font-size: 14px; }
+    .plan-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .adv-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .adv-item:first-child { padding-top: 0; }
+    .adv-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .adv-item.locked .setting-title, .adv-item.locked .setting-desc { opacity: 0.55; }
+    .adv-now { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .overlay {
+      position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+      padding: calc(20px + var(--top-inset)) 20px calc(20px + var(--bottom-inset));
+      background: rgba(0, 0, 0, 0.6);
+    }
+    .overlay.show { display: flex; }
+    .overlay .sb-card { max-width: 440px; width: 100%; margin: 0; background: var(--surface); max-height: 100%; overflow-y: auto; }
+    .overlay .sb-card ul { margin: 8px 0 0; padding-left: 18px; }
+    .overlay .sb-card li { margin-bottom: 4px; }
+    .dialog-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .dev-only { display: none; }
+    body.dev-on .dev-only { display: block; }
+    .kv-val { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>A325X Aigis Companion</h1>
+        <div class="subtitle" id="subtitle">a325x_aigis_najip_companion</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <!-- HOME -->
+    <section id="tab-home" class="tab-panel active">
+      <div id="statusBanner" class="status-banner info">
+        <div>
+          <div class="status-title" id="statusTitle">Checking the kernel…</div>
+          <div class="status-desc" id="statusDesc"></div>
+        </div>
+      </div>
+
+      <div id="conflictCard" class="suggest-box caution" style="display:none;margin:0 0 12px;">
+        <div class="warn-title">More than one SUSFS manager is active</div>
+        <div class="warn-item" id="conflictText"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Power plan</div>
+        <div class="setting-desc">Sets CPU and GPU limits. It is applied now and again at every boot.</div>
+        <div class="plan-list" id="planList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Right now</div>
+        <div id="nowRows"></div>
+      </div>
+    </section>
+
+    <!-- ADVANCED -->
+    <section id="tab-advanced" class="tab-panel">
+      <div id="advGate" class="sb-card">
+        <div class="sb-title">Advanced settings</div>
+        <div class="sb-body">
+          These change single kernel settings by hand. A wrong choice can cost battery life, make the phone warm or make it feel slow.
+          Every setting has "Kernel default", which undoes it, and the Default power plan stays the safe way back.
+        </div>
+        <label class="sb-ack"><input type="checkbox" id="advAck" /> <span>I understand the risk</span></label>
+        <div class="sb-dismiss"><button type="button" class="btn-chip danger" id="advOkBtn" disabled>OK</button></div>
+      </div>
+
+      <div id="advBody" style="display:none;">
+        <div class="card">
+          <div class="card-title">Charging</div>
+          <div class="adv-item">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Fast charging with the screen on</div>
+                <div class="setting-desc">Normally the ROM slows charging while you use the phone. This keeps it at full speed. The phone gets warmer while charging in use, and heat ages the battery faster. The kernel's own temperature protection stays on.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="fastchargeSw" /><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Kernel settings</div>
+          <div id="advList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">SUSFS</div>
+          <div class="adv-item locked">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">SUSFS logging <span class="pill info" id="susfsPill"></span></div>
+                <div class="setting-desc" id="susfsDesc"></div>
+              </div>
+              <label class="switch"><input type="checkbox" disabled /><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Boot options</div>
+          <div class="adv-item locked">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Meltdown protection (KPTI) <span class="pill info">Planned</span></div>
+                <div class="setting-desc">On in this kernel. Turning it off needs a change to the boot image and a reboot; that switch comes in a later version.</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked disabled /><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Color Theme</div>
+        <div class="setting-desc">Choose how this WebUI looks.</div>
+        <div class="theme-grid" id="themeGrid">
+          <button type="button" class="theme-opt" data-theme-choice="system"><span class="swatch swatch-system"></span><span>System</span></button>
+          <button type="button" class="theme-opt" data-theme-choice="light"><span class="swatch swatch-light"></span><span>Light</span></button>
+          <button type="button" class="theme-opt" data-theme-choice="dark"><span class="swatch swatch-dark"></span><span>Dark</span></button>
+          <button type="button" class="theme-opt" data-theme-choice="amoled"><span class="swatch swatch-amoled"></span><span>AMOLED</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Report a problem</div>
+        <div class="setting-desc" style="margin-bottom:10px;">Opens a GitHub issue with your kernel, ROM, plan and a short log already filled in. Nothing is sent until you submit it yourself.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn-chip primary" id="reportBtn">Report Issue</button>
+        </div>
+      </div>
+
+      <div class="card dev-only">
+        <div class="card-title">Developer</div>
+        <div class="setting-desc" style="margin-bottom:10px;">Saves the full log (status, module log, kernel log) as a text file in Download.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn-chip" id="saveLogBtn">Save log to Download</button>
+        </div>
+        <div class="log-box" id="saveLogOut" style="display:none;margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Links</div>
+        <div class="setting-desc" style="margin-bottom:10px;">Open the kernel's source or the author profile in your browser.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn-chip primary" id="openRepoBtn">Kernel repository</button>
+          <button type="button" class="btn-chip" id="openUserBtn">GitHub Profile (@Najip)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="advanced">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10" /><path d="M18 6h2" /><circle cx="16" cy="6" r="2" /><path d="M4 12h2" /><path d="M10 12h10" /><circle cx="8" cy="12" r="2" /><path d="M4 18h10" /><path d="M18 18h2" /><circle cx="16" cy="18" r="2" /></svg>
+        <span>Advanced</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.18.08.38.12.58.12H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z" /></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Ultra performance warning: shown until it has been confirmed once. -->
+  <div id="ultraOverlay" class="overlay">
+    <div class="sb-card" role="dialog" aria-modal="true">
+      <div class="sb-title">Ultra performance</div>
+      <div class="sb-body">
+        This plan holds the CPU and the GPU at high speeds all the time.
+        <ul>
+          <li>The phone gets hot and the battery drains much faster.</li>
+          <li>When it is hot enough, the kernel slows everything down to protect the phone, so long sessions can end up slower than Performance.</li>
+          <li>Meant for short bursts, not for daily use.</li>
+        </ul>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip danger" id="ultraOkBtn">Use Ultra performance</button>
+        <button type="button" class="btn-chip" id="ultraCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script>
+  "use strict";
+  // A325X-Aigis-Najip-Companion WebUI. One file, no build step. Everything the
+  // page shows or changes goes through companion.sh (see that file): the page
+  // only draws what "status" prints and sends "plan" / "set" / "consent".
+
+  var MODID = "a325x_aigis_najip_companion";
+  var SCRIPT = "sh /data/adb/modules/" + MODID + "/companion.sh ";
+  var REPO_URL = "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X";
+  var PROFILE_URL = "https://github.com/Najip";
+  var THEME_KEY = "a325x_companion_theme";
+
+  var PLANS = [
+    { id: "default", name: "Default", desc: "The kernel and the ROM as they come. The module changes nothing." },
+    { id: "battery", name: "Battery saver", desc: "Balanced with the top speeds cut. All cores stay on, so the phone stays smooth." },
+    { id: "balanced", name: "Balanced", desc: "Full CPU speed for short bursts, GPU kept at stock speeds (no overclock)." },
+    { id: "performance", name: "Performance", desc: "Higher minimum speeds and the full GPU range. Warmer, more battery use." },
+    { id: "ultra", name: "Ultra performance", desc: "Everything held high. Hot and hungry: for short bursts only." }
+  ];
+  // Advanced settings drawn as a row of choices. "default" = the kernel's own value.
+  var ADV = [
+    { key: "tcp", title: "Network congestion control", desc: "How downloads and uploads pace themselves. bbr is this kernel's choice; cubic is the Android standard.",
+      choices: [["default", "Kernel default"], ["bbr", "bbr"], ["cubic", "cubic"], ["bic", "bic"], ["reno", "reno"]] },
+    { key: "iosched", title: "Storage scheduler", desc: "The order in which reads and writes reach the storage. deadline and noop do less work per request than cfq.",
+      choices: [["default", "Kernel default"], ["cfq", "cfq"], ["deadline", "deadline"], ["noop", "noop"]] },
+    { key: "swappiness", title: "Memory compression (swappiness)", desc: "How eagerly the phone compresses memory of background apps. Lower keeps apps snappier, higher keeps more apps open.",
+      choices: [["default", "Kernel default"], ["60", "60"], ["80", "80"], ["100", "100"]] },
+    { key: "schedstats", title: "Scheduler statistics", desc: "Bookkeeping the kernel does for debugging tools. Off saves a little work on every task switch.",
+      choices: [["default", "Kernel default"], ["0", "Off"], ["1", "On"]] }
+  ];
+
+  var st = {};          // last "status" output, parsed
+  var busy = false;
+  var cbCounter = 0;
+  var toastTimer = null;
+
+  // ---- bridge ---------------------------------------------------------------
+  function hasBridge() { return typeof window.ksu !== "undefined" && typeof window.ksu.exec === "function"; }
+
+  // exec blocks the page until the command ends, so it is used for the quick
+  // commands only (status, plan, set: all well under a second).
+  function ksuExec(cmd) {
+    return new Promise(function (resolve) {
+      if (!hasBridge()) { resolve({ errno: 1, stdout: "", stderr: "ksu.exec not available" }); return; }
+      var cbName = "__ksu_cb_" + Date.now() + "_" + (++cbCounter);
+      window[cbName] = function (errno, stdout, stderr) {
+        delete window[cbName];
+        resolve({ errno: Number(errno) || 0, stdout: stdout || "", stderr: stderr || "" });
+      };
+      try { window.ksu.exec(cmd, "{}", cbName); }
+      catch (e) { delete window[cbName]; resolve({ errno: 1, stdout: "", stderr: String(e) }); }
+    });
+  }
+
+  // spawn does not block: used for the log bundle, which reads the whole
+  // kernel log. Falls back to exec on managers without spawn.
+  function ksuSpawn(cmd) {
+    if (typeof window.ksu === "undefined" || typeof window.ksu.spawn !== "function") return ksuExec(cmd);
+    return new Promise(function (resolve) {
+      var cbName = "__ksu_sp_" + Date.now() + "_" + (++cbCounter);
+      var out = [], err = [], done = false;
+      function finish(code) {
+        if (done) return;
+        done = true;
+        delete window[cbName];
+        resolve({ errno: Number(code) || 0, stdout: out.join("\n"), stderr: err.join("\n") });
+      }
+      window[cbName] = {
+        stdout: { emit: function (ev, data) { if (ev === "data") out.push(String(data)); } },
+        stderr: { emit: function (ev, data) { if (ev === "data") err.push(String(data)); } },
+        emit: function (ev, code) { if (ev === "exit") finish(code); }
+      };
+      try { window.ksu.spawn(cmd, "[]", "{}", cbName); }
+      catch (e) { delete window[cbName]; ksuExec(cmd).then(resolve); }
+    });
+  }
+
+  function showToast(msg, ms) {
+    if (typeof window.ksu !== "undefined" && typeof window.ksu.toast === "function") {
+      try { window.ksu.toast(msg); return; } catch (e) {}
+    }
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2800);
+  }
+
+  function openUrl(url) {
+    if (!hasBridge()) { window.open(url, "_blank"); return; }
+    // The URL is percent-encoded and has no single quote, so single quotes are safe.
+    ksuExec("am start -a android.intent.action.VIEW -d '" + url + "' >/dev/null 2>&1");
+  }
+
+  // ---- status ---------------------------------------------------------------
+  function parseStatus(text) {
+    var o = {};
+    String(text || "").split("\n").forEach(function (line) {
+      var eq = line.indexOf("=");
+      if (eq > 0) o[line.slice(0, eq)] = line.slice(eq + 1).trim();
+    });
+    return o;
+  }
+
+  // What the page shows in a desktop browser (no root bridge): the values of
+  // the phone the plans were written on, so the layout can be checked.
+  function demoStatus() {
+    return { DEMO: "1", KERNEL_OK: "1", VERSION: "v0.1.0-pre.1", KERNEL: "4.14.357 Aigis - DEATH-forkby-gh.Najip",
+      ROM: "LumiROM 9.0.4", ANDROID: "17", PLAN: "balanced", CPU_L_MAX: "1800000", CPU_B_MAX: "1900000",
+      CPU_L_MIN: "500000", CPU_B_MIN: "850000", GPU_NOW: "663000", GPU_CEIL: "950000", GPU_FLOOR: "663000",
+      GPU_MAX: "1170000", TEMP_CPU: "40400", TEMP_BATT: "31000", BATT_STATUS: "Discharging",
+      ADV_tcp: "default", ADV_iosched: "default", ADV_swappiness: "default", ADV_schedstats: "0", ADV_fastcharge: "default",
+      NOW_tcp: "bbr", NOW_iosched: "cfq", NOW_swappiness: "80", NOW_schedstats: "0",
+      CONSENT_ultra: "0", CONSENT_advanced: "1", SUSFS_MODULES: "BRENE", SUSFS_MANAGER: "BakaSU / ReSukiSU manager", SUSFS_VERSION: "v2.4.0" };
+  }
+
+  function mhz(khz) {
+    var n = Number(khz);
+    if (!n) return "–";
+    return (n >= 1000000 ? (n / 1000000).toFixed(2) + " GHz" : Math.round(n / 1000) + " MHz");
+  }
+  function degC(milli) { var n = Number(milli); return n ? (n / 1000).toFixed(1) + " °C" : "–"; }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function kernelOk() { return st.KERNEL_OK === "1"; }
+
+  function render() {
+    var ok = kernelOk();
+    var banner = document.getElementById("statusBanner");
+    banner.className = "status-banner " + (ok ? "ok" : "bad");
+    document.getElementById("statusTitle").textContent = ok ? "Kernel recognised" : "This is not the A325X Aigis kernel by Najip";
+    document.getElementById("statusDesc").textContent = ok
+      ? (st.KERNEL || "") + (st.ROM ? " · " + st.ROM : "")
+      : "The module only works on that kernel and changes nothing here (" + (st.KERNEL_REASON || "kernel not recognised") + "). Get the kernel from " + REPO_URL;
+    document.getElementById("subtitle").textContent = MODID + (st.VERSION ? " · " + st.VERSION : "") + (st.DEMO ? " · demo" : "");
+
+    // Two SUSFS modules at once fight over the same settings.
+    var mods = st.SUSFS_MODULES ? st.SUSFS_MODULES.split("|") : [];
+    var conflict = document.getElementById("conflictCard");
+    conflict.style.display = mods.length > 1 ? "flex" : "none";
+    document.getElementById("conflictText").textContent = mods.join(" and ") + " are both active. They write the same SUSFS settings and undo each other. Keep one and disable the other in your root manager.";
+
+    // Plans
+    var list = document.getElementById("planList");
+    list.textContent = "";
+    PLANS.forEach(function (p) {
+      var b = el("button", "plan-opt" + (st.PLAN === p.id ? " active" : ""));
+      b.type = "button";
+      b.disabled = !ok;
+      b.appendChild(el("span", "plan-dot"));
+      var box = el("span");
+      box.appendChild(el("div", "plan-name", p.name));
+      box.appendChild(el("div", "plan-desc", p.desc));
+      b.appendChild(box);
+      b.addEventListener("click", function () { choosePlan(p.id); });
+      list.appendChild(b);
+    });
+
+    // Live values
+    var rows = [
+      ["Little cores (6)", mhz(st.CPU_L_MIN) + " – " + mhz(st.CPU_L_MAX)],
+      ["Big cores (2)", mhz(st.CPU_B_MIN) + " – " + mhz(st.CPU_B_MAX)],
+      ["GPU now", mhz(st.GPU_NOW)],
+      ["GPU range", (st.GPU_FLOOR === "unsupported" ? "no floor" : mhz(st.GPU_FLOOR)) + " – " + mhz(st.GPU_CEIL)],
+      ["CPU temperature", degC(st.TEMP_CPU)],
+      ["Battery temperature", degC(st.TEMP_BATT)]
+    ];
+    var now = document.getElementById("nowRows");
+    now.textContent = "";
+    rows.forEach(function (r) {
+      var row = el("div", "kv-row");
+      row.appendChild(el("span", "kv-key", r[0]));
+      row.appendChild(el("span", "kv-val", r[1]));
+      now.appendChild(row);
+    });
+
+    // Advanced gate
+    var agreed = st.CONSENT_advanced === "1";
+    document.getElementById("advGate").style.display = agreed ? "none" : "block";
+    document.getElementById("advBody").style.display = agreed ? "block" : "none";
+
+    var sw = document.getElementById("fastchargeSw");
+    sw.checked = st.ADV_fastcharge === "on";
+    sw.disabled = !ok;
+
+    var adv = document.getElementById("advList");
+    adv.textContent = "";
+    ADV.forEach(function (a) {
+      var item = el("div", "adv-item");
+      item.appendChild(el("div", "setting-title", a.title));
+      item.appendChild(el("div", "setting-desc", a.desc));
+      var chips = el("div", "chip-row");
+      a.choices.forEach(function (c) {
+        var chip = el("button", "btn-chip" + (st["ADV_" + a.key] === c[0] ? " primary" : ""), c[1]);
+        chip.type = "button";
+        chip.disabled = !ok;
+        chip.addEventListener("click", function () { setAdv(a.key, c[0]); });
+        chips.appendChild(chip);
+      });
+      item.appendChild(chips);
+      if (st["NOW_" + a.key] !== undefined && st["NOW_" + a.key] !== "") {
+        item.appendChild(el("div", "adv-now", "In use now: " + (a.key === "schedstats" ? (st.NOW_schedstats === "1" ? "On" : "Off") : st["NOW_" + a.key])));
+      }
+      adv.appendChild(item);
+    });
+
+    // SUSFS: owned by whatever already manages it on this phone.
+    var handler = mods.length ? mods.join(", ") : (st.SUSFS_MANAGER || "");
+    document.getElementById("susfsPill").textContent = handler ? "handled by " + handler : "no SUSFS manager found";
+    document.getElementById("susfsDesc").textContent = handler
+      ? "SUSFS settings stay with " + handler + ", so two tools never write the same setting. Change this one there."
+      : "Install a SUSFS manager (for example BRENE) to change SUSFS settings.";
+  }
+
+  function load() {
+    if (!hasBridge()) { st = demoStatus(); render(); return Promise.resolve(); }
+    return ksuExec(SCRIPT + "status").then(function (res) {
+      st = parseStatus(res.stdout);
+      if (!st.KERNEL_OK) { st.KERNEL_OK = "0"; st.KERNEL_REASON = res.stderr || "the module's script did not answer"; }
+      render();
+    });
+  }
+
+  // ---- actions --------------------------------------------------------------
+  function run(args, okMsg) {
+    if (busy) return Promise.resolve(false);
+    if (!hasBridge()) { showToast("Demo: nothing is changed in a browser."); return Promise.resolve(false); }
+    busy = true;
+    return ksuExec(SCRIPT + args).then(function (res) {
+      busy = false;
+      if (res.errno !== 0) { showToast("Failed: " + (res.stderr || "error " + res.errno), 5000); return false; }
+      if (okMsg) showToast(okMsg);
+      return true;
+    }).then(function (ok) { return load().then(function () { return ok; }); });
+  }
+
+  function choosePlan(id) {
+    if (id === st.PLAN) return;
+    if (id === "ultra" && st.CONSENT_ultra !== "1") {
+      document.getElementById("ultraOverlay").classList.add("show");
+      return;
+    }
+    var name = PLANS.filter(function (p) { return p.id === id; })[0].name;
+    if (!hasBridge()) { st.PLAN = id; render(); showToast("Demo: " + name); return; }
+    run("plan " + id, name + " applied. No reboot required.");
+  }
+
+  function setAdv(key, value) {
+    if (st["ADV_" + key] === value) return;
+    if (!hasBridge()) { st["ADV_" + key] = value; render(); return; }
+    run("set " + key + " " + value, "Setting applied. No reboot required.");
+  }
+
+  function buildIssueUrl(raw) {
+    var fields = {}, logLines = [], inLog = false;
+    String(raw || "").split("\n").forEach(function (line) {
+      if (inLog) { logLines.push(line); return; }
+      if (line === "LOG_BEGIN") { inLog = true; return; }
+      var eq = line.indexOf("=");
+      if (eq > 0) fields[line.slice(0, eq)] = line.slice(eq + 1).trim();
+    });
+    var logText = logLines.join("\n").trim();
+    // A URL has a size limit: keep both ends of a long log.
+    if (logText.length > 2400) logText = logText.slice(0, 1100) + "\n...\n[cut to fit the link]\n...\n" + logText.slice(-1100);
+    var settings = "plan: " + (fields.PLAN || "") + "\nadvanced:" + (fields.ADVANCED || "") + "\nSUSFS managed by: " + (fields.SUSFS_HANDLERS || "nothing found");
+    var params = [["template", "bug_report.yml"], ["kernel", fields.KERNEL], ["companion", fields.COMPANION], ["rom", fields.ROM],
+      ["root", fields.ROOT], ["gpu", fields.GPU], ["settings", settings], ["log", logText]];
+    var qs = [];
+    params.forEach(function (p) {
+      if (p[1]) qs.push(encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]).replace(/'/g, "%27"));
+    });
+    return REPO_URL + "/issues/new?" + qs.join("&");
+  }
+
+  function switchTab(target) {
+    Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function (n) {
+      n.classList.toggle("active", n.getAttribute("data-tab") === target);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".tab-panel"), function (p) {
+      p.classList.toggle("active", p.id === "tab-" + target);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function applyTheme(theme, notify) {
+    var valid = ["system", "light", "dark", "amoled"];
+    var chosen = valid.indexOf(theme) >= 0 ? theme : "system";
+    document.documentElement.setAttribute("data-theme", chosen);
+    try { localStorage.setItem(THEME_KEY, chosen); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll(".theme-opt[data-theme-choice]"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-theme-choice") === chosen);
+    });
+    if (notify) showToast("Theme updated. No reboot required.");
+  }
+
+  // ---- wiring ---------------------------------------------------------------
+  document.getElementById("refreshBtn").addEventListener("click", function () { load().then(function () { showToast("Refreshed"); }); });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function (n) {
+    n.addEventListener("click", function () { switchTab(n.getAttribute("data-tab")); });
+  });
+
+  document.getElementById("themeGrid").addEventListener("click", function (e) {
+    var btn = e.target.closest(".theme-opt");
+    if (btn) applyTheme(btn.getAttribute("data-theme-choice"), true);
+  });
+
+  // Ultra warning: confirmed once, remembered by the module (not by the page).
+  document.getElementById("ultraCancelBtn").addEventListener("click", function () {
+    document.getElementById("ultraOverlay").classList.remove("show");
+  });
+  document.getElementById("ultraOkBtn").addEventListener("click", function () {
+    document.getElementById("ultraOverlay").classList.remove("show");
+    if (!hasBridge()) { st.CONSENT_ultra = "1"; st.PLAN = "ultra"; render(); return; }
+    ksuExec(SCRIPT + "consent ultra").then(function () { st.CONSENT_ultra = "1"; choosePlan("ultra"); });
+  });
+
+  // Advanced gate: tick, then OK. Remembered by the module.
+  document.getElementById("advAck").addEventListener("change", function (e) {
+    document.getElementById("advOkBtn").disabled = !e.target.checked;
+  });
+  document.getElementById("advOkBtn").addEventListener("click", function () {
+    if (!hasBridge()) { st.CONSENT_advanced = "1"; render(); return; }
+    ksuExec(SCRIPT + "consent advanced").then(load);
+  });
+
+  document.getElementById("fastchargeSw").addEventListener("change", function (e) {
+    var on = e.target.checked;
+    if (!hasBridge()) { st.ADV_fastcharge = on ? "on" : "default"; return; }
+    run("set fastcharge " + (on ? "on" : "default"), on ? "Fast charging with the screen on: on" : "Fast charging with the screen on: off");
+  });
+
+  document.getElementById("reportBtn").addEventListener("click", function () {
+    if (!hasBridge()) { openUrl(REPO_URL + "/issues/new?template=bug_report.yml"); return; }
+    ksuExec(SCRIPT + "diag").then(function (res) { openUrl(buildIssueUrl(res.stdout)); });
+  });
+  document.getElementById("openRepoBtn").addEventListener("click", function () { openUrl(REPO_URL); });
+  document.getElementById("openUserBtn").addEventListener("click", function () { openUrl(PROFILE_URL); });
+
+  document.getElementById("saveLogBtn").addEventListener("click", function () {
+    var out = document.getElementById("saveLogOut");
+    out.style.display = "block";
+    out.textContent = "Saving…";
+    ksuSpawn(SCRIPT + "logs").then(function (res) {
+      out.textContent = res.errno === 0 && res.stdout ? "Saved: " + res.stdout.trim() : "Could not save the log: " + (res.stderr || "error " + res.errno);
+    });
+  });
+
+  // Developer options: tap the status card five times (like the other modules).
+  var devTaps = 0, devTimer = null;
+  document.getElementById("statusBanner").addEventListener("click", function () {
+    devTaps++;
+    clearTimeout(devTimer);
+    devTimer = setTimeout(function () { devTaps = 0; }, 1500);
+    if (devTaps >= 5) {
+      devTaps = 0;
+      var on = document.body.classList.toggle("dev-on");
+      showToast(on ? "Developer options shown in Settings" : "Developer options hidden");
+    }
+  });
+
+  (function init() {
+    var theme = "system";
+    try { theme = localStorage.getItem(THEME_KEY) || "system"; } catch (e) {}
+    applyTheme(theme, false);
+    load();
+  })();
+  </script>
+</body>
+</html>

@@ -116,6 +116,28 @@ grep -q '^nomount_check;' "$ak3/anykernel.sh"
 cp -r "$ROOT/anykernel/jpeg-bbr" "$ak3/jpeg-bbr"
 add_after_boot "$ROOT/anykernel/jpeg-bbr-install.sh"
 grep -q '^jpeg_bbr_install;' "$ak3/anykernel.sh"
+# Companion module (power plans, settings, logs; WebUI in the root manager):
+# inside every kernel ZIP unless COMPANION=false, and next to it as a module
+# ZIP of its own for the root manager. The copy in the kernel ZIP has no
+# installer files (META-INF, customize.sh): anykernel/companion-install.sh
+# puts it into /data/adb/modules itself.
+companion_line="not included"
+rm -rf "$PACKAGE_DIR/companion"
+if [[ "${COMPANION:-true}" == true ]]; then
+  cver=$(sed -n 's/^version=//p' "$ROOT/anykernel/companion/module.prop")
+  [[ -n "$cver" ]]
+  mkdir "$ak3/companion"
+  cp -r "$ROOT/anykernel/companion/." "$ak3/companion/"
+  rm -rf "$ak3/companion/META-INF" "$ak3/companion/customize.sh" "$ak3/companion/SOURCE"
+  add_after_boot "$ROOT/anykernel/companion-install.sh"
+  grep -q '^companion_install;' "$ak3/anykernel.sh"
+  mkdir -p "$PACKAGE_DIR/companion"
+  czip="$PACKAGE_DIR/companion/A325X-Aigis-Najip-Companion-$cver.zip"
+  (cd "$ROOT/anykernel/companion" && zip -qr9X "$czip" . -x SOURCE '*~')
+  unzip -tq "$czip"
+  unzip -l "$czip" | grep -q 'META-INF/com/google/android/update-binary'
+  companion_line="$cver, installed to /data/adb/modules/a325x_aigis_najip_companion (also as $(basename "$czip"))"
+fi
 dtb_line="not included (the phone's current dtb is kept)"
 if [[ -n "${AK3_DTB_BOOTIMG:-}" ]]; then
   bootimg="$work/dtb-source-boot.img"
@@ -158,6 +180,7 @@ fi
   if [[ -n "${test_names// /}" ]]; then echo "TEST BUILD, fixes not yet proven on a phone: $test_names"; fi
   echo "BakaSU hook style: SUSFS inline hooks (compile-time calls inside the kernel functions)"
   echo "NoMount: $nomount_line"
+  echo "Companion module: $companion_line"
   echo "Patches applied:"
   sed 's/^/  - /' "$INFO_DIR/applied-patches.txt"
   [[ -n "${GITHUB_RUN_ID:-}" ]] && echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -177,6 +200,7 @@ unzip -l "$zip_path" | grep -q 'META-INF/com/google/android/update-binary'
 unzip -l "$zip_path" | grep -q 'tools/ak3-core.sh'
 unzip -l "$zip_path" | grep -q ' banner$'
 unzip -l "$zip_path" | grep -q 'jpeg-bbr/service.sh'
+[[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep -q 'companion/webroot/index.html'
 
 # Valhall GPU: the ZIP is replaced by the bundle, the same kernel + the Valhall
 # GPU drivers module installed into /data/adb/modules by the zip itself (one

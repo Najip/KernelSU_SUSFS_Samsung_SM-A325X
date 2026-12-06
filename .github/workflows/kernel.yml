@@ -26,6 +26,10 @@ on:
         description: 'Network fix (UDP-only GSO for IPv4 and IPv6). Allowed with every release type'
         type: boolean
         default: true
+      companion:
+        description: 'Companion module (power plans, settings, logs; WebUI in the root manager): put it inside the kernel ZIP, which installs it, and attach its own ZIP too'
+        type: boolean
+        default: true
       test_fixes:
         description: 'Fixes not yet proven on a phone: a name (now only kpti, which hangs at boot), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
         type: string
@@ -100,6 +104,7 @@ env:
   AIGIS_COMPILER: ${{ inputs.compiler || 'aigis' }}
   NETWORK_FIX: ${{ inputs.network_fix }}
   TEST_FIXES: ${{ inputs.test_fixes }}
+  COMPANION: ${{ inputs.companion }}
   KERNEL_TAG: ${{ inputs.uname_tag }}
   NOMOUNT_MODE: ${{ inputs.nomount || 'lkm' }}
   NOMOUNT_REF: ${{ inputs.nomount_branch || 'master' }}
@@ -471,6 +476,9 @@ jobs:
             echo "VALHALL_ZIP_PATH=$PACKAGE_DIR/$(cat "$PACKAGE_DIR/zip-name-valhall.txt").zip" >> "$GITHUB_ENV"
             echo "### Flashable ZIP with the Valhall GPU drivers: \`$(cat "$PACKAGE_DIR/zip-name-valhall.txt").zip\`" >> "$GITHUB_STEP_SUMMARY"
           fi
+          # The companion module as a ZIP of its own (the same file for every kernel).
+          czip=$(ls "$PACKAGE_DIR"/companion/*.zip 2>/dev/null | head -n1 || true)
+          echo "COMPANION_ZIP=$czip" >> "$GITHUB_ENV"
           # Unarchived uploads are named after the file: give the Aigis copies their own names.
           cp "$PACKAGE_DIR/build-info.txt" "$BUILD_WORK/build-info$SFX.txt"
           echo "INFO_FILE=$BUILD_WORK/build-info$SFX.txt" >> "$GITHUB_ENV"
@@ -577,6 +585,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Every kernel of a run makes the same module ZIP: one upload is enough.
+      - name: Upload companion module ZIP
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION_ZIP != '' && matrix.first == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.COMPANION_ZIP }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload build-info${{ env.SFX }}.txt
         if: env.BUILD_KERNEL == 'true'
         uses: actions/upload-artifact@v7
@@ -625,6 +643,7 @@ jobs:
             ${{ env.PACKAGE_DIR }}/sources.json
             ${{ env.PACKAGE_DIR }}/SHA256SUMS.txt
             ${{ env.PACKAGE_DIR }}/nomount/
+            ${{ env.PACKAGE_DIR }}/companion/
           retention-days: 30
 
       - name: Keep the NoMount files for the promoted build
@@ -841,6 +860,8 @@ jobs:
               mv "$f" "release/$n"
             done
             mv "$d"/*.zip release/
+            # The companion module ZIP: the same file in every kernel's folder.
+            for c in "$d"/companion/*.zip; do mv -f "$c" release/; done
             mv "$d/build-info.txt" "release/build-info$sfx.txt"
             mv "$d/sources.json" "release/sources$sfx.json"
           done
@@ -898,6 +919,7 @@ jobs:
           # Title: the name of the kernel ZIP (without -valhall).
           name=
           for z in release/A325X-*.zip; do
+            [[ "$z" == *-Companion-* ]] && continue
             b=$(basename "$z" .zip); name=${b%-valhall}; break
           done
           [[ -n "$name" ]] || { echo "::error::No kernel ZIP in the release."; exit 1; }

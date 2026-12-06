@@ -59,6 +59,7 @@ shopt -s nullglob
     n=$(basename "$z")
     case "$n" in
       NoMount-*) echo "- \`$n\`: the same NoMount module as a separate ZIP (for the manager)" ;;
+      *-Companion-*) echo "- \`$n\`: the companion module (power plans, settings, logs; WebUI in the root manager). Every kernel ZIP installs it already; this is the same module as a separate ZIP" ;;
       *-xxKSU-*-vgpu*.zip) echo "- \`$n\`: Aigis kernel (SlamZDank) with xxKSU, Valhall GPU, drivers module included (details: $(info_of aigis-xxksu))" ;;
       *-xxKSU-*.zip) echo "- \`$n\`: Aigis kernel (SlamZDank) with xxKSU (details: $(info_of aigis-xxksu))" ;;
       *-vgpu*.zip) echo "- \`$n\`: Aigis kernel (SlamZDank) with BakaSU, Valhall GPU, drivers module included (details: $(info_of aigis-bakasu))" ;;
