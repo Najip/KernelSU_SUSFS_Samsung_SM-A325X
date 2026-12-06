@@ -16,8 +16,9 @@ Environment (set by the workflow's pick job):
                  the chosen NoMount branch, else build one), "nomount <run link>"
                  (always build a new NoMount) or "all <run link>" (= auto).
   NOMOUNT_MODE, NOMOUNT_REF, NETWORK_FIX,
-  TEST_FIXES     fixes not yet proven on a phone (see prepare_sources.sh);
-                 only with release type CI
+  TEST_FIXES     fixes not yet proven on a phone: fix names, "all", or a
+                 commit (SHA, short SHA or link) that added one, see
+                 test_fixes.py; only with release type CI
   VALHALL_GPU, AIGIS_COMPILER, BRANCH
 
 Writes to $GITHUB_OUTPUT:
@@ -44,6 +45,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import test_fixes
+
 
 def bad(rid):
     """Why run rid must never be used again (configs/bad-runs.txt), or ''.
@@ -60,8 +63,6 @@ def bad(rid):
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-# Fixes that are built only on request until they have booted on a phone.
-TEST_FIX_NAMES = ("wifi-gro", "susfs-hooks", "gpu-floor", "config", "kpti", "all")
 REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "kernel_branch", "ksu_branch", "susfs_branch")
 
 
@@ -145,17 +146,23 @@ def main():
         sources = ["aigis-bakasu"]
     mode = e.get("COMMIT_MODE", "Latest")
     nm_only = e.get("NM_ONLY") == "true"
-    test = e.get("TEST_FIXES", "").split()
-    unknown = [x for x in test if x not in TEST_FIX_NAMES]
-    if unknown:
-        # A typing mistake would otherwise give a normal kernel that looks tested.
-        fail(f"test_fixes: unknown name {' '.join(unknown)}. Known: {' '.join(TEST_FIX_NAMES)}.")
+    # Names, "all" or commits are turned into fix names here, once; the build
+    # job gets the names (matrix test_fixes). A typing mistake stops the run:
+    # it would otherwise give a normal kernel that looks tested.
+    try:
+        test, test_notes = test_fixes.resolve(e.get("TEST_FIXES", ""))
+    except test_fixes.BadTestFix as err:
+        fail(f"test_fixes: {err}")
+    os.environ["TEST_FIXES"] = " ".join(test)
     if test and e.get("RELEASE_TYPE", "CI") != "CI":
         fail("test_fixes builds a kernel that may not boot: use release type CI (files stay on the run page).")
     if test and (mode == "Promoted" or e.get("REUSE", "").strip()):
         fail("test_fixes needs a new kernel build: not with Promoted or the reuse box.")
     if test:
         summary(f"### TEST BUILD\nFixes not yet proven on a phone: {' '.join(test)}. Keep a working kernel ZIP ready in recovery.\n")
+    for note in test_notes:
+        print(f"test_fixes: {note}")
+        summary(f"- {note}")
     nomount_mode = e.get("NOMOUNT_MODE", "lkm")
     nomount_ref = e.get("NOMOUNT_REF", "master")
     out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "",
@@ -188,6 +195,7 @@ def main():
                 "source": src, **{k: info.get(k, "") for k in REF_KEYS},
                 "ksu_hook": info.get("hook", "manual"), "perf_tuning": info.get("tuning", "false"),
                 "network_fix": info.get("network_fix", "true"), "kernel_release": info.get("kernel_release", ""),
+                "test_fixes": info.get("test_fixes", ""),
                 "valhall_gpu": info.get("valhall_gpu", "false"),
                 "kernel_tag": info.get("kernel_tag", ""),
                 "kit_id": kit, "build_nomount": str(build_nm).lower(), "build_kernel": "false",
@@ -227,6 +235,7 @@ def main():
                     "source": src, **{k: info.get(k, "") for k in REF_KEYS},
                     "ksu_hook": info.get("hook", "manual"), "perf_tuning": info.get("tuning", "false"),
                     "network_fix": info.get("network_fix", "true"), "kernel_release": info.get("kernel_release", ""),
+                "test_fixes": info.get("test_fixes", ""),
                     "valhall_gpu": info.get("valhall_gpu", "false"), "kernel_tag": info.get("kernel_tag", ""),
                     "kit_id": kit, "build_nomount": str(build_nm).lower(), "build_kernel": "false",
                     "checkout_sha": info.get("build_sha", ""),
@@ -257,12 +266,15 @@ def main():
                 "kernel_tag": e.get("KERNEL_TAG", ""),
                 "kit_id": kit, "build_nomount": str(nomount_mode == "lkm").lower(),
                 "build_kernel": str(kernel).lower(),
+                "test_fixes": " ".join(test),
             })
         if kept:
             out.update(collect_sources=" ".join(kept), collect_runs=json.dumps(kept, separators=(",", ":")))
 
     for x in entries:
         x["ksu_hook"] = "inline" if x["source"] == "aigis-bakasu" else "manual"
+        # Kept kernels: the test fixes that kernel was built with (its kit key).
+        x.setdefault("test_fixes", "")
     matrix = [x for x in entries if x["build_kernel"] == "true" or x["build_nomount"] == "true"]
     for i, x in enumerate(matrix):
         x["first"] = "true" if i == 0 else "false"

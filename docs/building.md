@@ -13,7 +13,12 @@
    - **Valhall GPU** and **Compiler**: see [Kernel details](kernels.md).
    - **uname tag**: `-forkby-gh.Najip` by default, added to the end of `uname -r`. Letters, digits, space and `. _ + -` only (no `/`, the release name is also a folder name). Clear it for the kernel's own name. `bpfloader`, `netbpfload` and `netd` still see the fixed fake version, so networking is not affected. A NoMount module must be built with the same tag.
    - **Network fix**: ticked by default. Untick to build without the UDP GSO network fix (by Juan, LumiROM). Allowed with every release type.
-   - **Test fixes**: empty by default. Names of fixes that have not booted on a real phone yet, with a space between them (`wifi-gro susfs-hooks gpu-floor config kpti`, or `all`); see [Kernel details](kernels.md). Only with release type `CI`. The run name gets `(TEST ...)`, and such a run is never promoted or published. Keep a working kernel ZIP ready in recovery before flashing one.
+   - **Test fixes**: empty by default. Fixes that have not booted on a real phone yet; see [Kernel details](kernels.md). Write any mix of, with a space or comma between them:
+     - a fix name: `wifi-gro`, `susfs-hooks`, `gpu-floor`, `config`, `kpti`;
+     - `all`: every fix except `kpti`;
+     - the commit of this repo that added a fix, as full SHA, short SHA (7 characters or more) or commit link, for example `a22cf1e` or `https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/commit/a22cf1e`. A commit stands for the fixes it added, but never for `kpti`, which only its own name turns on.
+
+     A wrong name or a commit that added no test fix stops the run with the list of what is known. Only with release type `CI`. The run name gets `(TEST ...)`, the run summary shows the fixes that were picked, and such a run is never promoted or published. Keep a working kernel ZIP ready in recovery before flashing one.
    - **Commit mode**: `Latest` by default. See [Commit modes](commit-modes.md).
    - **Release**: `CI` by default, so nothing is published. `Pre-release` publishes a pre-release, `Release` publishes a full release (any commit mode), and `Release from pre-release` turns a pre-release into the full Release without building (any pre-release, Verified or not). Both attach the NoMount module built in the same run (see [Commit modes and releases](commit-modes.md)).
    - **NoMount**: `lkm` by default: the module built for this exact kernel goes inside the kernel ZIP (folder `nomount/`, installed by TWRP) and is also kept as a separate module (`NoMount-...-aigis-bakasu-....zip` and `nomount-4.14-aigis-bakasu.ko`). `integrate` builds NoMount into the kernel itself (the kernel ZIP name gets `-nm`). There is no kernel-only choice.

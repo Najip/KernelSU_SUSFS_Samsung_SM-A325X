@@ -4,9 +4,10 @@
 #   KERNEL_DIR   where the kernel tree goes (required). Reused if it exists.
 #   INFO_DIR     where sources.json / applied-patches.txt are written (required)
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
-#   TEST_FIXES   fixes not yet proven on a phone, space separated (default
-#                none): wifi-gro susfs-hooks gpu-floor, or all.
-#                (config and kpti are config fragments, see build_kernel.sh)
+#   TEST_FIXES   fixes not yet proven on a phone (default none): fix names,
+#                "all", or a commit that added one; see scripts/test_fixes.py.
+#                Here: wifi-gro susfs-hooks gpu-floor (config and kpti are
+#                config fragments, see build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
@@ -39,9 +40,12 @@ log() { printf '\n==> %s\n' "$*"; }
 # then it is built on request only, one name at a time if need be, which
 # also makes it easy to find which fix a boot problem comes from.
 want_fix() {
-  case " ${TEST_FIXES:-} " in *" all "*|*" $1 "*) return 0 ;; esac
+  case " ${TEST_FIXES:-} " in *" $1 "*) return 0 ;; esac
   return 1
 }
+# Fix names, also when "all" or a commit was given. A wrong value stops here.
+TEST_FIXES=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}")
+export TEST_FIXES
 # apply_fix <name> <patch>: apply a requested fix; a tree that changed under
 # it gives a warning on the run page instead of a failed build. The name
 # "proven" is for a fix that has booted on a phone: it is always applied.

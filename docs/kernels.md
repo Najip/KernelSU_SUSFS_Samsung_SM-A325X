@@ -8,13 +8,13 @@ One kernel, Aigis, is built in two root flavors: **BakaSU** and **xxKSU**. The *
 
 - The [Aigis kernel by SlamZDank](https://github.com/SlamZDank/Aigis-Kernel-A32) from its default branch `bpf-5.15-legion` (BPF backports and the Android 15+ `netbpfload` workaround), with the SUSFS hooks of its `bpf-5.15-legion-susfs` branch.
 - Aigis keeps its own CPU/GPU tuning.
-- **Test fixes** (empty by default): fixes that have not booted on a real phone yet. They are in the repo but a normal build leaves them out; name them in the **Test fixes** box to build a kernel with them (release type `CI` only). Once one is proven on a phone it moves into every build.
-  - `wifi-gro`: WiFi packets held for GRO are delivered when the throughput drops (`patches/kernel/0003`).
-  - `susfs-hooks`: four SUSFS hooks that were not ported correctly to 4.14 (`patches/susfs/0002`).
-  - `gpu-floor`: GPU floor as a frequency, adjustable (`patches/kernel/0005`, Valhall build).
-  - `config`: nl80211 testmode on and nf_tables off (both as in the stock A32 config), slab freelist hardening (`configs/test-config.config`).
-  - `kpti`: KPTI on, Meltdown protection for the two Cortex-A75 cores (`configs/test-kpti.config`). **Main suspect of a boot hang** (6 Dec 2026): the one build that had it, together with the other test fixes, hung when the kernel started `init`, the first program; CPU 0 stopped answering at that moment and the watchdog restarted the phone about every 50 seconds. KPTI is the only one of them that changes how the kernel hands over to a program. Leave it out until a build with the other test fixes and without it has booted.
-  - `all`: all of them.
+- **Test fixes** (empty by default): fixes that have not booted on a real phone yet. They are in the repo but a normal build leaves them out; name them in the **Test fixes** box, or give the commit that added them (SHA, short SHA or commit link), to build a kernel with them (release type `CI` only). `scripts/test_fixes.py --list` shows the names with their commits. Once one is proven on a phone it moves into every build.
+  - `wifi-gro` (commits `731da43`, `5cd6b10`): WiFi packets held for GRO are delivered when the throughput drops (`patches/kernel/0003`).
+  - `susfs-hooks` (commit `a22cf1e`): four SUSFS hooks that were not ported correctly to 4.14 (`patches/susfs/0002`).
+  - `gpu-floor` (commit `f824f33`): GPU floor as a frequency, adjustable (`patches/kernel/0005`, Valhall build).
+  - `config` (commit `7c9d522`): nl80211 testmode on and nf_tables off (both as in the stock A32 config), slab freelist hardening (`configs/test-config.config`).
+  - `kpti` (by name only; commit `7c9d522` and `all` leave it out): KPTI on, Meltdown protection for the two Cortex-A75 cores (`configs/test-kpti.config`). **Main suspect of a boot hang** (6 Dec 2026): the one build that had it, together with the other test fixes, hung when the kernel started `init`, the first program; CPU 0 stopped answering at that moment and the watchdog restarted the phone about every 50 seconds. KPTI is the only one of them that changes how the kernel hands over to a program. Leave it out until a build with the other test fixes and without it has booted.
+  - `all`: all of them except `kpti`.
 - **Valhall GPU** (ticked by default, allowed with every release type): ticked = the Aigis Valhall r32p1 setup with their GPU tuning. There is one ZIP, which writes the r32p1 dtb and also installs their [Valhall drivers module](https://github.com/SlamZDank/Aigis-Kernel-A32/releases/download/GPU-Update/A32-Mali-Valhall-Drivers-KSU-Module.zip) (no kernel-only ZIP). ZIP names get `-vgpu`. Unticked = stock A32 GPU (`patches/base/0002-aigis-stock-gpu.patch`).
 - **Compiler**: `aigis` (default) = ZyC Clang 14.0.6 the way the Aigis CI builds it; `main` = AOSP Clang 14 (ZIP names get `-aospclang`).
 - Config: `a32_slamzdank_defconfig` + `bakasu-aigis.config` (the Aigis BakaSU setup) + the GPU fragment, then checked against `configs/a325x-bakasu-susfs.config` (BakaSU) or `configs/a325x-xxksu-susfs.config` (xxKSU).

@@ -27,7 +27,7 @@ on:
         type: boolean
         default: true
       test_fixes:
-        description: 'Fixes not yet proven on a phone, space separated: wifi-gro susfs-hooks gpu-floor config kpti (or all). Empty = none. Keep release type CI'
+        description: 'Fixes not yet proven on a phone: names (wifi-gro susfs-hooks gpu-floor config kpti), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
         type: string
         default: ''
       uname_tag:
@@ -121,6 +121,7 @@ jobs:
             scripts/xxksu_release.py
             scripts/promoted_source.py
             scripts/kernel_kit.py
+            scripts/test_fixes.py
             scripts/sources.conf
             configs/verified.json
             configs/bad-runs.txt
@@ -323,6 +324,8 @@ jobs:
       # Kernel kit key part (always "inline" for BakaSU).
       KSU_HOOK: ${{ matrix.ksu_hook }}
       NETWORK_FIX: ${{ matrix.network_fix }}
+      # Fix names, also when a commit was typed in the box (plan_build.py).
+      TEST_FIXES: ${{ matrix.test_fixes }}
       # Promoted: the Aigis GPU (Valhall or stock) of the Latest run.
       VALHALL_GPU: ${{ matrix.valhall_gpu }}
       # Promoted: the tag of the Latest run, so the module matches its kernel.

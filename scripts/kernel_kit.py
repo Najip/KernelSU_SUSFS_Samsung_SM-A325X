@@ -69,8 +69,15 @@ def key():
         parts.append("network_fix=false")
     # A kernel built with test fixes is another kernel: its kit must not
     # be used for a module of a normal build, or the other way round.
-    if e.get("TEST_FIXES", "").strip():
-        parts.append("test=" + "+".join(sorted(e["TEST_FIXES"].split())))
+    test = e.get("TEST_FIXES", "").split()
+    try:
+        # Fix names, also when a commit was given (same key either way).
+        import test_fixes
+        test = test_fixes.resolve(e.get("TEST_FIXES", ""))[0]
+    except Exception:  # noqa: BLE001 - a partial checkout without the module
+        pass
+    if test:
+        parts.append("test=" + "+".join(sorted(test)))
     # Older kits were made before the uname tag existed (no tag).
     if e.get("KERNEL_TAG"):
         parts.append(f"tag={e['KERNEL_TAG']}")
