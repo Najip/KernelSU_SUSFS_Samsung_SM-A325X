@@ -1,3 +1,3 @@
 Copied from https://github.com/Najip/A325X-Aigis-Najip-Companion (folder module/).
-Commit: d406d77cc819bea63ca71a0388e7cb8dffff60a2ce77f3888869d77e53669685
+Commit: b4db95c36520a63ab1d52f97b9756cc2220f4997bec0ee0e5679e396ca78533a
 Do not edit the files here: change the module in its own repo, then run scripts/sync_companion.sh.

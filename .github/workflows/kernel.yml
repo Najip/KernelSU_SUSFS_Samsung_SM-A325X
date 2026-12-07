@@ -770,7 +770,10 @@ jobs:
   release:
     name: Publish release and update README
     needs: [pick, manager, build, collect]
-    if: ${{ !cancelled() && !failure() && inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') }}
+    # CI builds publish only the rolling "canary" pre-release, and only from the
+    # default branch: never a test build (those stay on the run page, they may
+    # not boot) and never a NoMount-only run (no kernel in it).
+    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -918,9 +921,24 @@ jobs:
           # main: build-YYYYMMDD-N. Other branches: <branch>-YYYYMMDD-N (pre-release),
           # so every branch has its own release history and "what's new".
           if [[ "$BRANCH" == "$DEFAULT_BRANCH" ]]; then prefix=build; else prefix=${BRANCH//\//-}; fi
-          tag="$prefix-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          if [[ "${{ inputs.release_type }}" == CI ]]; then
+            # CI artifacts need a GitHub login to download, so the companion's CI
+            # update channel could not reach them. Like OhMyKeymint-webui-addon and
+            # RKP-Mfr-Auto-Match, every CI build of main is also published as ONE
+            # rolling public pre-release with the fixed tag "canary".
+            tag=canary
+          else
+            tag="$prefix-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
           scripts/release_body.sh release "$prefix" "${{ inputs.release_type }}" "$tag" notes.md
+          if [[ "${{ inputs.release_type }}" == CI ]]; then
+            { echo "Rolling CI build of the main branch. It may be broken; use it only to test."
+              echo "Install it from the companion WebUI (Update > CI) or flash the zip below."
+              echo "Commit: ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})"
+              echo; cat notes.md; } > notes.canary.md
+            mv notes.canary.md notes.md
+          fi
           # Full Release: also ready-to-paste XDA posts #2 (changelog) and #3 (updates), BBCode.
           if [[ "${{ inputs.release_type }}" == Release ]]; then
             mkdir -p posts
@@ -943,6 +961,20 @@ jobs:
           [[ -n "$name" ]] || { echo "::error::No kernel ZIP in the release."; exit 1; }
           shopt -s nullglob
           assets=(release/*.zip release/*.ko release/*.apk release/build-info*.txt release/sources*.json release/SHA256SUMS.txt)
+          if [[ "${{ inputs.release_type }}" == CI ]]; then
+            name="$name (canary)"
+            # A test build, also one taken over from a reused run, is never
+            # published: its files stay on the run page (it may not boot).
+            if grep -qs '^TEST BUILD' release/build-info*.txt; then
+              echo "::notice::Test build: not published as canary (its files stay on the run page)."
+              exit 0
+            fi
+            # Delete and recreate the release and its tag on every build, so the
+            # release date is the time of this deploy (editing it in place would
+            # keep the date of the first canary ever published).
+            gh release delete canary --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag >/dev/null 2>&1 || true
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/canary" >/dev/null 2>&1 || true
+          fi
           # Create the tag first, then the release without --target. With --target,
           # GitHub wants the "workflows" permission (which this token cannot get)
           # when workflow files changed on the branch after this commit: HTTP 403
@@ -954,7 +986,8 @@ jobs:
           gh release create "$TAG" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$name" --notes-file notes.md \
-            $([[ "${{ inputs.release_type }}" == Release ]] || echo --prerelease)
+            $([[ "${{ inputs.release_type }}" == Release ]] || echo --prerelease) \
+            $([[ "${{ inputs.release_type }}" == CI ]] && echo --latest=false)
 
       - name: Post to Telegram (only when the bot is set up)
         if: ${{ always() && steps.publish.outcome == 'success' && inputs.release_type == 'Release' }}
@@ -1069,6 +1102,7 @@ jobs:
           echo "PREFIX=$prefix" >> "$GITHUB_ENV"
           if [[ -n "$WANT" ]]; then
             tag=$WANT
+            [[ "$tag" != canary ]] || { echo "::error::canary is the rolling CI build and is never made a Release; pick a build-… pre-release."; exit 1; }
             pre=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease 2>/dev/null) \
               || { echo "::error::No release with the tag $tag."; exit 1; }
             [[ "$pre" == true ]] || { echo "::error::$tag is already a full Release."; exit 1; }

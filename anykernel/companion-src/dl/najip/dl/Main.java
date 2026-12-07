@@ -1,11 +1,9 @@
 /*
  * Tiny HTTPS downloader for root module scripts, run with Android's own app_process:
- *   CLASSPATH=/path/dl.jar app_process /system/bin najip.dl.Main <https-url> <out-file> [accept-header] [bearer-token]
+ *   CLASSPATH=/path/dl.jar app_process /system/bin najip.dl.Main <https-url> <out-file> [accept-header]
  * Stock Android has no curl or wget for shell scripts. This uses the phone's own HTTPS stack (system certificates,
  * TLS, redirects), so nothing third-party is bundled. Written from scratch for these modules.
  * Only https is allowed, also for every redirect. The file is written to <out-file>.part and renamed when complete.
- * An optional bearer token (for a private GitHub API download) is sent only while the redirect stays on the first
- * request's host, so it is never forwarded to GitHub's signed asset host.
  * Exit codes: 0 ok, 2 usage, 3 HTTP error, 4 network or file error, 5 too large.
  */
 package najip.dl;
@@ -27,12 +25,10 @@ public final class Main {
             System.exit(2);
         }
         String accept = args.length > 2 ? args[2] : "*/*";
-        String token = args.length > 3 ? args[3] : null;
         File out = new File(args[1]);
         File part = new File(args[1] + ".part");
         try {
             URL url = new URL(args[0]);
-            String originHost = url.getHost();
             HttpURLConnection c = null;
             for (int hop = 0; ; hop++) {
                 if (!"https".equals(url.getProtocol())) { System.err.println("only https: " + url.getProtocol()); System.exit(2); }
@@ -42,11 +38,6 @@ public final class Main {
                 c.setReadTimeout(60000);
                 c.setRequestProperty("User-Agent", "najip-dl/1");
                 c.setRequestProperty("Accept", accept);
-                // Send the token only while still on the first host (GitHub's redirect to its
-                // signed asset host needs no auth, and must not receive the token).
-                if (token != null && !token.isEmpty() && url.getHost().equals(originHost)) {
-                    c.setRequestProperty("Authorization", "Bearer " + token);
-                }
                 int code = c.getResponseCode();
                 if (code >= 300 && code < 400) {
                     String loc = c.getHeaderField("Location");

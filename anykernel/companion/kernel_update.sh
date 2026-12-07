@@ -27,7 +27,7 @@ PROG=$HOME_DIR/update.progress
 BUILD_ID=$MODDIR/build_id          # stamped into the module by the kernel packager
 DL_JAR=$MODDIR/bin/dl.jar
 DL_APP=${KU_TEST_APP:-/system/bin/app_process}
-TOKEN_FILE=$DATA/update_token      # optional GitHub token (CI channel), mode 0600
+REL_BASE=https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/releases/download/
 
 mkdir -p "$HOME_DIR" 2>/dev/null; chmod 0700 "$DATA" "$HOME_DIR" 2>/dev/null
 
@@ -75,15 +75,15 @@ dl_tools() {
   command -v wget >/dev/null 2>&1 && echo wget
 }
 
-# dl_get <url> <out> [auth-bearer]: 0 when the file arrived and is not empty.
+# dl_get <url> <out>: 0 when the file arrived and is not empty.
 dl_get() {
-  DL_ERR=""; _tok=$3
+  DL_ERR=""
   for t in $(dl_tools); do
     rm -f "$2"
     echo "  trying ${t##*/}..." >> "$PROG"
     case "$t" in
-      dex)  e=$(CLASSPATH="$DL_JAR" "$DL_APP" /system/bin najip.dl.Main "$1" "$2" "*/*" ${_tok:+"$_tok"} 2>&1) ;;
-      curl) e=$(curl -fsSL --connect-timeout 15 --max-time 600 ${_tok:+-H "Authorization: Bearer $_tok"} -o "$2" "$1" 2>&1) ;;
+      dex)  e=$(CLASSPATH="$DL_JAR" "$DL_APP" /system/bin najip.dl.Main "$1" "$2" "*/*" 2>&1) ;;
+      curl) e=$(curl -fsSL --connect-timeout 15 --max-time 600 -o "$2" "$1" 2>&1) ;;
       wget) e=$(wget -q -T 60 -O "$2" "$1" 2>&1) ;;
       *)    e=$("$t" wget -q -T 60 -O "$2" "$1" 2>&1) ;;
     esac
@@ -116,13 +116,15 @@ is_kernel_zip() {
 # ------------------------------------------------------------------------- fetch
 fetch() {
   url=$1 want=$2 dest=$3
-  case "$url" in https://github.com/Najip/*|https://objects.githubusercontent.com/*|https://*.githubusercontent.com/*|https://api.github.com/*) ;; *) echo "KU_RESULT=badurl"; return 1 ;; esac
+  # Only this repo's public release assets (Release, Pre-release and the rolling
+  # "canary" CI build all live there; none needs a login).
+  case "$url" in "$REL_BASE"*.zip) ;; *) echo "KU_RESULT=badurl"; return 1 ;; esac
+  case "$url" in *[!A-Za-z0-9._/:+-]*) echo "KU_RESULT=badurl"; return 1 ;; esac
   mkdir -p "$(dirname "$dest")" 2>/dev/null
   : > "$PROG"
   echo "- Downloading ${url##*/}" >> "$PROG"
   [ -n "$(dl_tools)" ] || { echo "! No downloader on this phone" >> "$PROG"; echo "KU_RESULT=nodownloader"; return 1; }
-  tok=""; [ -f "$TOKEN_FILE" ] && case "$url" in *api.github.com*|*pipelines*|*actions*) tok=$(cat "$TOKEN_FILE" 2>/dev/null) ;; esac
-  dl_get "$url" "$dest" "$tok" || { echo "! Download failed" >> "$PROG"; echo "KU_DETAIL=$DL_ERR"; echo "KU_RESULT=nodownload"; return 1; }
+  dl_get "$url" "$dest" || { echo "! Download failed" >> "$PROG"; echo "KU_DETAIL=$DL_ERR"; echo "KU_RESULT=nodownload"; return 1; }
   echo "- Downloaded $(wc -c < "$dest" 2>/dev/null | tr -d ' ') bytes" >> "$PROG"
   want=$(printf '%s' "$want" | sed 's/^sha256://' | tr 'A-F' 'a-f')
   if [ ${#want} -eq 64 ] && [ -z "$(printf '%s' "$want" | tr -d '0-9a-f')" ]; then
@@ -130,16 +132,6 @@ fetch() {
     if [ -z "$got" ]; then echo "  (no sha256 tool: checksum not verified)" >> "$PROG"
     elif [ "$got" = "$want" ]; then echo "- SHA-256 OK" >> "$PROG"
     else rm -f "$dest"; echo "! SHA-256 mismatch, file deleted" >> "$PROG"; echo "KU_RESULT=badhash"; return 1; fi
-  fi
-  if ! is_kernel_zip "$dest"; then
-    # GitHub Actions wraps artifacts in an outer zip; unwrap the inner kernel zip.
-    inner=$(unzip -l "$dest" 2>/dev/null | grep -oE 'A325X-Aigis-[^ ]*\.zip' | head -1)
-    if [ -n "$inner" ]; then
-      echo "- Unwrapping CI artifact ($inner)" >> "$PROG"
-      d=$(dirname "$dest")
-      unzip -o -j "$dest" "$inner" -d "$d" >/dev/null 2>&1
-      mv -f "$d/$(basename "$inner")" "$dest" 2>/dev/null
-    fi
   fi
   if is_kernel_zip "$dest"; then echo "- Looks like a kernel zip" >> "$PROG"
   else rm -f "$dest"; echo "! Not an AnyKernel3 kernel zip (wrong or damaged)" >> "$PROG"; echo "KU_RESULT=badzip"; return 1; fi
@@ -173,10 +165,7 @@ case "$1" in
     echo "KU_TAG=$(bid tag)"
     echo "KU_KERNEL=$(bid kernel)"
     echo "KU_KSUVER=$(bid ksu)"
-    [ -f "$TOKEN_FILE" ] && echo "KU_TOKEN=1" || echo "KU_TOKEN=0"
     ;;
-  token-set) mkdir -p "$DATA"; printf '%s' "$2" > "$TOKEN_FILE"; chmod 0600 "$TOKEN_FILE"; echo ok ;;
-  token-clear) rm -f "$TOKEN_FILE"; echo ok ;;
   fetch)   fetch "$2" "$3" "$4" ;;
   flash)   flash "$2" ;;
   reboot)  sync; (/system/bin/svc power reboot || /system/bin/reboot) >/dev/null 2>&1 & echo ok ;;

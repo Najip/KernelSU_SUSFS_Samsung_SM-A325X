@@ -825,7 +825,7 @@
 
       <div class="card">
         <div class="card-title">Update</div>
-        <div class="setting-desc" style="margin-bottom:10px;">Checks GitHub when you press the button. Pick a channel: Release (promoted, most stable), Pre-release (every build), or CI (newest Actions run — needs a token below).</div>
+        <div class="setting-desc" style="margin-bottom:10px;">Checks GitHub when you press the button. Pick a channel: Release (promoted, most stable), Pre-release (every build), or CI (the rolling canary build of the main branch, may be broken). No login needed.</div>
         <div class="kv-row" style="align-items:center;">
           <span class="kv-key">Channel</span>
           <select id="updChannel" class="kup-sel" aria-label="Update channel">
@@ -838,14 +838,6 @@
         <div class="upd-win-actions">
           <button type="button" class="btn-chip" id="updCheckBtn">Check for update</button>
           <button type="button" class="btn-chip primary" id="updDoBtn" style="display:none;"></button>
-        </div>
-        <div id="updCiTokenWrap" style="display:none;margin-top:12px;">
-          <div class="setting-desc" style="margin-bottom:6px;">GitHub token (fine-grained, read-only Actions) — stored on the phone, used only for CI downloads.</div>
-          <input type="password" id="updCiToken" class="kup-field" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" />
-          <div class="upd-win-actions">
-            <button type="button" class="btn-chip" id="updTokenSave">Save token</button>
-            <button type="button" class="btn-chip" id="updTokenClear">Clear</button>
-          </div>
         </div>
       </div>
 
@@ -1387,7 +1379,7 @@
   var KUP = "sh /data/adb/modules/" + MODID + "/kernel_update.sh ";
   var GH_API = "https://api.github.com/repos/Najip/KernelSU_SUSFS_Samsung_SM-A325X";
   var FLAV = { bakasu: "BakaSU", xxksu: "xxKSU" };
-  var updVars = {}, updLatest = null, updToken = "", updPoll = null;
+  var updVars = {}, updLatest = null, updPoll = null;
   function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function updChannelGet() { try { return localStorage.getItem("a325x_update_channel") || "release"; } catch (e) { return "release"; } }
   function updChannelSet(c) { try { localStorage.setItem("a325x_update_channel", c); } catch (e) {} }
@@ -1420,53 +1412,42 @@
   }
   function loadUpdate() {
     if (!hasBridge()) {
-      updVars = { KU_VARIANT: "bakasu", KU_FLAVOR: "bakasu", KU_FLASH: "1", KU_DL: "1", KU_DATE: "20261129", KU_KERNEL: "8674b6c2", KU_KSUVER: "ed3c9830", KU_TOKEN: "0" };
+      updVars = { KU_VARIANT: "bakasu", KU_FLAVOR: "bakasu", KU_FLASH: "1", KU_DL: "1", KU_DATE: "20261129", KU_KERNEL: "8674b6c2", KU_KSUVER: "ed3c9830" };
       renderInstalled(); document.getElementById("updChannel").value = updChannelGet(); return Promise.resolve();
     }
     return ksuExec(KUP + "vars").then(function (res) {
       updVars = parseStatus(res.stdout); renderInstalled();
       var sel = document.getElementById("updChannel"); sel.value = updChannelGet();
-      document.getElementById("updCiTokenWrap").style.display = sel.value === "ci" ? "block" : "none";
       document.getElementById("updLatestRows").textContent = ""; document.getElementById("updDoBtn").style.display = "none";
     });
   }
   function ghFetch(path) {
-    var headers = { "Accept": "application/vnd.github+json" };
-    if (updChannelGet() === "ci" && updToken) headers.Authorization = "Bearer " + updToken;
-    return fetch(GH_API + path, { headers: headers }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    return fetch(GH_API + path, { headers: { "Accept": "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
   function checkUpdate() {
     var ch = updChannelGet(), flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "bakasu";
     var btn = document.getElementById("updCheckBtn"), rows = document.getElementById("updLatestRows");
     btn.disabled = true; btn.textContent = "Checking…"; document.getElementById("updDoBtn").style.display = "none";
-    var p;
-    if (ch === "ci") {
-      if (!updToken) { kvRows(rows, [["CI", "enter your GitHub token below and Save, then Check"]]); btn.disabled = false; btn.textContent = "Check for update"; return; }
-      p = ghFetch("/actions/runs?branch=main&status=success&per_page=15").then(function (d) {
-        var runs = (d.workflow_runs || []).filter(function (r) { return /kernel/i.test(r.name || ""); });
-        if (!runs.length) throw new Error("no CI build found");
-        var run = runs[0];
-        return ghFetch("/actions/runs/" + run.id + "/artifacts").then(function (a) {
-          var disp = FLAV[flavor] || "", art = (a.artifacts || []).filter(function (x) { return x.name.indexOf(disp) >= 0; })[0] || (a.artifacts || [])[0];
-          if (!art) throw new Error("no artifact on the latest run");
-          return { tag: "run #" + run.run_number, date: (run.created_at || "").slice(0, 10).replace(/-/g, ""), name: art.name, url: art.archive_download_url, sha: "", key: null };
-        });
+    // Three channels, no login (as in OhMyKeymint-webui-addon / RKP-Mfr-Auto-Match):
+    //   release  newest full release        pre  newest pre-release, never the canary
+    //   ci       the rolling "canary" pre-release that every CI build of main replaces
+    var path = ch === "release" ? "/releases/latest" : ch === "ci" ? "/releases/tags/canary" : "/releases?per_page=30";
+    var p = ghFetch(path).then(function (d) {
+      var r = ch === "pre" ? (d || []).filter(function (x) { return !x.draft && x.prerelease && x.tag_name !== "canary"; })[0] : d;
+      if (!r) throw new Error(ch === "ci" ? "no canary build yet" : "no release found");
+      var asset = pickAsset(r.assets, flavor);
+      if (!asset) throw new Error("no " + (FLAV[flavor] || flavor) + " zip in " + r.tag_name);
+      var k = assetKey(asset.name);
+      var base = { tag: ch === "ci" ? "canary" : r.tag_name, date: (k || {}).date || (r.published_at || "").slice(0, 10).replace(/-/g, ""),
+        name: asset.name, url: asset.browser_download_url, sha: String(asset.digest || "").replace(/^sha256:/, ""), key: k };
+      if (base.sha) return base;
+      var sumA = (r.assets || []).filter(function (a) { return a.name === "SHA256SUMS.txt"; })[0];
+      if (!sumA) return base;
+      return fetch(sumA.browser_download_url).then(function (x) { return x.ok ? x.text() : ""; }).then(function (t) {
+        var line = (t || "").split("\n").filter(function (l) { return l.indexOf(asset.name) >= 0; })[0] || "";
+        base.sha = line.split(/\s+/)[0] || ""; return base;
       });
-    } else {
-      p = ghFetch(ch === "release" ? "/releases/latest" : "/releases?per_page=10").then(function (d) {
-        var r = ch === "release" ? d : (d || []).filter(function (x) { return !x.draft; })[0];
-        if (!r) throw new Error("no release found");
-        var asset = pickAsset(r.assets, flavor);
-        if (!asset) throw new Error("no " + (FLAV[flavor] || flavor) + " asset in " + r.tag_name);
-        var base = { tag: r.tag_name, date: (assetKey(asset.name) || {}).date || (r.published_at || "").slice(0, 10).replace(/-/g, ""), name: asset.name, url: asset.browser_download_url, sha: "", key: assetKey(asset.name) };
-        var sumA = (r.assets || []).filter(function (a) { return a.name === "SHA256SUMS.txt"; })[0];
-        if (!sumA) return base;
-        return fetch(sumA.browser_download_url).then(function (x) { return x.ok ? x.text() : ""; }).then(function (t) {
-          var line = (t || "").split("\n").filter(function (l) { return l.indexOf(asset.name) >= 0; })[0] || "";
-          base.sha = line.split(/\s+/)[0] || ""; return base;
-        });
-      });
-    }
+    });
     p.then(function (latest) {
       updLatest = latest;
       var ik = { date: updVars.KU_DATE, kernel: updVars.KU_KERNEL, ksu: updVars.KU_KSUVER }, lk = latest.key;
@@ -1512,20 +1493,11 @@
   document.getElementById("updDoBtn").addEventListener("click", doUpdate);
   document.getElementById("updChannel").addEventListener("change", function (e) {
     updChannelSet(e.target.value);
-    document.getElementById("updCiTokenWrap").style.display = e.target.value === "ci" ? "block" : "none";
     document.getElementById("updLatestRows").textContent = ""; document.getElementById("updDoBtn").style.display = "none";
   });
   document.getElementById("updRebootNow").addEventListener("click", function () { ksuExec(KUP + "reboot"); });
   document.getElementById("updRebootLater").addEventListener("click", function () { updWin(false); });
   document.getElementById("updCloseBtn").addEventListener("click", function () { updWin(false); loadUpdate(); });
-  document.getElementById("updTokenSave").addEventListener("click", function () {
-    var t = document.getElementById("updCiToken").value.trim();
-    if (!t) { showToast("Enter a token first."); return; }
-    updToken = t; ksuExec(KUP + "token-set " + shq(t)).then(function () { showToast("Token saved."); });
-  });
-  document.getElementById("updTokenClear").addEventListener("click", function () {
-    updToken = ""; document.getElementById("updCiToken").value = ""; ksuExec(KUP + "token-clear").then(function () { showToast("Token cleared."); });
-  });
 
   (function init() {
     var theme = "system";

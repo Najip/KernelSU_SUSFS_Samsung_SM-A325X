@@ -20,7 +20,7 @@ How `Promoted` gets the NoMount module:
 - If it has none (older runs with NoMount `no`) or one from the other branch, `Promoted` builds the module from that run's saved kernel kit, without compiling the kernel. Older runs from before the kit existed fall back to compiling the kernel once, only to match the module.
 - The release step puts the NoMount module into every kernel ZIP that does not carry it yet (it must have the same kernel ID). Kernel ZIPs from before this TWRP install cannot take it: build the kernel again. `integrate` is not allowed with `Promoted`.
 
-With **Release** set to `CI`, the files are kept as artifacts of the `Promoted` run. With `Pre-release`, they are published as a pre-release. The kernel options are ignored in `Promoted`; they come from the `Latest` run.
+With **Release** set to `CI`, the files are kept as artifacts of the `Promoted` run (and, on the default branch, published as the rolling `canary` pre-release). With `Pre-release`, they are published as a pre-release. The kernel options are ignored in `Promoted`; they come from the `Latest` run.
 
 A full `Release` (release type `Release`) can be built and published in one run with any commit mode (`Latest`, `Verified` or `Promoted`); Verified is not required. To publish exactly what you already tested, use `Latest` + `Release` with the tested run's link in the **reuse** box (no new kernel build), or turn a pre-release into the Release as below.
 
