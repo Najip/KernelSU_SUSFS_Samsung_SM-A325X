@@ -29,8 +29,9 @@ if [ "$BOOTMODE" = true ]; then
 fi
 
 ui_print "- A325X Aigis Najip Companion"
-ui_print "- Open its WebUI in your root manager to pick a power plan."
-ui_print "- Until you pick one, the module changes nothing."
+ui_print "- Open its WebUI in your root manager to pick a power plan"
+ui_print "-   (until you do, plans change nothing)."
+ui_print "- The zygote heap scrub runs by default; toggle it in the WebUI."
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/companion.sh" 0 0 0755

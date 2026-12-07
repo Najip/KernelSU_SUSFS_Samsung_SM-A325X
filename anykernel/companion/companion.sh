@@ -326,6 +326,7 @@ scrub_pkg_args() { for p in $(scrub_manager_pkgs); do printf ' --pkg %s' "$p"; d
 
 scrub_start() {
   scrub_available || { log "scrub: binary missing"; return 1; }
+  kernel_ok       || { log "scrub: not started ($kernel_reason)"; return 0; }
   scrub_enabled   || { log "scrub: off, not started"; return 0; }
   scrub_setup
   pkill -x zhs >/dev/null 2>&1
@@ -336,6 +337,7 @@ scrub_stop() { pkill -x zhs >/dev/null 2>&1; log "scrub: daemon stopped"; }
 
 scrub_status() {
   if scrub_available; then echo "SCRUB_BIN=1"; else echo "SCRUB_BIN=0"; fi
+  if kernel_ok;       then echo "SCRUB_KERNEL=1"; else echo "SCRUB_KERNEL=0"; fi
   if scrub_enabled;   then echo "SCRUB_ENABLED=1"; else echo "SCRUB_ENABLED=0"; fi
   if scrub_running;   then echo "SCRUB_RUNNING=1"; else echo "SCRUB_RUNNING=0"; fi
   if scrub_available; then
@@ -461,15 +463,18 @@ case "$1" in
   scrub)
     case "$2" in
       boot) scrub_start ;;
-      on)   rm -f "$SCRUB_OFF"; scrub_start; echo ok ;;
+      on)   kernel_ok || { echo "refused: $kernel_reason" >&2; exit 2; }
+            rm -f "$SCRUB_OFF"; scrub_start; echo ok ;;
       off)  : > "$SCRUB_OFF"; scrub_stop; echo ok ;;
       once)
         scrub_available || { echo "scrub binary not installed" >&2; exit 1; }
+        kernel_ok || { echo "refused: $kernel_reason" >&2; exit 2; }
         scrub_setup
         "$ZHS_BIN" --once --extra "$SCRUB_EXTRA" --log "$SCRUB_LOG" $(scrub_pkg_args)
         echo ok ;;
       dry)
         scrub_available || { echo "scrub binary not installed" >&2; exit 1; }
+        kernel_ok || { echo "refused: $kernel_reason" >&2; exit 2; }
         scrub_setup
         "$ZHS_BIN" --dry-run --extra "$SCRUB_EXTRA" --log "$SCRUB_LOG" $(scrub_pkg_args) ;;
       targets)

@@ -1204,17 +1204,20 @@
   // ---- Zygote heap scrub ----------------------------------------------------
   function renderScrub(s) {
     var bin = s.SCRUB_BIN === "1";
+    var kok = s.SCRUB_KERNEL !== "0"; // missing (demo) counts as ok
     var en = s.SCRUB_ENABLED === "1";
     var running = s.SCRUB_RUNNING === "1";
+    var usable = bin && kok;
     var sw = document.getElementById("scrubSw");
-    sw.checked = en; sw.disabled = !bin;
+    sw.checked = en && kok; sw.disabled = !usable;
     document.getElementById("scrubState").textContent = !bin
       ? "Not built into this ZIP."
-      : (en ? (running ? "On — the daemon is running." : "On — starts at the next boot or when you run a pass.") : "Off.");
+      : (!kok ? "Not available on this kernel."
+      : (en ? (running ? "On — the daemon is running." : "On — starts at the next boot or when you run a pass.") : "Off."));
     var managers = s.SCRUB_MANAGERS ? s.SCRUB_MANAGERS.trim() : "";
     var rows = [
-      ["Daemon", !bin ? "unavailable" : (running ? "running" : (en ? "enabled, not running" : "stopped"))],
-      ["Target packages", bin ? (s.SCRUB_TARGETS || "0") : "–"],
+      ["Daemon", !bin ? "unavailable" : (!kok ? "off (unsupported kernel)" : (running ? "running" : (en ? "enabled, not running" : "stopped")))],
+      ["Target packages", usable ? (s.SCRUB_TARGETS || "0") : "–"],
       ["Root manager", managers || "none found"],
       ["Version", s.SCRUB_VERSION || "–"]
     ];
@@ -1226,8 +1229,8 @@
       row.appendChild(el("span", "kv-val", r[1]));
       box.appendChild(row);
     });
-    document.getElementById("scrubOnceBtn").disabled = !bin;
-    document.getElementById("scrubTargetsBtn").disabled = !bin;
+    document.getElementById("scrubOnceBtn").disabled = !usable;
+    document.getElementById("scrubTargetsBtn").disabled = !usable;
   }
 
   function renderScrubDemo() {
