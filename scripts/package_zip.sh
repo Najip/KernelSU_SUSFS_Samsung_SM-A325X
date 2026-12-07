@@ -70,11 +70,31 @@ esac
 name="${KERNEL_LABEL}-${ROOT_NAME}-SUSFS-${susfs}-${date}-k${kshort}-${rletter}${xshort}${suffix}"
 
 sed -i "s|^kernel\.string=.*|kernel.string=${KERNEL_LABEL} ${release} ${ROOT_NAME} SUSFS ${susfs}${suffix}|" "$ak3/anykernel.sh"
+# Banner. The ASCII phone art is only legible in a monospace log (recovery/TWRP).
+# The in-app installer log (root manager) is not monospace and trims leading
+# spaces, so the art breaks there; we print a plain info box in that case instead.
+# Implemented by prepending a BOOTMODE switch to anykernel.sh and NOT shipping a
+# "banner" file (the AK3 update-binary would auto-print that unconditionally).
 if [[ -f "$ROOT/anykernel/banner" ]]; then
   kver=${release%% *}
-  sed -e "s|@KVER@|${kver}|g" -e "s|@ROOT@|${ROOT_NAME}|g" -e "s|@ROOTVER@|${root_ver}|g" \
-    -e "s|@SUSFS@|${susfs}|g" -e "s|@NOMOUNT@|${nomount_short}|g" \
-    "$ROOT/anykernel/banner" > "$ak3/banner"
+  {
+    echo 'if [ "$BOOTMODE" = true ]; then'
+    printf "  ui_print '%s'\n" \
+      "==========================================" \
+      " A32 4G (SM-A325F/M/N) | MT6768 | ${kver}" \
+      " ${ROOT_NAME} ${root_ver} | SUSFS ${susfs}" \
+      " NoMount: ${nomount_short}" \
+      "=========================================="
+    echo 'else'
+    sed -e "s|@KVER@|${kver}|g" -e "s|@ROOT@|${ROOT_NAME}|g" -e "s|@ROOTVER@|${root_ver}|g" \
+      -e "s|@SUSFS@|${susfs}|g" -e "s|@NOMOUNT@|${nomount_short}|g" \
+      "$ROOT/anykernel/banner" | while IFS='' read -r l; do printf "  ui_print '%s'\n" "$l"; done
+    echo 'fi'
+    echo '## companion banner'
+    cat "$ak3/anykernel.sh"
+  } > "$ak3/anykernel.sh.new"
+  mv "$ak3/anykernel.sh.new" "$ak3/anykernel.sh"
+  rm -f "$ak3/banner"
 fi
 cp "$IMAGE" "$ak3/Image"
 
@@ -129,6 +149,18 @@ if [[ "${COMPANION:-true}" == true ]]; then
   mkdir "$ak3/companion"
   cp -r "$ROOT/anykernel/companion/." "$ak3/companion/"
   rm -rf "$ak3/companion/META-INF" "$ak3/companion/customize.sh" "$ak3/companion/SOURCE"
+  # Stamp the build identity so the companion's kernel updater knows which build
+  # is running and which channel asset to compare against. The standalone module
+  # ZIP has no build_id, so there the updater shows the installed build as unknown.
+  case "$rletter" in b) cflavor=bakasu ;; x) cflavor=xxksu ;; *) cflavor= ;; esac
+  {
+    echo "flavor=$cflavor"
+    echo "date=$date"
+    echo "kernel=$kshort"
+    echo "ksu=$xshort"
+    echo "name=${name}.zip"
+    echo "susfs=$susfs"
+  } > "$ak3/companion/build_id"
   add_after_boot "$ROOT/anykernel/companion-install.sh"
   grep -q '^companion_install;' "$ak3/anykernel.sh"
   czip=$(bash "$ROOT/scripts/package_companion.sh" "$PACKAGE_DIR/companion")
@@ -194,7 +226,7 @@ unzip -p "$zip_path" Image | cmp - "$IMAGE"
 [[ -n "${AK3_FROM_TREE:-}" ]] || unzip -p "$zip_path" Image.gz | gzip -dc | cmp - "$IMAGE"
 unzip -l "$zip_path" | grep -q 'META-INF/com/google/android/update-binary'
 unzip -l "$zip_path" | grep -q 'tools/ak3-core.sh'
-unzip -l "$zip_path" | grep -q ' banner$'
+unzip -p "$zip_path" anykernel.sh | grep -q '## companion banner'
 unzip -l "$zip_path" | grep -q 'jpeg-bbr/service.sh'
 [[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep -q 'companion/webroot/index.html'
 

@@ -55,6 +55,9 @@ hot_install() {
   for f in module.prop companion.sh service.sh uninstall.sh action.sh; do
     cp -f "$MODPATH/$f" "$LIVE_DIR/$f" || return 1
   done
+  for f in icon.png kernel_update.sh build_id; do
+    [ -f "$MODPATH/$f" ] && cp -f "$MODPATH/$f" "$LIVE_DIR/$f"
+  done
   # The scrubber binary (only present when CI built it into this ZIP).
   if [ -f "$MODPATH/bin/zhs" ]; then
     mkdir -p "$LIVE_DIR/bin" && cp -f "$MODPATH/bin/zhs" "$LIVE_DIR/bin/zhs" || return 1

@@ -470,7 +470,15 @@ jobs:
         with:
           version: 0.14.1
 
-      - name: Build the companion scrubber binary
+      - name: Set up JDK (companion dl.jar)
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        continue-on-error: true
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the companion binaries (scrubber + dl.jar)
         if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
         run: bash scripts/build_companion_bin.sh
 

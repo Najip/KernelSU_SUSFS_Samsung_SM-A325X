@@ -367,6 +367,30 @@
       font-size: 12px;
       line-height: 1.45;
     }
+    /* update: channel select, progress bar, live log, modal window */
+    .kup-sel {
+      background: var(--surface-alt); color: var(--text);
+      border: 1px solid var(--btn-border, var(--border)); border-radius: 10px;
+      padding: 8px 12px; font-size: 13px; flex: 0 1 190px;
+    }
+    .kup-field {
+      width: 100%; box-sizing: border-box; background: var(--surface-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+      font-family: ui-monospace, monospace; font-size: 12px;
+    }
+    .prog { margin: 10px 0 2px; }
+    .prog-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .prog-pct { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+    .prog-bar { height: 8px; border-radius: 4px; background: var(--surface-alt); border: 1px solid var(--btn-border, var(--border)); overflow: hidden; }
+    .prog-fill { height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .45s ease; }
+    .prog.ok .prog-fill { background: var(--ok); }
+    .prog.bad .prog-fill { background: var(--bad); }
+    .prog-cli { max-height: 40vh; min-height: 90px; overflow: auto; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); color: var(--text); -webkit-overflow-scrolling: touch; }
+    .upd-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; padding-top: calc(16px + var(--top-inset)); padding-bottom: calc(16px + var(--bottom-inset)); background: rgba(0,0,0,0.5); }
+    .upd-win { width: 100%; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--btn-border, var(--border)); border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); overflow: auto; }
+    .upd-win-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .reboot-box { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); border: 1px solid var(--warn); }
+    .reboot-box .reboot-box-title { font-weight: 700; font-size: 13px; color: var(--warn); margin-bottom: 4px; }
     /* Toggle row */
     .setting-row {
       display: flex;
@@ -790,6 +814,46 @@
         <div class="log-box pre" id="scrubLog">(no log yet)</div>
       </div>
     </section>
+
+    <!-- UPDATE -->
+    <section id="tab-update" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Kernel build</div>
+        <div id="updRows"></div>
+        <div class="setting-desc" id="updVariantNote" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Update</div>
+        <div class="setting-desc" style="margin-bottom:10px;">Checks GitHub when you press the button. Pick a channel: Release (promoted, most stable), Pre-release (every build), or CI (newest Actions run — needs a token below).</div>
+        <div class="kv-row" style="align-items:center;">
+          <span class="kv-key">Channel</span>
+          <select id="updChannel" class="kup-sel" aria-label="Update channel">
+            <option value="release">Release</option>
+            <option value="pre">Pre-release</option>
+            <option value="ci">CI</option>
+          </select>
+        </div>
+        <div id="updLatestRows"></div>
+        <div class="upd-win-actions">
+          <button type="button" class="btn-chip" id="updCheckBtn">Check for update</button>
+          <button type="button" class="btn-chip primary" id="updDoBtn" style="display:none;"></button>
+        </div>
+        <div id="updCiTokenWrap" style="display:none;margin-top:12px;">
+          <div class="setting-desc" style="margin-bottom:6px;">GitHub token (fine-grained, read-only Actions) — stored on the phone, used only for CI downloads.</div>
+          <input type="password" id="updCiToken" class="kup-field" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" />
+          <div class="upd-win-actions">
+            <button type="button" class="btn-chip" id="updTokenSave">Save token</button>
+            <button type="button" class="btn-chip" id="updTokenClear">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Home-screen shortcut</div>
+        <div class="setting-desc">To add a WebUI shortcut to your launcher, open your root manager → this module (A325X Aigis Najip Companion) → ⋮ → <b>Add shortcut → WebUI</b>, then let your launcher place it. It uses this module's icon. The module can't create the shortcut itself — only the manager can.</div>
+      </div>
+    </section>
   </div>
 
   <nav class="bottom-nav">
@@ -810,6 +874,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.4 3 7.9 8 9 5-1.1 8-4.6 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
         <span>Scrub</span>
       </button>
+      <button type="button" class="nav-btn" data-tab="update">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>Update</span>
+      </button>
     </div>
   </nav>
 
@@ -828,6 +896,26 @@
       <div class="dialog-actions">
         <button type="button" class="btn-chip danger" id="ultraOkBtn">Use Ultra performance</button>
         <button type="button" class="btn-chip" id="ultraCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update window: shown while a download/flash runs. -->
+  <div id="updOverlay" class="upd-overlay" style="display:none;">
+    <div class="upd-win" role="dialog" aria-modal="true">
+      <div class="card-title" id="updWinTitle">Updating</div>
+      <div id="updProg" class="prog">
+        <div class="prog-head"><span id="updProgLabel"></span><span id="updProgPct" class="prog-pct"></span></div>
+        <div class="prog-bar"><div id="updProgFill" class="prog-fill"></div></div>
+        <pre id="updProgCli" class="prog-cli"></pre>
+      </div>
+      <div id="updRebootBox" class="reboot-box" style="display:none;">
+        <div class="reboot-box-title">Flashed — reboot to run it</div>
+        <div class="setting-desc">The new kernel is written to the boot partition. It only runs after a reboot; the current kernel keeps running until then.</div>
+        <div class="upd-win-actions"><button type="button" class="btn-chip primary" id="updRebootNow">Reboot now</button><button type="button" class="btn-chip" id="updRebootLater">Later</button></div>
+      </div>
+      <div class="upd-win-actions">
+        <button type="button" class="btn-chip" id="updCloseBtn" style="display:none;">Close</button>
       </div>
     </div>
   </div>
@@ -1122,6 +1210,7 @@
     });
     window.scrollTo(0, 0);
     if (target === "scrub") loadScrub();
+    if (target === "update") loadUpdate();
   }
 
   function applyTheme(theme, notify) {
@@ -1293,6 +1382,150 @@
     scrubRun("scrub setextra " + b64, "Saved.");
   });
   document.getElementById("scrubLogBtn").addEventListener("click", function () { loadScrubLog(); });
+
+  // ---- Kernel updater -------------------------------------------------------
+  var KUP = "sh /data/adb/modules/" + MODID + "/kernel_update.sh ";
+  var GH_API = "https://api.github.com/repos/Najip/KernelSU_SUSFS_Samsung_SM-A325X";
+  var FLAV = { bakasu: "BakaSU", xxksu: "xxKSU" };
+  var updVars = {}, updLatest = null, updToken = "", updPoll = null;
+  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  function updChannelGet() { try { return localStorage.getItem("a325x_update_channel") || "release"; } catch (e) { return "release"; } }
+  function updChannelSet(c) { try { localStorage.setItem("a325x_update_channel", c); } catch (e) {} }
+  function assetKey(name) { var m = /-(\d{8})-k([0-9a-f]+)-[bx]([0-9a-f]+)/.exec(name || ""); return m ? { date: m[1], kernel: m[2], ksu: m[3] } : null; }
+  function pickAsset(assets, flavor) {
+    var disp = FLAV[flavor] || "";
+    var cands = (assets || []).filter(function (a) { return a.name.indexOf("A325X-Aigis-" + disp + "-SUSFS") === 0 && /\.zip$/.test(a.name); });
+    if (!cands.length) return null;
+    var v = cands.filter(function (a) { return /vgpu/.test(a.name); });
+    return v[0] || cands[0];
+  }
+  function fmtDate(d) { return d && d.length === 8 ? d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8) : (d || "?"); }
+  function kvRows(box, rows) {
+    box.textContent = "";
+    rows.forEach(function (r) { var row = el("div", "kv-row"); row.appendChild(el("span", "kv-key", r[0])); row.appendChild(el("span", "kv-val", r[1])); box.appendChild(row); });
+  }
+  function renderInstalled() {
+    var flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "";
+    var installed = updVars.KU_DATE ? (fmtDate(updVars.KU_DATE) + " · k" + (updVars.KU_KERNEL || "?")) : "unknown";
+    kvRows(document.getElementById("updRows"), [
+      ["Installed build", installed],
+      ["Variant", FLAV[flavor] || flavor || "?"],
+      ["In-app flash", updVars.KU_FLASH === "1" ? "yes (ksud anykernel3)" : "no — download only"]
+    ]);
+    var note = updVars.KU_FLASH === "1"
+      ? "BakaSU: updates flash from here, then reboot to run the new kernel."
+      : "This variant is download-only: the zip is saved to Download for you to flash.";
+    if (!updVars.KU_DATE) note += " The installed build shows once you flash a build that carries this updater.";
+    document.getElementById("updVariantNote").textContent = note;
+  }
+  function loadUpdate() {
+    if (!hasBridge()) {
+      updVars = { KU_VARIANT: "bakasu", KU_FLAVOR: "bakasu", KU_FLASH: "1", KU_DL: "1", KU_DATE: "20261129", KU_KERNEL: "8674b6c2", KU_KSUVER: "ed3c9830", KU_TOKEN: "0" };
+      renderInstalled(); document.getElementById("updChannel").value = updChannelGet(); return Promise.resolve();
+    }
+    return ksuExec(KUP + "vars").then(function (res) {
+      updVars = parseStatus(res.stdout); renderInstalled();
+      var sel = document.getElementById("updChannel"); sel.value = updChannelGet();
+      document.getElementById("updCiTokenWrap").style.display = sel.value === "ci" ? "block" : "none";
+      document.getElementById("updLatestRows").textContent = ""; document.getElementById("updDoBtn").style.display = "none";
+    });
+  }
+  function ghFetch(path) {
+    var headers = { "Accept": "application/vnd.github+json" };
+    if (updChannelGet() === "ci" && updToken) headers.Authorization = "Bearer " + updToken;
+    return fetch(GH_API + path, { headers: headers }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function checkUpdate() {
+    var ch = updChannelGet(), flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "bakasu";
+    var btn = document.getElementById("updCheckBtn"), rows = document.getElementById("updLatestRows");
+    btn.disabled = true; btn.textContent = "Checking…"; document.getElementById("updDoBtn").style.display = "none";
+    var p;
+    if (ch === "ci") {
+      if (!updToken) { kvRows(rows, [["CI", "enter your GitHub token below and Save, then Check"]]); btn.disabled = false; btn.textContent = "Check for update"; return; }
+      p = ghFetch("/actions/runs?branch=main&status=success&per_page=15").then(function (d) {
+        var runs = (d.workflow_runs || []).filter(function (r) { return /kernel/i.test(r.name || ""); });
+        if (!runs.length) throw new Error("no CI build found");
+        var run = runs[0];
+        return ghFetch("/actions/runs/" + run.id + "/artifacts").then(function (a) {
+          var disp = FLAV[flavor] || "", art = (a.artifacts || []).filter(function (x) { return x.name.indexOf(disp) >= 0; })[0] || (a.artifacts || [])[0];
+          if (!art) throw new Error("no artifact on the latest run");
+          return { tag: "run #" + run.run_number, date: (run.created_at || "").slice(0, 10).replace(/-/g, ""), name: art.name, url: art.archive_download_url, sha: "", key: null };
+        });
+      });
+    } else {
+      p = ghFetch(ch === "release" ? "/releases/latest" : "/releases?per_page=10").then(function (d) {
+        var r = ch === "release" ? d : (d || []).filter(function (x) { return !x.draft; })[0];
+        if (!r) throw new Error("no release found");
+        var asset = pickAsset(r.assets, flavor);
+        if (!asset) throw new Error("no " + (FLAV[flavor] || flavor) + " asset in " + r.tag_name);
+        var base = { tag: r.tag_name, date: (assetKey(asset.name) || {}).date || (r.published_at || "").slice(0, 10).replace(/-/g, ""), name: asset.name, url: asset.browser_download_url, sha: "", key: assetKey(asset.name) };
+        var sumA = (r.assets || []).filter(function (a) { return a.name === "SHA256SUMS.txt"; })[0];
+        if (!sumA) return base;
+        return fetch(sumA.browser_download_url).then(function (x) { return x.ok ? x.text() : ""; }).then(function (t) {
+          var line = (t || "").split("\n").filter(function (l) { return l.indexOf(asset.name) >= 0; })[0] || "";
+          base.sha = line.split(/\s+/)[0] || ""; return base;
+        });
+      });
+    }
+    p.then(function (latest) {
+      updLatest = latest;
+      var ik = { date: updVars.KU_DATE, kernel: updVars.KU_KERNEL, ksu: updVars.KU_KSUVER }, lk = latest.key;
+      var differ = !ik.date || !lk || ik.date !== lk.date || ik.kernel !== lk.kernel || ik.ksu !== lk.ksu;
+      kvRows(rows, [["Latest (" + ch + ")", latest.tag + " · " + fmtDate(latest.date)], ["Status", differ ? "update available" : "up to date"]]);
+      var doBtn = document.getElementById("updDoBtn"), canFlash = updVars.KU_FLASH === "1" && (updVars.KU_FLAVOR || updVars.KU_VARIANT) !== "xxksu";
+      if (differ) { doBtn.textContent = canFlash ? "Download & flash" : "Download to Download folder"; doBtn.style.display = ""; } else doBtn.style.display = "none";
+    }).catch(function (e) { kvRows(rows, [["Latest (" + ch + ")", "check failed"], ["Error", String(e.message || e)]]); })
+      .then(function () { btn.disabled = false; btn.textContent = "Check for update"; });
+  }
+  function updWin(show) { document.getElementById("updOverlay").style.display = show ? "flex" : "none"; }
+  function updSetProg(label, cls) { document.getElementById("updProgLabel").textContent = label || ""; document.getElementById("updProg").className = "prog" + (cls ? " " + cls : ""); }
+  function updPollStart() { var cli = document.getElementById("updProgCli"); updPoll = setInterval(function () { ksuExec(KUP + "progress").then(function (r) { cli.textContent = r.stdout || ""; cli.scrollTop = cli.scrollHeight; }); }, 900); }
+  function updPollStop() { if (updPoll) { clearInterval(updPoll); updPoll = null; } }
+  function updEnd(label, cls, extra) {
+    updPollStop(); updSetProg(label, cls);
+    if (cls === "ok") document.getElementById("updProgFill").style.width = "100%";
+    if (extra) { var c = document.getElementById("updProgCli"); c.textContent += "\n" + extra; c.scrollTop = c.scrollHeight; }
+    document.getElementById("updCloseBtn").style.display = "";
+  }
+  function doUpdate() {
+    if (!hasBridge()) { showToast("Demo: nothing is downloaded in a browser."); return; }
+    if (!updLatest) return;
+    var flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "bakasu";
+    var canFlash = updVars.KU_FLASH === "1" && flavor !== "xxksu";
+    var dest = canFlash ? "/data/adb/a325x_companion/update/kernel.zip" : "/sdcard/Download/A325X-Aigis-Kernel/" + updLatest.name;
+    updWin(true); updSetProg("Downloading…"); document.getElementById("updProgFill").style.width = "20%";
+    document.getElementById("updRebootBox").style.display = "none"; document.getElementById("updCloseBtn").style.display = "none"; document.getElementById("updProgCli").textContent = "";
+    updPollStart();
+    ksuSpawn(KUP + "fetch " + shq(updLatest.url) + " " + shq(updLatest.sha || "-") + " " + shq(dest)).then(function (res) {
+      var out = parseStatus(res.stdout);
+      if (out.KU_RESULT !== "ok") { updEnd("Download failed", "bad", out.KU_DETAIL ? "(" + out.KU_DETAIL + ")" : ""); return; }
+      if (!canFlash) { updEnd("Saved", "ok", "Saved to Download/A325X-Aigis-Kernel — flash it in recovery or your kernel flasher."); return; }
+      document.getElementById("updProgFill").style.width = "60%"; updSetProg("Flashing…");
+      ksuSpawn(KUP + "flash " + shq(dest)).then(function (r2) {
+        var o2 = parseStatus(r2.stdout); updPollStop();
+        if (o2.KU_RESULT === "ok") { document.getElementById("updProgFill").style.width = "100%"; updSetProg("Done", "ok"); document.getElementById("updRebootBox").style.display = "block"; document.getElementById("updCloseBtn").style.display = ""; }
+        else updEnd("Flash failed", "bad", o2.KU_DETAIL ? "(" + o2.KU_DETAIL + ")" : "");
+      });
+    });
+  }
+  document.getElementById("updCheckBtn").addEventListener("click", checkUpdate);
+  document.getElementById("updDoBtn").addEventListener("click", doUpdate);
+  document.getElementById("updChannel").addEventListener("change", function (e) {
+    updChannelSet(e.target.value);
+    document.getElementById("updCiTokenWrap").style.display = e.target.value === "ci" ? "block" : "none";
+    document.getElementById("updLatestRows").textContent = ""; document.getElementById("updDoBtn").style.display = "none";
+  });
+  document.getElementById("updRebootNow").addEventListener("click", function () { ksuExec(KUP + "reboot"); });
+  document.getElementById("updRebootLater").addEventListener("click", function () { updWin(false); });
+  document.getElementById("updCloseBtn").addEventListener("click", function () { updWin(false); loadUpdate(); });
+  document.getElementById("updTokenSave").addEventListener("click", function () {
+    var t = document.getElementById("updCiToken").value.trim();
+    if (!t) { showToast("Enter a token first."); return; }
+    updToken = t; ksuExec(KUP + "token-set " + shq(t)).then(function () { showToast("Token saved."); });
+  });
+  document.getElementById("updTokenClear").addEventListener("click", function () {
+    updToken = ""; document.getElementById("updCiToken").value = ""; ksuExec(KUP + "token-clear").then(function () { showToast("Token cleared."); });
+  });
 
   (function init() {
     var theme = "system";

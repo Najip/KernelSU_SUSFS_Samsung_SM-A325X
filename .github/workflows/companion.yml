@@ -35,7 +35,13 @@ jobs:
         with:
           version: 0.14.1
 
-      - name: Build the scrubber binary
+      - name: Set up JDK (dl.jar downloader)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the companion binaries (scrubber + dl.jar)
         run: bash scripts/build_companion_bin.sh
 
       - name: Make the module ZIP

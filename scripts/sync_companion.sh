@@ -18,12 +18,17 @@ cp -r "$src/module/." "$dest/"
 # The scrubber binary is built by CI (scripts/build_companion_bin.sh), so it is
 # never carried from the clone.
 rm -rf "$dest/bin"
-# The scrubber C source travels separately (CI compiles it into bin/zhs).
+# The scrubber C source and the dl.jar downloader source travel separately (CI
+# compiles them into bin/zhs and bin/dl.jar).
 srcdest=$ROOT/anykernel/companion-src
 rm -rf "$srcdest"
 if [[ -f "$src/src/zhs/zygote_heap_scrub.c" ]]; then
   mkdir -p "$srcdest/zhs"
   cp "$src/src/zhs/zygote_heap_scrub.c" "$src/src/zhs/LICENSE" "$srcdest/zhs/"
+fi
+if [[ -f "$src/tools/dl/najip/dl/Main.java" ]]; then
+  mkdir -p "$srcdest/dl/najip/dl"
+  cp "$src/tools/dl/najip/dl/Main.java" "$srcdest/dl/najip/dl/"
 fi
 {
   echo "Copied from https://github.com/Najip/A325X-Aigis-Najip-Companion (folder module/)."
