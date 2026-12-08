@@ -47,3 +47,11 @@ This is used by `Promoted`, by the upstream check (NoMount changed) and by **NoM
 **Build Companion ZIP** (Actions, on the left) makes only `A325X-Aigis-Najip-Companion-<version>.zip`, without building a kernel; it takes a few seconds. Press **Run workflow**, pick the branch under **Use workflow from**, and download the ZIP from **Artifacts** of the run. It is the same file that Build Kernel attaches next to the kernel ZIP. Install it from the root manager.
 
 The module itself is developed in its own repo; `scripts/sync_companion.sh` copies it into `anykernel/companion/`, and that copy is what both workflows use.
+
+## Banners
+
+`assets/banner-xda.png` (README, XDA) and `assets/banner-telegram.png` show the SUSFS and Linux versions. They are drawn from templates in `assets/banner/` (the same pictures with the versions left blank), and `assets/banner/versions.json` holds the versions they show now. A full **Release** compares the release's versions with that file: only when one changed does it draw the banners again (before the XDA posts are written, so their banner link is new too) and commit them with the README. Same versions: nothing is drawn or committed.
+
+**Update banners** (Actions) does the same by hand, without a kernel build: empty fields take the versions of the newest full Release; **force** draws them even when nothing changed. To look at other versions locally: `python3 scripts/banners.py render --susfs 2.5.0 --linux 4.14.360 --out /tmp/preview` (needs Pillow).
+
+After redrawing a banner picture itself, make new templates once with `tools/banner/make_templates.py` (its header says how).

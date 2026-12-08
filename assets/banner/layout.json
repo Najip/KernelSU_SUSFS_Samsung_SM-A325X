@@ -1,0 +1,125 @@
+{
+  "banners": {
+    "banner-xda.png": {
+      "template": "template-xda.png",
+      "slots": [
+        {
+          "name": "susfs_title",
+          "text": "{susfs}",
+          "font": "Montserrat-ExtraBold.ttf",
+          "size": 44,
+          "origin": [
+            268,
+            266
+          ],
+          "color": [
+            226,
+            233,
+            243
+          ]
+        },
+        {
+          "name": "linux",
+          "text": "{linux}",
+          "font": "Montserrat-SemiBold.ttf",
+          "size": 23,
+          "origin": [
+            138,
+            326
+          ],
+          "color": [
+            196,
+            210,
+            226
+          ],
+          "tail": {
+            "sprite": "tail-xda-linux.png",
+            "gap": 8.72,
+            "y": 325
+          }
+        },
+        {
+          "name": "susfs_chip",
+          "text": "v{susfs}",
+          "font": "Montserrat-Bold.ttf",
+          "size": 18,
+          "origin": [
+            519,
+            402
+          ],
+          "color": [
+            245,
+            247,
+            250
+          ],
+          "max_right": 578
+        }
+      ]
+    },
+    "banner-telegram.png": {
+      "template": "template-telegram.png",
+      "slots": [
+        {
+          "name": "susfs_title",
+          "text": "{susfs}",
+          "font": "Montserrat-ExtraBold.ttf",
+          "size": 58,
+          "origin": [
+            328,
+            318
+          ],
+          "gradient": {
+            "x0": 68,
+            "x1": 474,
+            "c0": [
+              49,
+              211,
+              161
+            ],
+            "c1": [
+              35,
+              211,
+              229
+            ]
+          }
+        },
+        {
+          "name": "linux",
+          "text": "{linux}",
+          "font": "Montserrat-SemiBold.ttf",
+          "size": 25,
+          "origin": [
+            142,
+            404
+          ],
+          "color": [
+            196,
+            210,
+            226
+          ],
+          "tail": {
+            "sprite": "tail-telegram-linux.png",
+            "gap": 8.7,
+            "y": 404
+          }
+        },
+        {
+          "name": "susfs_chip",
+          "text": "v{susfs}",
+          "font": "Montserrat-Bold.ttf",
+          "size": 20,
+          "origin": [
+            189,
+            533
+          ],
+          "color": [
+            245,
+            247,
+            250
+          ],
+          "max_right": 326
+        }
+      ]
+    }
+  }
+}

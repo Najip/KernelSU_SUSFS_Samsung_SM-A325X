@@ -1,3 +1,4 @@
 .toolchains/
 __pycache__/
 anykernel/companion/bin/
+banner-preview/

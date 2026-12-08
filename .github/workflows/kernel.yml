@@ -914,6 +914,20 @@ jobs:
           (cd release && sha256sum -- *.zip *.ko *.apk > SHA256SUMS.txt)
           ls -l release
 
+      - name: Draw the banners again if a version changed
+        if: inputs.release_type == 'Release'
+        run: |
+          set -euo pipefail
+          # assets/banner/versions.json holds the versions the banners show; only a
+          # new SUSFS or Linux version redraws them (scripts/banners.py). Drawn
+          # before the XDA posts are written, because their banner link carries
+          # the picture's hash; saved to the branch after the release is published.
+          args=(--build-info release/build-info.txt --sources release/sources.json)
+          out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
+          grep -qx 'changed=true' <<<"$out" || exit 0
+          python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+          python3 scripts/banners.py update "${args[@]}"
+
       - name: Write release notes
         run: |
           set -euo pipefail
@@ -1073,6 +1087,25 @@ jobs:
           done
           echo '::error::Could not push the README update.'; exit 1
 
+      - name: Save the banners
+        if: inputs.release_type == 'Release'
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          args=(--build-info release/build-info.txt --sources release/sources.json)
+          for attempt in 1 2 3; do
+            git fetch -q origin "$BRANCH" && git reset -q --hard FETCH_HEAD
+            out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
+            grep -qx 'changed=true' <<<"$out" || exit 0
+            python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+            out=$(python3 scripts/banners.py update "${args[@]}"); echo "$out"
+            git commit -q -am "$(sed -n 's/^message=//p' <<<"$out")"
+            git push -q origin "HEAD:$BRANCH" && exit 0
+            sleep 5
+          done
+          echo '::error::Could not push the banners.'; exit 1
+
   publish_prerelease:
     name: Publish the last pre-release as Release
     needs: pick
@@ -1125,6 +1158,19 @@ jobs:
 
       - name: Compare with the Verified commits (information only)
         run: python3 scripts/check_verified.py --report configs/verified.json release/sources*.json
+
+      - name: Draw the banners again if a version changed
+        run: |
+          set -euo pipefail
+          # assets/banner/versions.json holds the versions the banners show; only a
+          # new SUSFS or Linux version redraws them (scripts/banners.py). Drawn
+          # before the XDA posts are written, because their banner link carries
+          # the picture's hash; saved to the branch after the release is published.
+          args=(--build-info release/build-info.txt --sources release/sources.json)
+          out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
+          grep -qx 'changed=true' <<<"$out" || exit 0
+          python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+          python3 scripts/banners.py update "${args[@]}"
 
       - name: Write release notes and publish
         id: publish
@@ -1222,6 +1268,24 @@ jobs:
             sleep 5
           done
           echo '::error::Could not push the README update.'; exit 1
+
+      - name: Save the banners
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          args=(--build-info release/build-info.txt --sources release/sources.json)
+          for attempt in 1 2 3; do
+            git fetch -q origin "$BRANCH" && git reset -q --hard FETCH_HEAD
+            out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
+            grep -qx 'changed=true' <<<"$out" || exit 0
+            python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+            out=$(python3 scripts/banners.py update "${args[@]}"); echo "$out"
+            git commit -q -am "$(sed -n 's/^message=//p' <<<"$out")"
+            git push -q origin "HEAD:$BRANCH" && exit 0
+            sleep 5
+          done
+          echo '::error::Could not push the banners.'; exit 1
 
   promote:
     name: Save verified commits

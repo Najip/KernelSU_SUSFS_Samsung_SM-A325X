@@ -1,0 +1,82 @@
+name: Update banners
+run-name: Update banners${{ inputs.susfs != '' && format(' SUSFS {0}', inputs.susfs) || '' }}${{ inputs.linux != '' && format(' Linux {0}', inputs.linux) || '' }}${{ inputs.force && ' (forced)' || '' }}
+
+# Writes the SUSFS and Linux versions into assets/banner-xda.png and
+# assets/banner-telegram.png (scripts/banners.py). A full Release does this on
+# its own; this is for doing it by hand, without a kernel build. Nothing is
+# drawn or committed when the banners already show these versions.
+on:
+  workflow_dispatch:
+    inputs:
+      susfs:
+        description: 'SUSFS version, e.g. 2.4.1. Empty = the one of the newest full Release'
+        type: string
+        default: ''
+      linux:
+        description: 'Linux version, e.g. 4.14.358. Empty = the one of the newest full Release'
+        type: string
+        default: ''
+      force:
+        description: 'Draw them again even when the versions did not change'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  banners:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      BRANCH: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout ${{ github.ref_name }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Draw and save the banners
+        env:
+          SUSFS: ${{ inputs.susfs }}
+          LINUX: ${{ inputs.linux }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -z "$SUSFS" || -z "$LINUX" ]]; then
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            mkdir -p "$RUNNER_TEMP/rel"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/rel" \
+              --pattern build-info.txt --pattern sources.json
+            echo "Versions not given are taken from the newest full Release, $tag."
+            args+=(--build-info "$RUNNER_TEMP/rel/build-info.txt" --sources "$RUNNER_TEMP/rel/sources.json")
+          fi
+          [[ -z "$SUSFS" ]] || args+=(--susfs "$SUSFS")
+          [[ -z "$LINUX" ]] || args+=(--linux "$LINUX")
+          [[ "$FORCE" != true ]] || args+=(--force)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch -q origin "$BRANCH" && git reset -q --hard FETCH_HEAD
+            out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
+            grep -qx 'changed=true' <<<"$out" || { echo "Nothing to do."; exit 0; }
+            python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
+            out=$(python3 scripts/banners.py update "${args[@]}"); echo "$out"
+            if git diff --quiet; then echo "The banners came out the same: nothing to commit."; exit 0; fi
+            git commit -q -am "$(sed -n 's/^message=//p' <<<"$out")"
+            if git push -q origin "HEAD:$BRANCH"; then
+              {
+                echo "### $(git log -1 --format=%s)"
+                echo "![XDA banner](https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/assets/banner-xda.png)"
+                echo "![Telegram banner](https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/assets/banner-telegram.png)"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Could not push the banners.'; exit 1
