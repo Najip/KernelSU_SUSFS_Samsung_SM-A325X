@@ -10,6 +10,8 @@
 
 The ZIP only replaces the kernel inside `boot` and keeps your ramdisk.
 
+In Android you can also flash it from the root manager: its kernel flasher, or "Open with" the manager on the ZIP. The modules inside the kernel ZIP keep their `module.prop` as `module.prop.in` (the installer renames it back first), so the manager sees a kernel ZIP and not a module ZIP. ZIPs from before 2026-12-08 open as the NoMount module there; use the manager's kernel flasher for those.
+
 Recommended modules:
 
 - [BRENE](https://github.com/rrr333nnn333/BRENE): the SUSFS userspace module I recommend. It keeps up with simonpunk's SUSFS.

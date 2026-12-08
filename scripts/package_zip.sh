@@ -71,31 +71,50 @@ name="${KERNEL_LABEL}-${ROOT_NAME}-SUSFS-${susfs}-${date}-k${kshort}-${rletter}$
 
 sed -i "s|^kernel\.string=.*|kernel.string=${KERNEL_LABEL} ${release} ${ROOT_NAME} SUSFS ${susfs}${suffix}|" "$ak3/anykernel.sh"
 # Banner. The ASCII phone art is only legible in a monospace log (recovery/TWRP).
-# The in-app installer log (root manager) is not monospace and trims leading
-# spaces, so the art breaks there; we print a plain info box in that case instead.
-# Implemented by prepending a BOOTMODE switch to anykernel.sh and NOT shipping a
-# "banner" file (the AK3 update-binary would auto-print that unconditionally).
+# The root manager's in-app log is not monospace, so the art breaks there and a
+# plain info box (banner-app) is shown instead. The switch goes into the kernel
+# tree's update-binary: it prints "banner" before anything else and knows
+# BOOTMODE. anykernel.sh cannot do it, it runs in a shell of its own where
+# BOOTMODE is not set and ui_print only exists after ak3-core.sh is sourced.
 if [[ -f "$ROOT/anykernel/banner" ]]; then
   kver=${release%% *}
-  {
-    echo 'if [ "$BOOTMODE" = true ]; then'
-    printf "  ui_print '%s'\n" \
-      "==========================================" \
-      " A32 4G (SM-A325F/M/N) | MT6768 | ${kver}" \
-      " ${ROOT_NAME} ${root_ver} | SUSFS ${susfs}" \
-      " NoMount: ${nomount_short}" \
-      "=========================================="
-    echo 'else'
-    sed -e "s|@KVER@|${kver}|g" -e "s|@ROOT@|${ROOT_NAME}|g" -e "s|@ROOTVER@|${root_ver}|g" \
-      -e "s|@SUSFS@|${susfs}|g" -e "s|@NOMOUNT@|${nomount_short}|g" \
-      "$ROOT/anykernel/banner" | while IFS='' read -r l; do printf "  ui_print '%s'\n" "$l"; done
-    echo 'fi'
-    echo '## companion banner'
-    cat "$ak3/anykernel.sh"
-  } > "$ak3/anykernel.sh.new"
-  mv "$ak3/anykernel.sh.new" "$ak3/anykernel.sh"
-  rm -f "$ak3/banner"
+  sed -e "s|@KVER@|${kver}|g" -e "s|@ROOT@|${ROOT_NAME}|g" -e "s|@ROOTVER@|${root_ver}|g" \
+    -e "s|@SUSFS@|${susfs}|g" -e "s|@NOMOUNT@|${nomount_short}|g" \
+    "$ROOT/anykernel/banner" > "$ak3/banner"
+  printf '%s\n' \
+    "==========================================" \
+    " A32 4G (SM-A325F/M/N) | MT6768 | ${kver}" \
+    " ${ROOT_NAME} ${root_ver} | SUSFS ${susfs}" \
+    " NoMount: ${nomount_short}" \
+    "==========================================" > "$ak3/banner-app"
+  python3 - "$ak3/META-INF/com/google/android/update-binary" <<'PY2' || rm -f "$ak3/banner-app"
+import sys
+p = sys.argv[1]
+s = open(p).read()
+line = "if [ -f banner ]; then\n"
+if s.count(line) != 1:
+    sys.exit("update-binary: no single 'if [ -f banner ]' line; the manager shows the ASCII banner too")
+add = "if $BOOTMODE && [ -f banner-app ]; then mv -f banner-app banner; fi; # in-app: plain banner\n"
+open(p, "w").write(s.replace(line, add + line, 1))
+PY2
 fi
+# Root managers sort a ZIP opened with "Open with" by its files: any file named
+# module.prop makes it a module ZIP (BakaSU then offers to install the bundled
+# NoMount or companion module instead of flashing the kernel). So the bundled
+# modules carry module.prop.in in the ZIP (hide_module_props, before zipping),
+# and the first line of anykernel.sh renames them back before any installer runs.
+{
+  echo 'for _mp in "${AKHOME:-$PWD}"/*/module.prop.in; do [ -f "$_mp" ] && mv -f "$_mp" "${_mp%.in}"; done; unset _mp; ## module.prop restore'
+  cat "$ak3/anykernel.sh"
+} > "$ak3/anykernel.sh.new"
+mv "$ak3/anykernel.sh.new" "$ak3/anykernel.sh"
+hide_module_props() {
+  local f
+  for f in "$1"/*/module.prop; do [[ -f "$f" ]] && mv -- "$f" "$f.in"; done
+  if [[ -n "$(find "$1" -name module.prop)" ]]; then
+    echo "A module.prop deeper than one folder in $1: the ZIP would open as a module" >&2; return 1
+  fi
+}
 cp "$IMAGE" "$ak3/Image"
 
 # Flasher additions, run after the kernel is written:
@@ -219,16 +238,20 @@ cp "$work/build-info.txt" "$ak3/build-info.txt"
 mkdir -p "$PACKAGE_DIR"
 zip_path="$PACKAGE_DIR/$name.zip"
 rm -f "$zip_path"
+hide_module_props "$ak3"
 (cd "$ak3" && zip -qr9 "$zip_path" . -x '*.zip' '*~')
 unzip -tq "$zip_path"
 unzip -p "$zip_path" Image | cmp - "$IMAGE"
-[[ -z "${AK3_DTB_BOOTIMG:-}" ]] || unzip -p "$zip_path" dtb | sha256sum | grep -q "^$AK3_DTB_SHA256 "
+[[ -z "${AK3_DTB_BOOTIMG:-}" ]] || unzip -p "$zip_path" dtb | sha256sum | grep "^$AK3_DTB_SHA256 " >/dev/null
 [[ -n "${AK3_FROM_TREE:-}" ]] || unzip -p "$zip_path" Image.gz | gzip -dc | cmp - "$IMAGE"
-unzip -l "$zip_path" | grep -q 'META-INF/com/google/android/update-binary'
-unzip -l "$zip_path" | grep -q 'tools/ak3-core.sh'
-unzip -p "$zip_path" anykernel.sh | grep -q '## companion banner'
-unzip -l "$zip_path" | grep -q 'jpeg-bbr/service.sh'
-[[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep -q 'companion/webroot/index.html'
+unzip -l "$zip_path" | grep 'META-INF/com/google/android/update-binary' >/dev/null
+unzip -l "$zip_path" | grep 'tools/ak3-core.sh' >/dev/null
+unzip -p "$zip_path" anykernel.sh | sed -n 1p | grep -q '## module.prop restore$'
+if unzip -Z1 "$zip_path" | grep 'module\.prop$'; then echo "$zip_path has a module.prop: it would open as a module" >&2; exit 1; fi
+unzip -l "$zip_path" | grep 'jpeg-bbr/module.prop.in' >/dev/null
+[[ ! -f "$ak3/banner" ]] || unzip -l "$zip_path" | grep ' banner$' >/dev/null
+unzip -l "$zip_path" | grep 'jpeg-bbr/service.sh' >/dev/null
+[[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep 'companion/webroot/index.html' >/dev/null
 
 # Valhall GPU: the ZIP is replaced by the bundle, the same kernel + the Valhall
 # GPU drivers module installed into /data/adb/modules by the zip itself (one
@@ -257,14 +280,17 @@ PY
   sed -i "s|^Valhall GPU drivers module.*|Valhall GPU drivers module: included in this zip (installed to /data/adb/modules/a32-gpu-upgrade): $VALHALL_DRIVERS_URL|" "$work/build-info.txt" "$vak3/build-info.txt"
   vzip_path=$zip_path
   rm -f "$vzip_path"
+  hide_module_props "$vak3"
   (cd "$vak3" && zip -qr9 "$vzip_path" . -x '*~')
   unzip -tq "$vzip_path"
+  if unzip -Z1 "$vzip_path" | grep 'module\.prop$'; then echo "$vzip_path has a module.prop: it would open as a module" >&2; exit 1; fi
+  unzip -l "$vzip_path" | grep 'valhall/module.prop.in' >/dev/null
   unzip -p "$vzip_path" Image | cmp - "$IMAGE"
   unzip -p "$vzip_path" valhall/system/vendor/lib64/egl/libGLES_mali.so | cmp - "$vak3/valhall/system/vendor/lib64/egl/libGLES_mali.so"
-  unzip -p "$vzip_path" anykernel.sh | grep -q '^valhall_install;'
-  unzip -p "$vzip_path" anykernel.sh | grep -q '^jpeg_bbr_install;'
-  unzip -p "$vzip_path" anykernel.sh | grep -q '^rom_check() {'
-  unzip -l "$vzip_path" | grep -q 'META-INF/com/google/android/update-binary'
+  unzip -p "$vzip_path" anykernel.sh | grep '^valhall_install;' >/dev/null
+  unzip -p "$vzip_path" anykernel.sh | grep '^jpeg_bbr_install;' >/dev/null
+  unzip -p "$vzip_path" anykernel.sh | grep '^rom_check() {' >/dev/null
+  unzip -l "$vzip_path" | grep 'META-INF/com/google/android/update-binary' >/dev/null
 fi
 
 cp "$work/build-info.txt" "$PACKAGE_DIR/build-info.txt"
