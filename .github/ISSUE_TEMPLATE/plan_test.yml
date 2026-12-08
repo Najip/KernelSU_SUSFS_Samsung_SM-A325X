@@ -1,0 +1,46 @@
+name: Plan test results
+description: Results of the Companion module's plan test, from a ROM the power plans were not tuned on
+title: "Plan test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is filled in by **Send results** on the Companion module's Home page, after its plan test. Submit it as it is, and add anything you noticed at the end.
+        The plans are then tuned for your ROM. You may be asked to try new values and run the test again; the new result goes into this same issue.
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel
+    validations:
+      required: true
+  - type: input
+    id: rom
+    attributes:
+      label: ROM, Android version and model
+    validations:
+      required: true
+  - type: input
+    id: companion
+    attributes:
+      label: Companion module version
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: Filled in by the module
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: values
+    attributes:
+      label: ROM values
+      description: The ROM's own CPU, GPU and touch settings and what each plan set, read by the module
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything you noticed
+      description: Optional. For example other performance or tweak modules you use, or how each plan felt in daily use
