@@ -54,7 +54,14 @@ shopt -s nullglob
 {
   echo
   echo "## Files in this release"
-  echo "The kernel ZIP already carries its NoMount module (installed or replaced when you flash, see docs/flashing.md)."
+  if compgen -G "$dir/NoMount-*.zip" >/dev/null || compgen -G "$dir/*-Companion-*.zip" >/dev/null; then
+    # A pre-release from before 2026-12-08 still has the module ZIPs.
+    echo "The kernel ZIP already carries its NoMount module (installed or replaced when you flash, see docs/flashing.md)."
+  else
+    mods="the NoMount module built for it"
+    grep -qs '^Companion module: not included' "$dir/build-info.txt" || mods="$mods and the companion module"
+    echo "Every kernel ZIP carries $mods, and installs them when you flash (see docs/flashing.md). The module ZIPs on their own are only in the Actions artifacts of the build."
+  fi
   for z in "$dir"/*.zip; do
     n=$(basename "$z")
     case "$n" in
@@ -114,7 +121,18 @@ for name in sorted(n for n in os.listdir(d) if n.startswith("sources") and n.end
         seen.add((what, x["commit"]))
         repo = x["repo"].removesuffix(".git").rstrip("/")
         print(f"- {what}: [{repo.split('github.com/')[-1]} @ `{x['commit'][:12]}`]({repo}/tree/{x['commit']})")
-print("- NoMount: [maxsteeel/nomount](https://github.com/maxsteeel/nomount) (commit in the NoMount ZIP name after `-n`)")
+# NoMount commit: from the module named in build-info.txt ("...-n6849f00a.zip").
+import re
+nm = None
+try:
+    m = re.search(r"NoMount module in this ZIP.*?\bNoMount-\S*-n([0-9a-f]{7,})\.zip", open(os.path.join(d, "build-info.txt")).read())
+    nm = m and m.group(1)
+except OSError:
+    pass
+if nm:
+    print(f"- NoMount: [maxsteeel/nomount @ `{nm}`](https://github.com/maxsteeel/nomount/tree/{nm})")
+else:
+    print("- NoMount: [maxsteeel/nomount](https://github.com/maxsteeel/nomount) (commit in build-info.txt)")
 print(f"\nLicenses: see [docs/licenses.md](https://github.com/{os.environ.get('GITHUB_REPOSITORY') or 'Najip/KernelSU_SUSFS_Samsung_SM-A325X'}/blob/main/docs/licenses.md).")
 PY3
 rm -rf "$tmp"

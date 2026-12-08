@@ -183,7 +183,7 @@ if [[ "${COMPANION:-true}" == true ]]; then
   add_after_boot "$ROOT/anykernel/companion-install.sh"
   grep -q '^companion_install;' "$ak3/anykernel.sh"
   czip=$(bash "$ROOT/scripts/package_companion.sh" "$PACKAGE_DIR/companion")
-  companion_line="$cver, installed to /data/adb/modules/a325x_aigis_najip_companion (also as $(basename "$czip"))"
+  companion_line="$cver, installed to /data/adb/modules/a325x_aigis_najip_companion (its own ZIP, $(basename "$czip"), is in the build's Actions artifacts)"
 fi
 dtb_line="not included (the phone's current dtb is kept)"
 if [[ -n "${AK3_DTB_BOOTIMG:-}" ]]; then

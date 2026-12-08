@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Puts a NoMount LKM module into a flashable kernel ZIP (folder nomount/).
 # Every kernel ZIP with NoMount "lkm" carries the module built for it; the
-# separate NoMount ZIP and .ko stay in CI and releases too. Flashed in TWRP,
+# separate NoMount ZIP stays in the Actions artifacts (releases attach only the
+# .ko). Flashed in TWRP,
 # the kernel zip installs it when no NoMount module is installed (see
 # anykernel/nomount-check.sh).
 #

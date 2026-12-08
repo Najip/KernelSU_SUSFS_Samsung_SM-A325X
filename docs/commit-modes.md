@@ -33,7 +33,7 @@ The run summary says whether it was built from the Verified commits (information
 
 "What's new" in a full Release always compares with the previous full Release; a pre-release compares with the previous release of any kind. A previous release of another kernel repo makes it a "First release".
 
-With NoMount `lkm`, a `Pre-release` or `Release` attaches the module ZIP and `nomount-4.14-aigis-bakasu.ko` built in the same run to the release page, plus the BakaSU manager `.apk`. The README sources table is updated only by a full `Release`.
+With NoMount `lkm`, a `Pre-release` or `Release` attaches `nomount-4.14-aigis-bakasu.ko` built in the same run to the release page, plus the BakaSU manager `.apk`. The module ZIPs (NoMount, companion) are not attached, as every kernel ZIP carries them; they stay in the run's artifacts. The README sources table is updated only by a full `Release`.
 
 ## XDA posts
 

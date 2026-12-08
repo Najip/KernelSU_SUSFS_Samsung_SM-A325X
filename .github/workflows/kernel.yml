@@ -875,14 +875,17 @@ jobs:
             fi
             for f in "${files[@]}"; do
               n=$(basename "$f")
+              # Module ZIPs are not attached to releases: every kernel ZIP carries
+              # its NoMount module, and the separate ZIP stays in the run's artifacts.
+              [[ "$n" == NoMount-*.zip ]] && continue
               # Older runs: nomount-4.14.ko without the kernel in the name.
               [[ "$n" == *.ko && "$n" != *-"$src".ko ]] && n="${n%.ko}-$src.ko"
               [[ "$n" == NoMount-*.zip && "$n" != *-"$src"-* ]] && n="${n/-lkm-4.14-/-lkm-4.14-$src-}"
               mv "$f" "release/$n"
             done
             mv "$d"/*.zip release/
-            # The companion module ZIP: the same file in every kernel's folder.
-            for c in "$d"/companion/*.zip; do mv -f "$c" release/; done
+            # The companion module ZIP is not attached either (every kernel ZIP
+            # installs the module; its own ZIP stays in the run's artifacts).
             mv "$d/build-info.txt" "release/build-info$sfx.txt"
             mv "$d/sources.json" "release/sources$sfx.json"
           done
