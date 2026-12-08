@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keeps the versions on the banners (assets/banner-*.png) up to date:
-SUSFS, BakaSU and xxKSU. The Linux version (4.14.357) is part of the picture:
+SUSFS, BakaSU, xxKSU and NoMount. The Linux version (4.14.357) is part of the picture:
 4.14 gets no more updates for this phone.
 
 The banners are drawn from templates (assets/banner/, made once by
@@ -8,13 +8,14 @@ tools/banner/make_templates.py) with the versions left blank; this script
 writes the versions in. assets/banner/versions.json holds the versions the
 banners show now, so nothing is redrawn (or committed) while they stay the same.
 
-  banners.py check  --sources release/sources*.json
+  banners.py check  --sources release/sources*.json --build-info release/build-info.txt
       prints changed=true or changed=false (no Pillow needed)
-  banners.py update --sources ...   (or --susfs 2.4.0 --bakasu 4.2.0-rc3 --xxksu 3.3.1)
+  banners.py update --sources ... --build-info ...
+      (or --susfs 2.4.0 --bakasu 4.2.0-rc3 --xxksu 3.3.1 --nomount 2.3.1)
       redraws the banners when a version changed (--force: always), saves
       versions.json and the version in the README banner text; prints changed=...
       (and message=<commit message> when it drew them)
-  banners.py render --susfs 2.5.0 --bakasu 4.3.0 --xxksu 3.4.0 --out /tmp/preview
+  banners.py render --susfs 2.5.0 --bakasu 4.3.0 --xxksu 3.4.0 --nomount 2.4.0 --out /tmp/preview
       only draws the banners into another folder (to look at them)
 A version that is not given and not in the release files keeps the value in
 versions.json.
@@ -29,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 BANNER = os.path.join(ASSETS, "banner")
 STATE = os.path.join(BANNER, "versions.json")
-KEYS = ("susfs", "bakasu", "xxksu")
+KEYS = ("susfs", "bakasu", "xxksu", "nomount")
 VERSION_RE = re.compile(r"^\d+(\.\d+){1,3}$")
 # Root versions may have a suffix such as -rc3.
 ROOT_RE = re.compile(r"^\d+(\.\d+){1,3}(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")
@@ -46,8 +47,9 @@ def root_version(tag, name):
 
 def versions_from(args, state):
     """Versions from a release's sources*.json (SUSFS and the root of every
-    kernel in it); --susfs, --bakasu and --xxksu override them. Anything still
-    missing keeps its value from versions.json."""
+    kernel in it) and build-info.txt (the NoMount module bundled in the kernel
+    ZIP); --susfs, --bakasu, --xxksu and --nomount override them. Anything still
+    missing (e.g. NoMount built into the kernel) keeps its value from versions.json."""
     v = {}
     for path in args.sources or []:
         with open(path) as f:
@@ -59,6 +61,14 @@ def versions_from(args, state):
             rv = root_version(ksu.get("tag"), name)
             if rv:
                 v[name] = rv
+    if args.build_info:
+        # "NoMount module in this ZIP (...): NoMount-v2.3.1-master-lkm-4.14-....zip"
+        with open(args.build_info) as f:
+            for line in f:
+                m = re.search(r"\bNoMount-v(\d+(?:\.\d+){1,3})-", line)
+                if line.startswith("NoMount module in this ZIP") and m:
+                    v["nomount"] = m.group(1)
+                    break
     for k in KEYS:
         given = getattr(args, k)
         if given:
@@ -66,10 +76,10 @@ def versions_from(args, state):
         if not v.get(k) and state.get(k):
             v[k] = state[k]
     for k in KEYS:
-        rx = ROOT_RE if k in ("bakasu", "xxksu") else VERSION_RE
+        rx = ROOT_RE if k in ("bakasu", "xxksu", "nomount") else VERSION_RE
         if not rx.match(v.get(k, "")):
             sys.exit(f"{k} version '{v.get(k, '')}' missing or not a version (e.g. 2.4.0); "
-                     "give --sources, or --susfs, --bakasu and --xxksu")
+                     "give --sources and --build-info, or --susfs, --bakasu, --xxksu and --nomount")
     return {k: v[k] for k in KEYS}
 
 
@@ -175,9 +185,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["check", "update", "render"])
     ap.add_argument("--sources", nargs="+", help="sources.json of each kernel in the release")
+    ap.add_argument("--build-info", help="build-info.txt of the release (NoMount version)")
     ap.add_argument("--susfs")
     ap.add_argument("--bakasu")
     ap.add_argument("--xxksu")
+    ap.add_argument("--nomount")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out", help="render: folder for the pictures")
     args = ap.parse_args()
@@ -193,7 +205,8 @@ def main():
             json.dump(values, f, indent=2)
             f.write("\n")
         update_readme(values)
-        print(f"message=Banners: SUSFS {values['susfs']}, BakaSU {values['bakasu']}, xxKSU {values['xxksu']}")
+        print(f"message=Banners: SUSFS {values['susfs']}, BakaSU {values['bakasu']}, "
+              f"xxKSU {values['xxksu']}, NoMount {values['nomount']}")
     elif not changed:
         print("Banners already show " + ", ".join(f"{k} {v}" for k, v in values.items()) + ".")
     print(f"changed={'true' if changed else 'false'}")

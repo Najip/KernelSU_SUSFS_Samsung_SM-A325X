@@ -33,7 +33,7 @@ FONTS = os.path.join(OUT, "fonts")
 # Measured on the banners. Text slots: box = the text line (x0, y0, x1, y1);
 # prefix = text before the part that changes (kept, used to find it); orig =
 # what the picture shows there; text = what banners.py writes ({susfs},
-# {bakasu}, {xxksu}); tail = text after it on the line moves with it.
+# {bakasu}, {xxksu}, {nomount}); tail = text after it on the line moves with it.
 BANNERS = {
     "banner-xda.png": {
         "slots": [
@@ -47,7 +47,7 @@ BANNERS = {
             dict(name="bakasu", box=(67, 262), orig="BakaSU Inline", text="BakaSU v{bakasu}"),
             dict(name="xxksu", box=(272, 396), orig="xxKSU", text="xxKSU v{xxksu}"),
             dict(name="susfs", box=(406, 592), orig="SUSFS v{susfs}", text="SUSFS v{susfs}"),
-            dict(name="nomount", box=(602, 801), orig="NoMount LKM", text="NoMount LKM"),
+            dict(name="nomount", box=(602, 801), orig="NoMount LKM", text="NoMount v{nomount}"),
         ]),
     },
     "banner-telegram.png": {
@@ -61,6 +61,8 @@ BANNERS = {
                  font="Montserrat-Bold.ttf", size=20, max_right=620),
             dict(name="susfs_chip", box=(110, 534, 330, 560), prefix="", orig="SUSFS v{susfs}", text="SUSFS v{susfs}",
                  font="Montserrat-Bold.ttf", size=20, max_right=326),
+            dict(name="nomount_chip", box=(404, 534, 624, 560), prefix="", orig="NoMount LKM", text="NoMount v{nomount}",
+                 font="Montserrat-Bold.ttf", size=20, max_right=620),
         ],
     },
 }

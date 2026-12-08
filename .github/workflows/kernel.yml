@@ -919,10 +919,10 @@ jobs:
         run: |
           set -euo pipefail
           # assets/banner/versions.json holds the versions the banners show; only a
-          # new SUSFS, BakaSU or xxKSU version redraws them (scripts/banners.py). Drawn
+          # new SUSFS, BakaSU, xxKSU or NoMount version redraws them (scripts/banners.py). Drawn
           # before the XDA posts are written, because their banner link carries
           # the picture's hash; saved to the branch after the release is published.
-          args=(--sources release/sources*.json)
+          args=(--sources release/sources*.json --build-info release/build-info.txt)
           out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
           grep -qx 'changed=true' <<<"$out" || exit 0
           python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
@@ -1093,7 +1093,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          args=(--sources release/sources*.json)
+          args=(--sources release/sources*.json --build-info release/build-info.txt)
           for attempt in 1 2 3; do
             git fetch -q origin "$BRANCH" && git reset -q --hard FETCH_HEAD
             out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
@@ -1163,10 +1163,10 @@ jobs:
         run: |
           set -euo pipefail
           # assets/banner/versions.json holds the versions the banners show; only a
-          # new SUSFS, BakaSU or xxKSU version redraws them (scripts/banners.py). Drawn
+          # new SUSFS, BakaSU, xxKSU or NoMount version redraws them (scripts/banners.py). Drawn
           # before the XDA posts are written, because their banner link carries
           # the picture's hash; saved to the branch after the release is published.
-          args=(--sources release/sources*.json)
+          args=(--sources release/sources*.json --build-info release/build-info.txt)
           out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"
           grep -qx 'changed=true' <<<"$out" || exit 0
           python3 -c 'import PIL' 2>/dev/null || python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow
@@ -1274,7 +1274,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          args=(--sources release/sources*.json)
+          args=(--sources release/sources*.json --build-info release/build-info.txt)
           for attempt in 1 2 3; do
             git fetch -q origin "$BRANCH" && git reset -q --hard FETCH_HEAD
             out=$(python3 scripts/banners.py check "${args[@]}"); echo "$out"

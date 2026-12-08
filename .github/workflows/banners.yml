@@ -1,7 +1,7 @@
 name: Update banners
 run-name: Update banners${{ inputs.force && ' (forced)' || '' }}
 
-# Writes the SUSFS, BakaSU and xxKSU versions into assets/banner-xda.png and
+# Writes the SUSFS, BakaSU, xxKSU and NoMount versions into assets/banner-xda.png and
 # assets/banner-telegram.png (scripts/banners.py). A full Release does this on
 # its own; this is for doing it by hand, without a kernel build. Nothing is
 # drawn or committed when the banners already show these versions.
@@ -18,6 +18,10 @@ on:
         default: ''
       xxksu:
         description: 'xxKSU version, e.g. 3.3.1. Empty = the one of the newest full Release'
+        type: string
+        default: ''
+      nomount:
+        description: 'NoMount version, e.g. 2.3.1. Empty = the one of the newest full Release'
         type: string
         default: ''
       force:
@@ -49,21 +53,23 @@ jobs:
           SUSFS: ${{ inputs.susfs }}
           BAKASU: ${{ inputs.bakasu }}
           XXKSU: ${{ inputs.xxksu }}
+          NOMOUNT: ${{ inputs.nomount }}
           FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
           args=()
-          if [[ -z "$SUSFS" || -z "$BAKASU" || -z "$XXKSU" ]]; then
+          if [[ -z "$SUSFS" || -z "$BAKASU" || -z "$XXKSU" || -z "$NOMOUNT" ]]; then
             tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
             mkdir -p "$RUNNER_TEMP/rel"
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/rel" \
-              --pattern 'sources*.json'
+              --pattern 'sources*.json' --pattern build-info.txt
             echo "Versions not given are taken from the newest full Release, $tag."
-            args+=(--sources "$RUNNER_TEMP"/rel/sources*.json)
+            args+=(--sources "$RUNNER_TEMP"/rel/sources*.json --build-info "$RUNNER_TEMP/rel/build-info.txt")
           fi
           [[ -z "$SUSFS" ]] || args+=(--susfs "$SUSFS")
           [[ -z "$BAKASU" ]] || args+=(--bakasu "$BAKASU")
           [[ -z "$XXKSU" ]] || args+=(--xxksu "$XXKSU")
+          [[ -z "$NOMOUNT" ]] || args+=(--nomount "$NOMOUNT")
           [[ "$FORCE" != true ]] || args+=(--force)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
