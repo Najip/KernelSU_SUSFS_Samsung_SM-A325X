@@ -1,7 +1,7 @@
 name: Update banners
 run-name: Update banners${{ inputs.force && ' (forced)' || '' }}
 
-# Writes the SUSFS, Linux, BakaSU and xxKSU versions into assets/banner-xda.png and
+# Writes the SUSFS, BakaSU and xxKSU versions into assets/banner-xda.png and
 # assets/banner-telegram.png (scripts/banners.py). A full Release does this on
 # its own; this is for doing it by hand, without a kernel build. Nothing is
 # drawn or committed when the banners already show these versions.
@@ -10,10 +10,6 @@ on:
     inputs:
       susfs:
         description: 'SUSFS version, e.g. 2.4.1. Empty = the one of the newest full Release'
-        type: string
-        default: ''
-      linux:
-        description: 'Linux version, e.g. 4.14.358. Empty = the one of the newest full Release'
         type: string
         default: ''
       bakasu:
@@ -51,23 +47,21 @@ jobs:
       - name: Draw and save the banners
         env:
           SUSFS: ${{ inputs.susfs }}
-          LINUX: ${{ inputs.linux }}
           BAKASU: ${{ inputs.bakasu }}
           XXKSU: ${{ inputs.xxksu }}
           FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
           args=()
-          if [[ -z "$SUSFS" || -z "$LINUX" || -z "$BAKASU" || -z "$XXKSU" ]]; then
+          if [[ -z "$SUSFS" || -z "$BAKASU" || -z "$XXKSU" ]]; then
             tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
             mkdir -p "$RUNNER_TEMP/rel"
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/rel" \
-              --pattern build-info.txt --pattern 'sources*.json'
+              --pattern 'sources*.json'
             echo "Versions not given are taken from the newest full Release, $tag."
-            args+=(--build-info "$RUNNER_TEMP/rel/build-info.txt" --sources "$RUNNER_TEMP"/rel/sources*.json)
+            args+=(--sources "$RUNNER_TEMP"/rel/sources*.json)
           fi
           [[ -z "$SUSFS" ]] || args+=(--susfs "$SUSFS")
-          [[ -z "$LINUX" ]] || args+=(--linux "$LINUX")
           [[ -z "$BAKASU" ]] || args+=(--bakasu "$BAKASU")
           [[ -z "$XXKSU" ]] || args+=(--xxksu "$XXKSU")
           [[ "$FORCE" != true ]] || args+=(--force)

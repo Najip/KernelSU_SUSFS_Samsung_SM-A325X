@@ -3,9 +3,9 @@
 
 What changes on a banner is painted out (OpenCV inpainting) and described in
 assets/banner/layout.json, so scripts/banners.py can write it in again:
-  - text slots: a version in a line of text (SUSFS title, Linux line) or the
-    whole text of a fixed chip. Text after the version on the same line is kept
-    as a transparent sprite and moves when the version gets longer or shorter.
+  - text slots: a version in a line of text (SUSFS title) or the whole text of
+    a fixed chip. A slot can have a tail: text after the version on the same
+    line, kept as a transparent sprite that moves with the version.
   - a chip row (XDA): every chip is kept as a picture; its left part (border and
     icon), one column of its middle and its right end are put together again at
     the width the new text needs, and the row is laid out again.
@@ -13,7 +13,9 @@ assets/banner/layout.json, so scripts/banners.py can write it in again:
 Run it again only after a banner picture itself is redrawn (new picture in
 assets/), with the versions that picture shows:
   pip install pillow numpy opencv-python-headless
-  python3 tools/banner/make_templates.py --susfs 2.4.0 --linux 4.14.357
+  python3 tools/banner/make_templates.py --susfs 2.4.0
+
+The Linux line is part of the picture: 4.14 gets no more updates for this phone.
 """
 import argparse
 import json
@@ -30,15 +32,13 @@ FONTS = os.path.join(OUT, "fonts")
 
 # Measured on the banners. Text slots: box = the text line (x0, y0, x1, y1);
 # prefix = text before the part that changes (kept, used to find it); orig =
-# what the picture shows there; text = what banners.py writes ({susfs}, {linux},
+# what the picture shows there; text = what banners.py writes ({susfs},
 # {bakasu}, {xxksu}); tail = text after it on the line moves with it.
 BANNERS = {
     "banner-xda.png": {
         "slots": [
             dict(name="susfs_title", box=(70, 278, 379, 309), prefix="+ SUSFS ", orig="{susfs}", text="{susfs}",
                  font="Montserrat-ExtraBold.ttf", size=44),
-            dict(name="linux", box=(69, 331, 708, 348), prefix="Linux ", orig="{linux}", text="{linux}", tail=True,
-                 font="Montserrat-SemiBold.ttf", size=23),
         ],
         # Chip boxes (x0, x1) and their rows; max_right: the row may grow up to
         # here (the circuit picture starts at about x=870), else the chip text
@@ -54,8 +54,6 @@ BANNERS = {
         "slots": [
             dict(name="susfs_title", box=(68, 334, 475, 375), prefix="+ SUSFS ", orig="{susfs}", text="{susfs}",
                  gradient=True, font="Montserrat-ExtraBold.ttf", size=58),
-            dict(name="linux", box=(66, 410, 492, 428), prefix="Linux ", orig="{linux}", text="{linux}", tail=True,
-                 font="Montserrat-SemiBold.ttf", size=25),
             # 2x2 chips of fixed width: the whole chip text is written again.
             dict(name="bakasu_chip", box=(110, 472, 330, 498), prefix="", orig="BakaSU Inline", text="BakaSU v{bakasu}",
                  font="Montserrat-Bold.ttf", size=20, max_right=326),
@@ -101,9 +99,8 @@ def core_colour(img, box, m):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--susfs", required=True, help="SUSFS version the pictures show, e.g. 2.4.0")
-    ap.add_argument("--linux", required=True, help="Linux version the pictures show, e.g. 4.14.357")
     args = ap.parse_args()
-    values = {"susfs": args.susfs, "linux": args.linux}
+    values = {"susfs": args.susfs}
     os.makedirs(OUT, exist_ok=True)
     layout = {"banners": {}}
     for png, spec in BANNERS.items():

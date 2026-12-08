@@ -17,26 +17,6 @@
             233,
             243
           ]
-        },
-        {
-          "name": "linux",
-          "text": "{linux}",
-          "font": "Montserrat-SemiBold.ttf",
-          "size": 23,
-          "origin": [
-            138,
-            326
-          ],
-          "color": [
-            196,
-            210,
-            226
-          ],
-          "tail": {
-            "sprite": "tail-xda-linux.png",
-            "gap": 8.72,
-            "y": 325
-          }
         }
       ],
       "chips": {
@@ -135,26 +115,6 @@
               211,
               229
             ]
-          }
-        },
-        {
-          "name": "linux",
-          "text": "{linux}",
-          "font": "Montserrat-SemiBold.ttf",
-          "size": 25,
-          "origin": [
-            142,
-            404
-          ],
-          "color": [
-            196,
-            210,
-            226
-          ],
-          "tail": {
-            "sprite": "tail-telegram-linux.png",
-            "gap": 8.7,
-            "y": 404
           }
         },
         {
