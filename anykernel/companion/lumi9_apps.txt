@@ -1,0 +1,32 @@
+# Apps the LumiROM 9 tab can turn off (pm disable-user, user 0; "Turn on"
+# brings them back). Picked from the system apps of LumiROM 9.0.4 on the
+# SM-A325X (probe 2026-12-08); apps the ROM already removed are not listed by
+# the WebUI. Only apps that nothing in daily use needs are here.
+# group|package|name|what turning it off costs
+diag|com.samsung.android.dqagent|Device Quality Agent|You lose nothing you use: it sends device quality data to Samsung.
+diag|com.samsung.android.knox.analytics.uploader|Knox Analytics|You lose nothing you use: it uploads Knox usage statistics.
+diag|com.google.mainline.telemetry|Mainline telemetry|You lose nothing you use: Google system-update statistics.
+diag|com.samsung.android.gru|Galaxy Resource Updater|Samsung stops pushing small resource updates (fonts, texts) between ROM updates.
+factory|com.sec.android.app.hwmoduletest|Hardware test (*#0*#)|You lose the *#0*# hardware test menu.
+factory|com.sec.android.app.factorykeystring|Factory key strings|You lose the factory dialer codes.
+factory|com.sec.facatfunction|Factory AT functions|You lose nothing you use: factory test commands.
+factory|com.sec.phone|Factory phone test|You lose nothing you use: factory radio tests.
+factory|com.sec.epdgtestapp|ePDG test app|You lose nothing you use: a carrier test tool.
+factory|com.sec.imslogger|IMS logger|You lose nothing you use: call logging for engineers.
+factory|com.sec.modem.settings|Silent Log|You lose nothing you use: modem logging for engineers.
+factory|com.samsung.android.aircommandmanager|Air command (factory)|You lose nothing on this phone: it is for S Pen models.
+nosim|com.android.stk|SIM Toolkit|You lose the menus from your SIM card's carrier.
+nosim|com.android.stk2|SIM Toolkit (SIM 2)|You lose the menus from a second SIM card.
+nosim|com.samsung.android.simagent|SIM agent|You lose the notice when a SIM card is put in or taken out.
+nosim|com.wsomacp|Carrier settings by SMS|You lose carrier settings sent to you by SMS (APN, MMS).
+nosim|com.sec.vsim.ericssonnsds.webapp|Carrier web app|You lose a carrier sign-up page for e-SIM services.
+nosim|com.hiya.star|Caller ID (Hiya)|You lose caller names and spam labels for phone calls.
+nosim|com.google.android.apps.carrier.carrierwifi|Carrier Wi-Fi|You lose automatic sign-in to your carrier's Wi-Fi hotspots.
+extra|com.samsung.android.stickercenter|Sticker center|You lose extra stickers in the Samsung keyboard and camera.
+extra|com.samsung.android.beaconmanager|Beacon manager|Samsung services stop finding nearby Bluetooth beacons.
+extra|com.samsung.android.ipsgeofence|Geofence service|Samsung services stop reacting to places you visit.
+extra|com.samsung.android.allshare.service.mediashare|Media share (DLNA)|You lose playing your media on a TV with DLNA.
+extra|com.samsung.android.smartmirroring|Smart View|You lose Smart View (casting your screen to a TV).
+extra|com.sec.android.easyMover.Agent|Smart Switch agent|You lose moving data from another phone with Smart Switch.
+extra|com.samsung.android.smartswitchassistant|Smart Switch assistant|You lose moving data from another phone with Smart Switch.
+extra|com.samsung.android.spayfw|Samsung Pay framework|You lose Samsung Pay and Samsung Wallet payments.

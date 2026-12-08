@@ -367,6 +367,19 @@
       font-size: 12px;
       line-height: 1.45;
     }
+    /* custom plan and LumiROM tab */
+    .cus-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .cus-row:first-child { border-top: none; }
+    .cus-row .setting-title { font-size: 14px; }
+    .cus-row .kup-sel { flex: 0 0 150px; max-width: 150px; }
+    .grp-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin: 16px 0 4px; }
+    .app-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--border); }
+    .app-row input[type=checkbox] { margin-top: 2px; width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--accent); }
+    .app-main { flex: 1; min-width: 0; }
+    .app-name { font-size: 14px; font-weight: 600; }
+    .app-pkg { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, monospace; word-break: break-all; }
+    .app-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    .nav-btn span { font-size: 11px; }
     /* update: channel select, progress bar, live log, modal window */
     .kup-sel {
       background: var(--surface-alt); color: var(--text);
@@ -703,6 +716,12 @@
         </div>
 
         <div class="card">
+          <div class="card-title">Custom plan</div>
+          <div class="setting-desc">Your own values for the <b>Custom</b> power plan on Home. While Custom is the plan in use, a change applies at once.</div>
+          <div id="customList" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="card">
           <div class="card-title">Kernel settings</div>
           <div id="advList"></div>
         </div>
@@ -815,6 +834,66 @@
       </div>
     </section>
 
+    <!-- LUMIROM 9 (the nav button only shows on LumiROM) -->
+    <section id="tab-lumi" class="tab-panel">
+      <div id="lumiBanner" class="status-banner info">
+        <div>
+          <div class="status-title" id="lumiTitle">LumiROM 9 tuning</div>
+          <div class="status-desc" id="lumiDesc">Checking…</div>
+        </div>
+      </div>
+
+      <div id="lumiBody" style="display:none;">
+        <div class="card">
+          <div class="card-title">Apps open faster</div>
+          <div class="setting-desc">Compiles the apps you open most (System UI, the launcher, Settings and your keyboard) fully ahead of time, instead of only the parts Android saw you use. Uses some more storage. Takes 1–3 minutes; an app update undoes it for that app.</div>
+          <div id="lumiDex" style="margin-top:8px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button type="button" class="btn-chip primary" id="lumiCompileBtn">Compile now</button>
+            <button type="button" class="btn-chip" id="lumiUncompileBtn">Undo</button>
+          </div>
+          <pre class="log-box pre" id="lumiCompileOut" style="display:none;margin-top:10px;"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Smoother feel</div>
+          <div class="adv-item">
+            <div class="setting-title">Animation speed</div>
+            <div class="setting-desc">Shorter animations make opening and closing apps feel quicker, and hide the frames this phone drops in One UI's heavier animations.</div>
+            <div class="chip-row" id="lumiAnim"></div>
+          </div>
+          <div class="adv-item" id="lumiBlurRow" style="display:none;">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Reduce transparency and blur</div>
+                <div class="setting-desc">One UI's blur behind the notification panel and menus is heavy work for this GPU. Off = plain backgrounds, fewer dropped frames.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="lumiBlurSw" /><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Apps you can turn off</div>
+          <div class="setting-desc">System apps of LumiROM 9 that run in the background without doing anything you use. Turning one off keeps it on the phone: it comes back with "Turn on" here, or in Settings → Apps. Each line says what you lose.</div>
+          <div class="setting-desc" id="lumiSimNote" style="margin-top:6px;"></div>
+          <div id="lumiApps"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <button type="button" class="btn-chip" id="lumiRecBtn">Select recommended</button>
+            <button type="button" class="btn-chip danger" id="lumiOffBtn">Turn off selected</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="lumiUndoCard" style="display:none;">
+        <div class="card-title">Apps this module turned off</div>
+        <div class="setting-desc" id="lumiUndoDesc"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" class="btn-chip primary" id="lumiOnAllBtn">Turn them all back on</button>
+        </div>
+      </div>
+    </section>
+
     <!-- UPDATE -->
     <section id="tab-update" class="tab-panel">
       <div class="card">
@@ -866,6 +945,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.4 3 7.9 8 9 5-1.1 8-4.6 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
         <span>Scrub</span>
       </button>
+      <button type="button" class="nav-btn" data-tab="lumi" id="navLumi" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        <span>Tune</span>
+      </button>
       <button type="button" class="nav-btn" data-tab="update">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
         <span>Update</span>
@@ -888,6 +971,18 @@
       <div class="dialog-actions">
         <button type="button" class="btn-chip danger" id="ultraOkBtn">Use Ultra performance</button>
         <button type="button" class="btn-chip" id="ultraCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm before apps are turned off. -->
+  <div id="lumiOffOverlay" class="overlay">
+    <div class="sb-card" role="dialog" aria-modal="true">
+      <div class="sb-title">Turn these apps off?</div>
+      <div class="sb-body" id="lumiOffList"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip danger" id="lumiOffOkBtn">Turn off</button>
+        <button type="button" class="btn-chip" id="lumiOffCancelBtn">Cancel</button>
       </div>
     </div>
   </div>
@@ -927,10 +1022,34 @@
 
   var PLANS = [
     { id: "default", name: "Default", desc: "The kernel and the ROM as they come. The module changes nothing." },
-    { id: "battery", name: "Battery saver", desc: "Balanced with the top speeds cut. All cores stay on, so the phone stays smooth." },
-    { id: "balanced", name: "Balanced", desc: "Full CPU speed for short bursts, GPU kept at stock speeds (no overclock)." },
-    { id: "performance", name: "Performance", desc: "Higher minimum speeds and the full GPU range. Warmer, more battery use." },
-    { id: "ultra", name: "Ultra performance", desc: "Everything held high. Hot and hungry: for short bursts only." }
+    { id: "battery", name: "Battery saver", desc: "The fastest CPU and GPU speeds are off and the CPU speeds up a little later. Apps open about 7% slower and scrolling is a little less smooth; under load the phone runs about 10 °C cooler." },
+    { id: "balanced", name: "Balanced", desc: "Full CPU speed, GPU at stock speeds (no overclock). As smooth as Default and a little cooler: a good everyday choice." },
+    { id: "performance", name: "Performance", desc: "A boost on every touch, more GPU headroom and a quicker CPU speed-up: a little smoother and quicker than Default, without extra heat. No higher minimum speeds." },
+    { id: "ultra", name: "Ultra performance", desc: "Everything held high, the strongest touch boost. Hot and hungry: for short bursts only." },
+    { id: "custom", name: "Custom", desc: "Your own values, set in Advanced → Custom plan." }
+  ];
+
+  // Custom plan: one select per value. "rom" = the ROM's own value at boot.
+  function freqOpts(list, none) {
+    var o = [["-1", none]];
+    String(list || "").split(" ").filter(Boolean).forEach(function (f) { o.push([f, mhz(f)]); });
+    return o;
+  }
+  function gpuOpts(first) {
+    var o = [first];
+    String(st.GPU_FREQS || "").split(" ").filter(Boolean).forEach(function (f) { o.push([f, mhz(f)]); });
+    return o;
+  }
+  var CUSTOM = [
+    { key: "l_max", title: "Little cores: top speed", opts: function () { return freqOpts(st.CPU_L_FREQS, "No limit"); } },
+    { key: "b_max", title: "Big cores: top speed", opts: function () { return freqOpts(st.CPU_B_FREQS, "No limit"); } },
+    { key: "l_min", title: "Little cores: lowest speed", opts: function () { return freqOpts(st.CPU_L_FREQS, "No floor"); } },
+    { key: "b_min", title: "Big cores: lowest speed", opts: function () { return freqOpts(st.CPU_B_FREQS, "No floor"); } },
+    { key: "gpu_ceil", title: "GPU: top speed", opts: function () { return gpuOpts(["0", "Fastest"]); } },
+    { key: "gpu_floor", title: "GPU: lowest speed", opts: function () { return gpuOpts(["rom", "Kernel's own"]); }, needFloor: true },
+    { key: "gpu_margin", title: "GPU headroom", opts: function () { return [["rom", "ROM's own"], ["5", "5 % (saves power)"], ["10", "10 %"], ["20", "20 %"], ["30", "30 %"], ["50", "50 % (smoothest)"]]; } },
+    { key: "touch", title: "Touch boost", opts: function () { return [["rom", "ROM's own"], ["light", "Light"], ["strong", "Strong, every touch"], ["max", "Max, every touch"]]; } },
+    { key: "ramp", title: "CPU speed-up", opts: function () { return [["rom", "ROM's own"], ["relaxed", "Relaxed (saves power)"], ["quick", "Quick"], ["fastest", "Fastest"]]; } }
   ];
   // Advanced settings drawn as a row of choices. "default" = the kernel's own value.
   var ADV = [
@@ -1026,7 +1145,13 @@
       GPU_MAX: "1170000", TEMP_CPU: "40400", TEMP_BATT: "31000", BATT_STATUS: "Discharging",
       ADV_tcp: "default", ADV_iosched: "default", ADV_swappiness: "default", ADV_schedstats: "0", ADV_fastcharge: "default",
       NOW_tcp: "bbr", NOW_iosched: "cfq", NOW_swappiness: "80", NOW_schedstats: "0",
-      CONSENT_ultra: "0", CONSENT_advanced: "1", SUSFS_MODULES: "BRENE", SUSFS_MANAGER: "BakaSU / ReSukiSU manager", SUSFS_VERSION: "v2.4.0" };
+      CONSENT_ultra: "0", CONSENT_advanced: "1", SUSFS_MODULES: "BRENE", SUSFS_MANAGER: "BakaSU / ReSukiSU manager", SUSFS_VERSION: "v2.4.0",
+      NOW_ramp: "1000/1000", NOW_gpu_margin: "10", NOW_touch: "80/2/100000000/600000",
+      CPU_L_FREQS: "1800000 1625000 1500000 1450000 1375000 1325000 1275000 1175000 1100000 1050000 999000 950000 900000 850000 774000 500000",
+      CPU_B_FREQS: "2000000 1950000 1900000 1850000 1800000 1710000 1621000 1532000 1443000 1354000 1295000 1176000 1087000 998000 909000 850000",
+      GPU_FREQS: "1170000 1125000 1100000 1075000 1050000 1025000 1000000 975000 950000 925000 900000 875000 850000 823000 796000 769000 743000 716000 690000 663000",
+      CUSTOM_l_max: "-1", CUSTOM_b_max: "-1", CUSTOM_l_min: "-1", CUSTOM_b_min: "998000", CUSTOM_gpu_ceil: "0", CUSTOM_gpu_floor: "rom",
+      CUSTOM_gpu_margin: "20", CUSTOM_touch: "strong", CUSTOM_ramp: "rom", LUMI_STATE: "supported", LUMI_VERSION: "9.0.4" };
   }
 
   function mhz(khz) {
@@ -1083,6 +1208,9 @@
       ["Big cores (2)", mhz(st.CPU_B_MIN) + " – " + mhz(st.CPU_B_MAX)],
       ["GPU now", mhz(st.GPU_NOW)],
       ["GPU range", (st.GPU_FLOOR === "unsupported" ? "no floor" : mhz(st.GPU_FLOOR)) + " – " + mhz(st.GPU_CEIL)],
+      ["GPU headroom", st.NOW_gpu_margin ? st.NOW_gpu_margin + " %" : "–"],
+      ["Touch boost", touchText(st.NOW_touch)],
+      ["CPU speed-up wait", rampText(st.NOW_ramp)],
       ["CPU temperature", degC(st.TEMP_CPU)],
       ["Battery temperature", degC(st.TEMP_BATT)]
     ];
@@ -1125,12 +1253,48 @@
       adv.appendChild(item);
     });
 
+    // Custom plan values
+    var cl = document.getElementById("customList");
+    cl.textContent = "";
+    CUSTOM.forEach(function (c) {
+      if (c.needFloor && st.GPU_FLOOR === "unsupported") return;
+      var row = el("div", "cus-row");
+      row.appendChild(el("div", "setting-title", c.title));
+      var sel = el("select", "kup-sel");
+      sel.disabled = !ok;
+      var cur = st["CUSTOM_" + c.key];
+      c.opts().forEach(function (o) {
+        var opt = el("option", null, o[1]);
+        opt.value = o[0];
+        if (o[0] === cur) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", function () { setCustom(c.key, sel.value, sel, cur); });
+      row.appendChild(sel);
+      cl.appendChild(row);
+    });
+
+    // The LumiROM tab exists only on LumiROM (supported or not).
+    document.getElementById("navLumi").style.display = (st.LUMI_STATE && st.LUMI_STATE !== "none") ? "flex" : "none";
+
     // SUSFS: owned by whatever already manages it on this phone.
     var handler = mods.length ? mods.join(", ") : (st.SUSFS_MANAGER || "");
     document.getElementById("susfsPill").textContent = handler ? "handled by " + handler : "no SUSFS manager found";
     document.getElementById("susfsDesc").textContent = handler
       ? "SUSFS settings stay with " + handler + ", so two tools never write the same setting. Change this one there."
       : "Install a SUSFS manager (for example BRENE) to change SUSFS settings.";
+  }
+
+  function touchText(v) {
+    var p = String(v || "").split("/");
+    if (p.length < 4 || p[0] === "") return "–";
+    var ms = Math.round(Number(p[2]) / 1000000);
+    return p[0] + " % for " + ms + " ms, " + (p[3] === "0" ? "every touch" : "after a pause");
+  }
+  function rampText(v) {
+    var p = String(v || "").split("/");
+    if (p.length < 2 || p[0] === "") return "–";
+    return "up " + p[0] + " µs · down " + p[1] + " µs";
   }
 
   function load() {
@@ -1161,9 +1325,20 @@
       document.getElementById("ultraOverlay").classList.add("show");
       return;
     }
+    if (id === "custom" && st.CONSENT_advanced !== "1") {
+      showToast("Set up the Custom plan in Advanced first.", 3500);
+      switchTab("advanced");
+      return;
+    }
     var name = PLANS.filter(function (p) { return p.id === id; })[0].name;
     if (!hasBridge()) { st.PLAN = id; render(); showToast("Demo: " + name); return; }
     run("plan " + id, name + " applied. No reboot required.");
+  }
+
+  function setCustom(key, value, sel, before) {
+    if (!hasBridge()) { st["CUSTOM_" + key] = value; render(); return; }
+    run("custom " + key + " " + value, st.PLAN === "custom" ? "Custom plan updated. No reboot required." : "Saved. Pick Custom on Home to use it.")
+      .then(function (ok) { if (!ok && sel) sel.value = before; });
   }
 
   function setAdv(key, value) {
@@ -1203,6 +1378,7 @@
     window.scrollTo(0, 0);
     if (target === "scrub") loadScrub();
     if (target === "update") loadUpdate();
+    if (target === "lumi") loadLumi();
   }
 
   function applyTheme(theme, notify) {
@@ -1498,6 +1674,201 @@
   document.getElementById("updRebootNow").addEventListener("click", function () { ksuExec(KUP + "reboot"); });
   document.getElementById("updRebootLater").addEventListener("click", function () { updWin(false); });
   document.getElementById("updCloseBtn").addEventListener("click", function () { updWin(false); loadUpdate(); });
+
+  // ---- LumiROM 9 tab ------------------------------------------------------------
+  var GROUPS = [
+    ["diag", "Diagnostics and data collection"],
+    ["factory", "Factory and test tools"],
+    ["nosim", "Only needed with a SIM card"],
+    ["extra", "Extras you may not use"]
+  ];
+  var lu = { apps: [], dex: [] };
+  var luSel = {};
+
+  function parseLumi(text) {
+    var o = { apps: [], dex: [] };
+    String(text || "").split("\n").forEach(function (line) {
+      var eq = line.indexOf("=");
+      if (eq <= 0) return;
+      var k = line.slice(0, eq), v = line.slice(eq + 1).trim();
+      if (k === "APP") {
+        var f = v.split("|");
+        o.apps.push({ group: f[0], pkg: f[1], name: f[2], state: f[3], ours: f[4] === "1", note: f.slice(5).join("|") });
+      } else if (k === "DEX") {
+        var d = v.split("|");
+        o.dex.push({ pkg: d[0], status: d[1] });
+      } else o[k] = v;
+    });
+    return o;
+  }
+  function demoLumi() {
+    return { LUMI_STATE: "supported", LUMI_VERSION: "9.0.4", LUMI_ANIM: "rom", LUMI_BLUR: "off", LUMI_BLUR_KEY: "1",
+      LUMI_COMPILED: "0", LUMI_OFF_COUNT: "1", NOW_anim: "1.0", SIM: "0",
+      dex: [{ pkg: "com.android.systemui", status: "speed" }, { pkg: "com.sec.android.app.launcher", status: "speed-profile" },
+            { pkg: "com.android.settings", status: "speed-profile" }, { pkg: "com.touchtype.swiftkey", status: "speed-profile" }],
+      apps: [
+        { group: "diag", pkg: "com.samsung.android.dqagent", name: "Device Quality Agent", state: "off", ours: true, note: "You lose nothing you use: it sends device quality data to Samsung." },
+        { group: "diag", pkg: "com.samsung.android.knox.analytics.uploader", name: "Knox Analytics", state: "on", ours: false, note: "You lose nothing you use: it uploads Knox usage statistics." },
+        { group: "factory", pkg: "com.sec.android.app.hwmoduletest", name: "Hardware test (*#0*#)", state: "on", ours: false, note: "You lose the *#0*# hardware test menu." },
+        { group: "nosim", pkg: "com.android.stk", name: "SIM Toolkit", state: "on", ours: false, note: "You lose the menus from your SIM card's carrier." },
+        { group: "extra", pkg: "com.samsung.android.smartmirroring", name: "Smart View", state: "on", ours: false, note: "You lose Smart View (casting your screen to a TV)." }
+      ] };
+  }
+
+  function loadLumi() {
+    if (!hasBridge()) { lu = demoLumi(); renderLumi(); return Promise.resolve(); }
+    document.getElementById("lumiDesc").textContent = "Checking…";
+    return ksuSpawn(SCRIPT + "lumi status full").then(function (res) { lu = parseLumi(res.stdout); renderLumi(); });
+  }
+
+  function dexText(s) {
+    if (s === "speed" || s === "everything") return ["Fully compiled", "ok"];
+    if (s === "speed-profile") return ["Partly", "info"];
+    return [s || "unknown", "info"];
+  }
+
+  function renderLumi() {
+    var stt = lu.LUMI_STATE || st.LUMI_STATE || "none";
+    var okRom = stt === "supported";
+    var okAll = okRom && kernelOk();
+    var banner = document.getElementById("lumiBanner");
+    banner.className = "status-banner " + (okAll ? "ok" : "bad");
+    document.getElementById("lumiTitle").textContent = okRom ? "LumiROM " + (lu.LUMI_VERSION || "") + " — supported" : "LumiROM " + (lu.LUMI_VERSION || st.LUMI_VERSION || "") + " is not supported";
+    document.getElementById("lumiDesc").textContent = !okRom
+      ? "This tab is made for LumiROM 9.x only: its settings come from tests on LumiROM 9 and may not fit older or newer releases. Nothing here is applied."
+      : (kernelOk() ? "Settings chosen from a probe of LumiROM 9.0.4 on this phone. Everything here can be undone." : "Needs the A325X Aigis kernel by Najip.");
+    document.getElementById("lumiBody").style.display = okRom ? "block" : "none";
+
+    // Undo card: always offered when the module turned apps off (also after a ROM update).
+    var offCount = Number(lu.LUMI_OFF_COUNT || 0);
+    document.getElementById("lumiUndoCard").style.display = (!okRom && offCount > 0) ? "block" : "none";
+    document.getElementById("lumiUndoDesc").textContent = offCount + " app" + (offCount === 1 ? "" : "s") + " turned off here earlier. They work again once turned back on.";
+    if (!okRom) return;
+
+    // compile status
+    var dexBox = document.getElementById("lumiDex");
+    dexBox.textContent = "";
+    lu.dex.forEach(function (d) {
+      var row = el("div", "kv-row");
+      row.appendChild(el("span", "kv-key", d.pkg));
+      var t = dexText(d.status);
+      var val = el("span", "kv-val");
+      val.appendChild(el("span", "pill " + t[1], t[0]));
+      row.appendChild(val);
+      dexBox.appendChild(row);
+    });
+    document.getElementById("lumiUncompileBtn").style.display = lu.LUMI_COMPILED === "1" ? "" : "none";
+    ["lumiCompileBtn", "lumiUncompileBtn", "lumiBlurSw", "lumiRecBtn", "lumiOffBtn"].forEach(function (id) { document.getElementById(id).disabled = !okAll; });
+
+    // animation speed
+    var anim = document.getElementById("lumiAnim");
+    anim.textContent = "";
+    [["rom", "Yours (" + (lu.NOW_anim && lu.NOW_anim !== "null" ? lu.NOW_anim + "x" : "1x") + ")"], ["1", "1x"], ["0.75", "0.75x"], ["0.5", "0.5x"]].forEach(function (c) {
+      var chip = el("button", "btn-chip" + ((lu.LUMI_ANIM || "rom") === c[0] ? " primary" : ""), c[1]);
+      chip.type = "button";
+      chip.disabled = !okAll;
+      chip.addEventListener("click", function () { lumiSet("anim", c[0]); });
+      anim.appendChild(chip);
+    });
+    document.getElementById("lumiBlurRow").style.display = lu.LUMI_BLUR_KEY === "1" ? "block" : "none";
+    document.getElementById("lumiBlurSw").checked = lu.LUMI_BLUR === "on";
+
+    // apps
+    document.getElementById("lumiSimNote").textContent = lu.SIM === "1"
+      ? "A SIM card is in the phone: keep the apps under “Only needed with a SIM card”."
+      : "No SIM card found: the apps under “Only needed with a SIM card” do nothing on this phone.";
+    var box = document.getElementById("lumiApps");
+    box.textContent = "";
+    GROUPS.forEach(function (g) {
+      var apps = lu.apps.filter(function (a) { return a.group === g[0]; });
+      if (!apps.length) return;
+      box.appendChild(el("div", "grp-title", g[1]));
+      apps.forEach(function (a) {
+        var row = el("div", "app-row");
+        if (a.state === "on") {
+          var cb = el("input");
+          cb.type = "checkbox";
+          cb.checked = !!luSel[a.pkg];
+          cb.disabled = !okAll;
+          cb.addEventListener("change", function () { if (cb.checked) luSel[a.pkg] = true; else delete luSel[a.pkg]; });
+          row.appendChild(cb);
+        }
+        var main = el("div", "app-main");
+        var nm = el("div", "app-name", a.name + " ");
+        if (a.state === "off") nm.appendChild(el("span", "pill warn", a.ours ? "Off (by this module)" : "Off"));
+        main.appendChild(nm);
+        main.appendChild(el("div", "app-pkg", a.pkg));
+        main.appendChild(el("div", "app-note", a.note));
+        row.appendChild(main);
+        if (a.state === "off") {
+          var on = el("button", "btn-chip", "Turn on");
+          on.type = "button";
+          on.addEventListener("click", function () { lumiRun("lumi on " + a.pkg, a.name + " is on again."); });
+          row.appendChild(on);
+        }
+        box.appendChild(row);
+      });
+    });
+    if (!lu.apps.length) box.appendChild(el("div", "setting-desc", "None of the listed apps is on this phone."));
+  }
+
+  function lumiRun(args, okMsg, spawn) {
+    if (busy) return Promise.resolve(false);
+    if (!hasBridge()) { showToast("Demo: nothing is changed in a browser."); return Promise.resolve(false); }
+    busy = true;
+    var f = spawn ? ksuSpawn : ksuExec;
+    return f(SCRIPT + args).then(function (res) {
+      busy = false;
+      if (res.errno !== 0) { showToast("Failed: " + (res.stderr || "error " + res.errno), 5000); return false; }
+      if (okMsg) showToast(okMsg);
+      return true;
+    }).then(function (ok) { return loadLumi().then(function () { return ok; }); });
+  }
+  function lumiSet(key, value) { lumiRun("lumi set " + key + " " + value, "Applied. No reboot required."); }
+
+  function lumiCompile(undo) {
+    if (busy) return;
+    if (!hasBridge()) { showToast("Demo: nothing is changed in a browser."); return; }
+    busy = true;
+    var out = document.getElementById("lumiCompileOut");
+    out.style.display = "block";
+    out.textContent = (undo ? "Undoing…" : "Compiling… this takes 1–3 minutes, keep this page open.") + "\n";
+    ["lumiCompileBtn", "lumiUncompileBtn"].forEach(function (id) { document.getElementById(id).disabled = true; });
+    ksuSpawn(SCRIPT + "lumi compile" + (undo ? " undo" : "")).then(function (res) {
+      busy = false;
+      out.textContent += (res.stdout || "") + (res.stderr ? "\n" + res.stderr : "") + "\n" + (res.errno === 0 ? "Done." : "Failed (" + res.errno + ").");
+      showToast(res.errno === 0 ? (undo ? "Back to normal." : "Apps compiled.") : "Compile failed.", 3500);
+      loadLumi();
+    });
+  }
+
+  document.getElementById("lumiCompileBtn").addEventListener("click", function () { lumiCompile(false); });
+  document.getElementById("lumiUncompileBtn").addEventListener("click", function () { lumiCompile(true); });
+  document.getElementById("lumiBlurSw").addEventListener("change", function (e) { lumiSet("blur", e.target.checked ? "on" : "off"); });
+  document.getElementById("lumiRecBtn").addEventListener("click", function () {
+    var rec = ["diag", "factory"].concat(lu.SIM === "1" ? [] : ["nosim"]);
+    lu.apps.forEach(function (a) { if (a.state === "on" && rec.indexOf(a.group) >= 0) luSel[a.pkg] = true; });
+    renderLumi();
+  });
+  document.getElementById("lumiOffBtn").addEventListener("click", function () {
+    var pk = Object.keys(luSel);
+    if (!pk.length) { showToast("Tick the apps to turn off first."); return; }
+    var list = document.getElementById("lumiOffList");
+    list.textContent = "";
+    list.appendChild(el("div", null, "These stay on the phone and come back with “Turn on”:"));
+    var ul = el("ul");
+    lu.apps.forEach(function (a) { if (luSel[a.pkg]) ul.appendChild(el("li", null, a.name)); });
+    list.appendChild(ul);
+    document.getElementById("lumiOffOverlay").classList.add("show");
+  });
+  document.getElementById("lumiOffCancelBtn").addEventListener("click", function () { document.getElementById("lumiOffOverlay").classList.remove("show"); });
+  document.getElementById("lumiOffOkBtn").addEventListener("click", function () {
+    document.getElementById("lumiOffOverlay").classList.remove("show");
+    var pk = Object.keys(luSel);
+    luSel = {};
+    lumiRun("lumi off " + pk.join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
+  });
+  document.getElementById("lumiOnAllBtn").addEventListener("click", function () { lumiRun("lumi on all", "Apps are on again.", true); });
 
   (function init() {
     var theme = "system";
