@@ -854,7 +854,6 @@ jobs:
           shopt -s nullglob
           mkdir -p release
           # The kernel keeps the plain names (build-info.txt, sources.json).
-          # NoMount files always name their kernel.
           plain=${SOURCES%% *}
           for src in $SOURCES; do
             sfx=
@@ -873,19 +872,10 @@ jobs:
                 bash scripts/bundle_nomount.sh "$kz" "${nmz[0]}" "$d/build-info.txt"
               done
             fi
-            for f in "${files[@]}"; do
-              n=$(basename "$f")
-              # Module ZIPs are not attached to releases: every kernel ZIP carries
-              # its NoMount module, and the separate ZIP stays in the run's artifacts.
-              [[ "$n" == NoMount-*.zip ]] && continue
-              # Older runs: nomount-4.14.ko without the kernel in the name.
-              [[ "$n" == *.ko && "$n" != *-"$src".ko ]] && n="${n%.ko}-$src.ko"
-              [[ "$n" == NoMount-*.zip && "$n" != *-"$src"-* ]] && n="${n/-lkm-4.14-/-lkm-4.14-$src-}"
-              mv "$f" "release/$n"
-            done
+            # The NoMount files (module ZIP, .ko) and the companion module ZIP are
+            # not attached to releases: every kernel ZIP carries both modules, and
+            # the separate files stay in the run's artifacts.
             mv "$d"/*.zip release/
-            # The companion module ZIP is not attached either (every kernel ZIP
-            # installs the module; its own ZIP stays in the run's artifacts).
             mv "$d/build-info.txt" "release/build-info$sfx.txt"
             mv "$d/sources.json" "release/sources$sfx.json"
           done
@@ -914,7 +904,7 @@ jobs:
             [[ "$(sha256sum "release/$apk" | cut -d' ' -f1)" == "$(jq -r .sha256 release/manager-xxksu.json)" ]] \
               || { echo "::error::$apk does not match manager-xxksu.json."; exit 1; }
           fi
-          (cd release && sha256sum -- *.zip *.ko *.apk > SHA256SUMS.txt)
+          (cd release && sha256sum -- *.zip *.apk > SHA256SUMS.txt)
           ls -l release
 
       - name: Draw the banners again if a version changed
@@ -977,7 +967,7 @@ jobs:
           done
           [[ -n "$name" ]] || { echo "::error::No kernel ZIP in the release."; exit 1; }
           shopt -s nullglob
-          assets=(release/*.zip release/*.ko release/*.apk release/build-info*.txt release/sources*.json release/SHA256SUMS.txt)
+          assets=(release/*.zip release/*.apk release/build-info*.txt release/sources*.json release/SHA256SUMS.txt)
           if [[ "${{ inputs.release_type }}" == CI ]]; then
             name="$name (canary)"
             # A test build, also one taken over from a reused run, is never
