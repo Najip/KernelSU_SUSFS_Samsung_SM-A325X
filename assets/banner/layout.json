@@ -37,24 +37,78 @@
             "gap": 8.72,
             "y": 325
           }
-        },
-        {
-          "name": "susfs_chip",
-          "text": "v{susfs}",
-          "font": "Montserrat-Bold.ttf",
-          "size": 18,
-          "origin": [
-            519,
-            402
-          ],
-          "color": [
-            245,
-            247,
-            250
-          ],
-          "max_right": 578
         }
-      ]
+      ],
+      "chips": {
+        "font": "Montserrat-Bold.ttf",
+        "size": 18,
+        "max_right": 852,
+        "y": 391,
+        "chips": [
+          {
+            "name": "bakasu",
+            "text": "BakaSU v{bakasu}",
+            "sprite": "chip-xda-bakasu.png",
+            "left_w": 48,
+            "right_w": 14,
+            "mid_x": 183,
+            "right_gap": 5,
+            "text_y": 11,
+            "color": [
+              245,
+              247,
+              250
+            ]
+          },
+          {
+            "name": "xxksu",
+            "text": "xxKSU v{xxksu}",
+            "sprite": "chip-xda-xxksu.png",
+            "left_w": 48,
+            "right_w": 14,
+            "mid_x": 112,
+            "right_gap": 5,
+            "text_y": 11,
+            "color": [
+              245,
+              247,
+              250
+            ]
+          },
+          {
+            "name": "susfs",
+            "text": "SUSFS v{susfs}",
+            "sprite": "chip-xda-susfs.png",
+            "left_w": 49,
+            "right_w": 14,
+            "mid_x": 174,
+            "right_gap": 5,
+            "text_y": 11,
+            "color": [
+              245,
+              247,
+              250
+            ]
+          },
+          {
+            "name": "nomount",
+            "text": "NoMount LKM",
+            "sprite": "chip-xda-nomount.png",
+            "left_w": 49,
+            "right_w": 14,
+            "mid_x": 187,
+            "right_gap": 5,
+            "text_y": 11,
+            "color": [
+              245,
+              247,
+              250
+            ]
+          }
+        ],
+        "spacing": 7,
+        "x": 66
+      }
     },
     "banner-telegram.png": {
       "template": "template-telegram.png",
@@ -104,12 +158,44 @@
           }
         },
         {
-          "name": "susfs_chip",
-          "text": "v{susfs}",
+          "name": "bakasu_chip",
+          "text": "BakaSU v{bakasu}",
           "font": "Montserrat-Bold.ttf",
           "size": 20,
           "origin": [
-            189,
+            116,
+            471
+          ],
+          "color": [
+            245,
+            247,
+            250
+          ],
+          "max_right": 326
+        },
+        {
+          "name": "xxksu_chip",
+          "text": "xxKSU v{xxksu}",
+          "font": "Montserrat-Bold.ttf",
+          "size": 20,
+          "origin": [
+            410,
+            471
+          ],
+          "color": [
+            245,
+            247,
+            250
+          ],
+          "max_right": 620
+        },
+        {
+          "name": "susfs_chip",
+          "text": "SUSFS v{susfs}",
+          "font": "Montserrat-Bold.ttf",
+          "size": 20,
+          "origin": [
+            117,
             533
           ],
           "color": [

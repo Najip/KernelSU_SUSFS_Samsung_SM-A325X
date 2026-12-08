@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Keeps the versions on the banners (assets/banner-*.png) up to date.
+"""Keeps the versions on the banners (assets/banner-*.png) up to date:
+SUSFS, Linux, BakaSU and xxKSU.
 
 The banners are drawn from templates (assets/banner/, made once by
 tools/banner/make_templates.py) with the versions left blank; this script
 writes the versions in. assets/banner/versions.json holds the versions the
 banners show now, so nothing is redrawn (or committed) while they stay the same.
 
-  banners.py check  --build-info release/build-info.txt --sources release/sources.json
+  banners.py check  --build-info release/build-info.txt --sources release/sources*.json
       prints changed=true or changed=false (no Pillow needed)
-  banners.py update --build-info ... --sources ...    (or --susfs 2.4.0 --linux 4.14.357)
+  banners.py update --build-info ... --sources ...
+      (or --susfs 2.4.0 --linux 4.14.357 --bakasu 4.2.0-rc3 --xxksu 3.3.1)
       redraws the banners when a version changed (--force: always), saves
       versions.json and the version in the README banner text; prints changed=...
       (and message=<commit message> when it drew them)
   banners.py render --susfs 2.5.0 --linux 4.14.360 --out /tmp/preview
       only draws the banners into another folder (to look at them)
+A version that is not given and not in the release files keeps the value in
+versions.json.
 """
 import argparse
 import json
@@ -25,16 +29,36 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 BANNER = os.path.join(ASSETS, "banner")
 STATE = os.path.join(BANNER, "versions.json")
+KEYS = ("susfs", "linux", "bakasu", "xxksu")
 VERSION_RE = re.compile(r"^\d+(\.\d+){1,3}$")
+# Root versions may have a suffix such as -rc3.
+ROOT_RE = re.compile(r"^\d+(\.\d+){1,3}(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")
 
 
-def versions_from(args):
-    """Versions from a release's build-info.txt and sources.json; --susfs and
-    --linux override them (or are enough on their own)."""
-    v = {"susfs": "", "linux": ""}
-    if args.sources:
-        with open(args.sources) as f:
-            v["susfs"] = str(json.load(f)["susfs"]["version"])
+def root_version(tag, name):
+    """v4.2.0-rc3 -> 4.2.0-rc3; v3.3.1-xx-20261207-42423a37 -> 3.3.1 (the date
+    and commit change with every build, -xx only repeats the name)."""
+    v = re.sub(r"-\d{8}-[0-9a-f]{7,}$", "", str(tag or "").strip()).lstrip("v")
+    if name == "xxksu":
+        v = re.sub(r"-xx$", "", v)
+    return v if ROOT_RE.match(v) else ""
+
+
+def versions_from(args, state):
+    """Versions from a release's build-info.txt and sources*.json (SUSFS and
+    the root of every kernel in it); --susfs, --linux, --bakasu and --xxksu
+    override them. Anything still missing keeps its value from versions.json."""
+    v = {}
+    for path in args.sources or []:
+        with open(path) as f:
+            d = json.load(f)
+        v.setdefault("susfs", str(d.get("susfs", {}).get("version", "")).lstrip("v"))
+        ksu = d.get("ksu", {})
+        name = str(ksu.get("name", "")).lower()
+        if name in ("bakasu", "xxksu"):
+            rv = root_version(ksu.get("tag"), name)
+            if rv:
+                v[name] = rv
     if args.build_info:
         with open(args.build_info) as f:
             for line in f:
@@ -42,16 +66,18 @@ def versions_from(args):
                 if m:
                     v["linux"] = m.group(1)
                     break
-    if args.susfs:
-        v["susfs"] = args.susfs
-    if args.linux:
-        v["linux"] = args.linux
-    v["susfs"] = v["susfs"].lstrip("v")
-    for k, val in v.items():
-        if not VERSION_RE.match(val):
-            sys.exit(f"{k} version '{val}' missing or not a version (e.g. 2.4.0); "
-                     "give --build-info and --sources, or --susfs and --linux")
-    return v
+    for k in KEYS:
+        given = getattr(args, k)
+        if given:
+            v[k] = given.lstrip("v")
+        if not v.get(k) and state.get(k):
+            v[k] = state[k]
+    for k in KEYS:
+        rx = ROOT_RE if k in ("bakasu", "xxksu") else VERSION_RE
+        if not rx.match(v.get(k, "")):
+            sys.exit(f"{k} version '{v.get(k, '')}' missing or not a version (e.g. 2.4.0); "
+                     "give --build-info and --sources, or --susfs, --linux, --bakasu and --xxksu")
+    return {k: v[k] for k in KEYS}
 
 
 def load_state():
@@ -100,8 +126,43 @@ def render(values, out_dir):
                 sprite = Image.open(os.path.join(BANNER, tail["sprite"])).convert("RGBA")
                 tx = round(x + font.getlength(text) + tail["gap"])
                 im.alpha_composite(sprite, (tx, tail["y"]))
+        if spec.get("chips"):
+            draw_chips(im, spec["chips"], values)
         im.convert("RGB").save(os.path.join(out_dir, png), optimize=True)
         print(f"drew {png}: " + ", ".join(f"{k} {v}" for k, v in values.items()))
+
+
+def draw_chips(im, row, values):
+    """A row of chips (XDA banner), each as wide as its text: the left part of
+    the chip picture (border, icon), its middle column stretched, its right end.
+    When the row would run into the circuit picture, all chip text gets smaller."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = os.path.join(BANNER, "fonts", row["font"])
+    texts = [c["text"].format(**values) for c in row["chips"]]
+    size = row["size"]
+    while True:
+        font = ImageFont.truetype(path, size)
+        widths = [c["left_w"] + round(font.getlength(t)) + c["right_gap"] + c["right_w"]
+                  for c, t in zip(row["chips"], texts)]
+        right = row["x"] + sum(widths) + row["spacing"] * (len(widths) - 1)
+        if right <= row["max_right"] or size <= 12:
+            break
+        size -= 1
+    # Keep the text centred in the chip at a smaller size: same middle of "H".
+    full = ImageFont.truetype(path, row["size"])
+    ft, fb = full.getbbox("H")[1::2]
+    nt, nb = font.getbbox("H")[1::2]
+    dy = round((ft + fb) / 2 - (nt + nb) / 2)
+    x = row["x"]
+    for c, text, w in zip(row["chips"], texts, widths):
+        pic = Image.open(os.path.join(BANNER, c["sprite"])).convert("RGBA")
+        h = pic.height
+        mid = w - c["left_w"] - c["right_w"]
+        im.alpha_composite(pic.crop((0, 0, c["left_w"], h)), (x, row["y"]))
+        im.alpha_composite(pic.crop((c["mid_x"], 0, c["mid_x"] + 1, h)).resize((mid, h)), (x + c["left_w"], row["y"]))
+        im.alpha_composite(pic.crop((pic.width - c["right_w"], 0, pic.width, h)), (x + c["left_w"] + mid, row["y"]))
+        ImageDraw.Draw(im).text((x + c["left_w"], row["y"] + c["text_y"] + dy), text, font=font, fill=tuple(c["color"]))
+        x += w + row["spacing"]
 
 
 def update_readme(values):
@@ -121,17 +182,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["check", "update", "render"])
     ap.add_argument("--build-info")
-    ap.add_argument("--sources")
+    ap.add_argument("--sources", nargs="+", help="sources.json of each kernel in the release")
     ap.add_argument("--susfs")
     ap.add_argument("--linux")
+    ap.add_argument("--bakasu")
+    ap.add_argument("--xxksu")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out", help="render: folder for the pictures")
     args = ap.parse_args()
-    values = versions_from(args)
+    state = load_state()
+    values = versions_from(args, state)
     if args.action == "render":
         render(values, args.out or os.path.join(ROOT, "banner-preview"))
         return
-    state = load_state()
     changed = args.force or {k: state.get(k) for k in values} != values
     if args.action == "update" and changed:
         render(values, ASSETS)
@@ -139,7 +202,8 @@ def main():
             json.dump(values, f, indent=2)
             f.write("\n")
         update_readme(values)
-        print(f"message=Banners: SUSFS {values['susfs']}, Linux {values['linux']}")
+        print(f"message=Banners: SUSFS {values['susfs']}, Linux {values['linux']}, "
+              f"BakaSU {values['bakasu']}, xxKSU {values['xxksu']}")
     elif not changed:
         print("Banners already show " + ", ".join(f"{k} {v}" for k, v in values.items()) + ".")
     print(f"changed={'true' if changed else 'false'}")

@@ -50,8 +50,8 @@ The module itself is developed in its own repo; `scripts/sync_companion.sh` copi
 
 ## Banners
 
-`assets/banner-xda.png` (README, XDA) and `assets/banner-telegram.png` show the SUSFS and Linux versions. They are drawn from templates in `assets/banner/` (the same pictures with the versions left blank), and `assets/banner/versions.json` holds the versions they show now. A full **Release** compares the release's versions with that file: only when one changed does it draw the banners again (before the XDA posts are written, so their banner link is new too) and commit them with the README. Same versions: nothing is drawn or committed.
+`assets/banner-xda.png` (README, XDA) and `assets/banner-telegram.png` show the SUSFS, Linux, BakaSU and xxKSU versions (BakaSU and xxKSU from their release tags, in the chips; on the XDA banner the chips grow with their text). They are drawn from templates in `assets/banner/` (the same pictures with the versions left blank), and `assets/banner/versions.json` holds the versions they show now. A full **Release** compares the release's versions with that file: only when one of them changed does it draw the banners again (before the XDA posts are written, so their banner link is new too) and commit them with the README. Same versions: nothing is drawn or committed.
 
-**Update banners** (Actions) does the same by hand, without a kernel build: empty fields take the versions of the newest full Release; **force** draws them even when nothing changed. To look at other versions locally: `python3 scripts/banners.py render --susfs 2.5.0 --linux 4.14.360 --out /tmp/preview` (needs Pillow).
+**Update banners** (Actions) does the same by hand, without a kernel build: empty fields take the versions of the newest full Release; **force** draws them even when nothing changed. To look at other versions locally: `python3 scripts/banners.py render --susfs 2.5.0 --linux 4.14.360 --bakasu 4.3.0 --xxksu 3.4.0 --out /tmp/preview` (needs Pillow).
 
 After redrawing a banner picture itself, make new templates once with `tools/banner/make_templates.py` (its header says how).
