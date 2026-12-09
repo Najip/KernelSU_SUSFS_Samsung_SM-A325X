@@ -1,6 +1,6 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-12-09T01:39:31Z",
+  "checked": "2026-12-09T23:05:29Z",
   "sources": {
     "aigis": {
       "commit": "b5dd8e5188f9716fcdd71f5f8333f91bce4fb026",
@@ -11,9 +11,9 @@
       "branch": "bpf-5.15-legion"
     },
     "bakasu": {
-      "commit": "ed3c98302882e9e47b03e71586962d9dd4d151ec",
-      "date": "2026-12-07T04:35:06Z",
-      "subject": "manager: ProgressiveBlur for CustomBackground's topbar and navigationBar (#420)",
+      "commit": "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f",
+      "date": "2026-12-09T12:45:04Z",
+      "subject": "ksud: provide busybox unzip fallback for AnyKernel3 flashing (#703)",
       "name": "BakaSU",
       "repo": "https://github.com/Baka-SU/BakaSU",
       "branch": "main"
@@ -27,8 +27,8 @@
       "branch": "tiann-rebase"
     },
     "susfs": {
-      "commit": "5e6dc1130b461c7e0245c69f9a06d8b30e820af4",
-      "date": "2026-12-04T15:06:26Z",
+      "commit": "416495e9adb2646078ace24b2ee82f549bb6629e",
+      "date": "2026-12-09T14:51:44Z",
       "subject": "susfs_patches: merged latest commits.",
       "name": "Jack's SUSFS (4.14 patch)",
       "repo": "https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd",
@@ -45,6 +45,28 @@
     }
   },
   "history": [
+    {
+      "found": "2026-12-09T23:05:29Z",
+      "changed": [
+        "bakasu",
+        "susfs"
+      ],
+      "commits": {
+        "bakasu": "dca70aefe5dc9e3abc09f2998ac643ffc83fd60f",
+        "susfs": "416495e9adb2646078ace24b2ee82f549bb6629e"
+      },
+      "build": {
+        "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+        "plan": {
+          "aigis-bakasu": {
+            "mode": "kernel"
+          },
+          "aigis-xxksu": {
+            "mode": "kernel"
+          }
+        }
+      }
+    },
     {
       "found": "2026-12-09T01:39:31Z",
       "changed": [
@@ -543,25 +565,25 @@
   ],
   "files": {
     "aigis-bakasu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48206698312",
-      "date": "2026-12-09T01:39:35Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+      "date": "2026-12-09T23:05:32Z"
     },
     "aigis-bakasu-nomount": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48206698312",
-      "date": "2026-12-09T01:39:35Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+      "date": "2026-12-09T23:05:32Z"
     },
     "aigis-xxksu-nomount": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48206698312",
-      "date": "2026-12-09T01:39:35Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+      "date": "2026-12-09T23:05:32Z"
     },
     "aigis-xxksu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48206698312",
-      "date": "2026-12-09T01:39:35Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+      "date": "2026-12-09T23:05:32Z"
     }
   },
   "last_build": {
-    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48206698312",
-    "date": "2026-12-09T01:39:35Z",
+    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
+    "date": "2026-12-09T23:05:32Z",
     "plan": {
       "aigis-bakasu": {
         "mode": "kernel"
