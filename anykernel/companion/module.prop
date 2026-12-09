@@ -1,8 +1,8 @@
 id=a325x_aigis_najip_companion
 name=A325X Aigis Najip Companion
-version=v0.2.0
-versionCode=10
+version=v0.3.0
+versionCode=17
 author=Najip
-description=Power plans, a Custom plan, kernel settings, LumiROM 9 tuning, zygote heap scrub, logs and issue reports for the A325X Aigis kernel by Najip
+description=Power plans with a heat guard, a Custom plan, kernel settings, LumiROM 9 tuning, zygote heap scrub, logs and issue reports for the A325X Aigis kernel by Najip
 webuiIcon=icon.png
 actionIcon=icon.png

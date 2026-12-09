@@ -188,6 +188,7 @@
       opacity: 0.75;
     }
     .btn-chip.locked { opacity: 0.45; }
+    .btn-chip.danger { border-color: var(--bad); color: var(--bad); }
     @media (prefers-reduced-motion: reduce) { .prog-cli { scroll-behavior: auto; } }
     .link-quiet { background: transparent; border: none; color: var(--text-muted); text-decoration: underline; font-size: 12px; padding: 6px 0 0; cursor: pointer; text-align: left; }
     .btn-chip:disabled {
@@ -368,7 +369,8 @@
       line-height: 1.45;
     }
     /* custom plan and LumiROM tab */
-    .cus-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .cus-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .cus-row .setting-desc { flex: 0 0 100%; }
     .cus-row:first-child { border-top: none; }
     .cus-row .setting-title { font-size: 14px; }
     .cus-row .kup-sel { flex: 0 0 150px; max-width: 150px; }
@@ -646,9 +648,52 @@
     .overlay .sb-card ul { margin: 8px 0 0; padding-left: 18px; }
     .overlay .sb-card li { margin-bottom: 4px; }
     .dialog-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .bench-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    .bench-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 12px; padding: 4px 4px 6px; border-bottom: 1px solid var(--border); }
+    .bench-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+    .bench-table td small { display: block; color: var(--text-muted); font-size: 11.5px; }
     .dev-only { display: none; }
     body.dev-on .dev-only { display: block; }
+    /* Heat guard check: a picture of the test; the terminal is behind "Show details".
+       Nothing on this card moves by itself (no animation, no transition): the
+       test measures what the phone draws, and a page that redraws many times a
+       second is a load of its own. */
+    .hc-now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 12px; }
+    .hc-now-title { font-size: 15px; font-weight: 700; }
+    .hc-now-pct { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 600; font-size: 13px; }
+    .hc-live { font-size: 12.5px; color: var(--text-muted); margin-top: 7px; font-variant-numeric: tabular-nums; min-height: 18px; }
+    .hc-steps { list-style: none; margin: 10px 0 0; padding: 0; }
+    .hc-step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
+    .hc-step:first-child { border-top: none; }
+    .hc-dot { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-muted); box-sizing: border-box; }
+    .hc-step.done .hc-dot { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+    .hc-step.skip .hc-dot { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+    .hc-step.now .hc-dot { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .hc-step-name { font-weight: 600; }
+    .hc-step.wait .hc-step-name { color: var(--text-muted); font-weight: 500; }
+    .hc-step-res { display: block; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-top: 1px; }
+    #heatFill { transition: none; }
+    .hc-note { font-size: 13px; line-height: 1.4; margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--warn-soft); color: var(--text); border: 1px solid var(--border); }
+    .hc-more { margin-top: 8px; }
+    .hc-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+    .hc-more > summary::-webkit-details-marker { display: none; }
+    .hc-more > summary::before { content: "\25B8"; display: inline-block; }
+    .hc-more[open] > summary::before { transform: rotate(90deg); }
+    .hc-more .prog-cli { margin-top: 2px; }
+    .hc-verdict { font-size: 15px; font-weight: 700; margin-top: 12px; line-height: 1.35; }
+    .hc-cmp { margin-top: 6px; }
+    .hc-cmp-row { padding: 9px 0; border-top: 1px solid var(--border); }
+    .hc-cmp-row:first-child { border-top: none; }
+    .hc-cmp-name { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    .hc-bar { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .hc-bar-label { flex: 0 0 76px; color: var(--text-muted); }
+    .hc-bar-track { flex: 1 1 auto; height: 10px; border-radius: 5px; background: var(--surface-alt); overflow: hidden; }
+    .hc-bar-fill { height: 100%; border-radius: 5px; background: var(--info); min-width: 3px; }
+    .hc-bar.guard .hc-bar-fill { background: var(--accent); }
+    .hc-bar-val { flex: 0 0 92px; text-align: right; font-weight: 600; }
+    .hc-file { font-size: 12px; color: var(--text-muted); margin-top: 10px; overflow-wrap: anywhere; }
     .kv-val { font-variant-numeric: tabular-nums; }
+    .kv-val.kv-prose { font-family: inherit; word-break: normal; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -681,6 +726,25 @@
         <div class="card-title">Power plan</div>
         <div class="setting-desc">Sets CPU and GPU limits. It is applied now and again at every boot.</div>
         <div class="plan-list" id="planList"></div>
+        <div class="setting-desc" style="margin-top:10px;">Heat guard: with every plan except Default, the CPU's top speed is lowered a little while the chip is within 3.5 °C of the kernel's heat limit (80 °C), so that limit, which drops all cores to 850 MHz, is not hit. Measured on LumiROM 9 with all cores busy for a minute: the limit was on 1% of the time instead of 31%, and about 5% more work got done on about 5% less current. The speed is steadier; the phone does not get cooler. Not measured in games yet. Custom has a switch for it.</div>
+      </div>
+
+      <!-- Plan test: shown on ROMs the plans were not tuned on (or in developer mode). -->
+      <div class="card" id="benchCard" style="display:none;">
+        <div class="card-title">Test the plans on your ROM</div>
+        <div class="setting-desc" id="benchIntro">The plans were tuned on LumiROM 9. This test measures them on your ROM in about 10 minutes, so they can be checked and adjusted for it. Then send the result as a GitHub issue: nothing is sent until you submit it there yourself.</div>
+        <div id="benchProg" class="prog" style="display:none;">
+          <div class="prog-head"><span id="benchProgLabel"></span><span id="benchProgPct" class="prog-pct"></span></div>
+          <div class="prog-bar"><div id="benchProgFill" class="prog-fill"></div></div>
+          <pre id="benchLog" class="prog-cli"></pre>
+        </div>
+        <div id="benchResult" style="display:none;margin-top:10px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" class="btn-chip primary" id="benchStartBtn">Start the test</button>
+          <button type="button" class="btn-chip primary" id="benchSendBtn" style="display:none;">Send results</button>
+          <button type="button" class="btn-chip" id="benchSaveBtn" style="display:none;">Save as file</button>
+          <button type="button" class="btn-chip danger" id="benchStopBtn" style="display:none;">Stop</button>
+        </div>
       </div>
 
       <div class="card">
@@ -782,6 +846,36 @@
           <button type="button" class="btn-chip" id="saveLogBtn">Save log to Download</button>
         </div>
         <div class="log-box" id="saveLogOut" style="display:none;margin-top:10px;"></div>
+      </div>
+
+      <!-- Heat guard check (developer options): a built-in test of the heat guard. -->
+      <div class="card dev-only" id="heatCard">
+        <div class="card-title">Heat guard check</div>
+        <div class="setting-desc" id="heatIntro"></div>
+        <div class="hc-note" id="heatHint" style="display:none;"></div>
+        <div id="heatProg" style="display:none;">
+          <div class="hc-now"><span class="hc-now-title" id="heatNowTitle"></span><span class="hc-now-pct" id="heatNowPct"></span></div>
+          <div class="prog-bar" style="margin-top:8px;"><div id="heatFill" class="prog-fill"></div></div>
+          <div class="hc-live" id="heatLive"></div>
+        </div>
+        <div id="heatRes" style="display:none;">
+          <div class="hc-verdict" id="heatVerdict"></div>
+          <div class="hc-note" id="heatNote" style="display:none;"></div>
+          <div class="setting-desc" id="heatWhen"></div>
+          <div class="hc-cmp" id="heatCmp"></div>
+        </div>
+        <ol class="hc-steps" id="heatSteps" style="display:none;"></ol>
+        <div class="hc-file" id="heatFile" style="display:none;"></div>
+        <details class="hc-more" id="heatMore" style="display:none;">
+          <summary id="heatMoreSum">Show details</summary>
+          <pre id="heatCli" class="prog-cli"></pre>
+        </details>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+          <button type="button" class="btn-chip primary" id="heatStartBtn">Start the check</button>
+          <button type="button" class="btn-chip primary" id="heatSendBtn" style="display:none;">Send result</button>
+          <button type="button" class="btn-chip" id="heatSaveBtn" style="display:none;">Save as file</button>
+          <button type="button" class="btn-chip danger" id="heatStopBtn" style="display:none;">Stop</button>
+        </div>
       </div>
 
       <div class="card">
@@ -976,6 +1070,24 @@
   </div>
 
   <!-- Confirm before apps are turned off. -->
+  <div id="benchOverlay" class="overlay">
+    <div class="sb-card" role="dialog" aria-modal="true">
+      <div class="sb-title">Before you start</div>
+      <div class="sb-body">
+        <ul>
+          <li>Unplug the charger.</li>
+          <li>Put the phone down, screen up, and do not touch it for about 10 minutes.</li>
+          <li>The test switches plans by itself, opens Settings and scrolls it, and waits between the runs so the phone cools. A touch spoils that run, so it is done again.</li>
+          <li>At the end your plan and screen timeout come back, and a notification says the test is done. Open this page again to send the result.</li>
+        </ul>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip primary" id="benchOkBtn">Start</button>
+        <button type="button" class="btn-chip" id="benchCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="lumiOffOverlay" class="overlay">
     <div class="sb-card" role="dialog" aria-modal="true">
       <div class="sb-title">Turn these apps off?</div>
@@ -1022,10 +1134,10 @@
 
   var PLANS = [
     { id: "default", name: "Default", desc: "The kernel and the ROM as they come. The module changes nothing." },
-    { id: "battery", name: "Battery saver", desc: "The fastest CPU and GPU speeds are off and the CPU speeds up a little later. Apps open about 7% slower and scrolling is a little less smooth; under load the phone runs about 10 °C cooler." },
-    { id: "balanced", name: "Balanced", desc: "Full CPU speed, GPU at stock speeds (no overclock). As smooth as Default and a little cooler: a good everyday choice." },
-    { id: "performance", name: "Performance", desc: "A boost on every touch, more GPU headroom and a quicker CPU speed-up: a little smoother and quicker than Default, without extra heat. No higher minimum speeds." },
-    { id: "ultra", name: "Ultra performance", desc: "Everything held high, the strongest touch boost. Hot and hungry: for short bursts only." },
+    { id: "battery", name: "Battery saver", desc: "The fastest CPU and GPU speeds are off. Measured on LumiROM 9: apps open about 7% slower and scrolling is less smooth, and the chip stays about 10 °C cooler. In long heavy work (all cores busy) it stays under the chip's heat limit, so a little more gets done than with Default, on less battery." },
+    { id: "balanced", name: "Balanced", desc: "Big cores just below full speed (1.9 of 2.0 GHz) and the GPU without its overclock. Measured on LumiROM 9: no clear difference from Default in everyday use." },
+    { id: "performance", name: "Performance", desc: "The CPU speeds up quicker and stays fast a little longer, and the GPU gets more headroom. Measured on LumiROM 9: short tasks finish about 9% faster; opening apps and scrolling measured the same as Default. In long heavy work heat decides, not these settings: that is what the heat guard is for." },
+    { id: "ultra", name: "Ultra performance", desc: "Performance, plus minimum CPU and GPU speeds held high. Hot and hungry: for short bursts only." },
     { id: "custom", name: "Custom", desc: "Your own values, set in Advanced → Custom plan." }
   ];
 
@@ -1048,8 +1160,11 @@
     { key: "gpu_ceil", title: "GPU: top speed", opts: function () { return gpuOpts(["0", "Fastest"]); } },
     { key: "gpu_floor", title: "GPU: lowest speed", opts: function () { return gpuOpts(["rom", "Kernel's own"]); }, needFloor: true },
     { key: "gpu_margin", title: "GPU headroom", opts: function () { return [["rom", "ROM's own"], ["5", "5 % (saves power)"], ["10", "10 %"], ["20", "20 %"], ["30", "30 %"], ["50", "50 % (smoothest)"]]; } },
-    { key: "touch", title: "Touch boost", opts: function () { return [["rom", "ROM's own"], ["light", "Light"], ["strong", "Strong, every touch"], ["max", "Max, every touch"]]; } },
-    { key: "ramp", title: "CPU speed-up", opts: function () { return [["rom", "ROM's own"], ["relaxed", "Relaxed (saves power)"], ["quick", "Quick"], ["fastest", "Fastest"]]; } }
+    { key: "touch", title: "Touch boost (MediaTek)", opts: function () { return [["rom", "ROM's own"], ["light", "Light"], ["strong", "Strong, every touch"], ["max", "Max, every touch"]]; },
+      note: function () { return st.LUMI_STATE === "supported" ? "LumiROM 9 never triggers this boost (checked with a real finger and with every value), so it changes nothing here. It only works on ROMs that tell the kernel about touches." : "Only works on ROMs that tell the kernel about touches; LumiROM 9, for one, does not."; } },
+    { key: "ramp", title: "CPU speed-up", opts: function () { return [["rom", "ROM's own"], ["relaxed", "Relaxed (saves power)"], ["quick", "Quick"], ["fastest", "Fastest"]]; } },
+    { key: "guard", title: "Heat guard", opts: function () { return [["on", "On"], ["off", "Off"]]; },
+      note: function () { return "Lowers the CPU's top speed a little while the chip is within 3.5 °C of the kernel's heat limit, so that limit (all cores down to 850 MHz) is not triggered. It never goes under your lowest speeds. Off: the kernel's limit alone, as with Default."; } }
   ];
   // Advanced settings drawn as a row of choices. "default" = the kernel's own value.
   var ADV = [
@@ -1151,7 +1266,9 @@
       CPU_B_FREQS: "2000000 1950000 1900000 1850000 1800000 1710000 1621000 1532000 1443000 1354000 1295000 1176000 1087000 998000 909000 850000",
       GPU_FREQS: "1170000 1125000 1100000 1075000 1050000 1025000 1000000 975000 950000 925000 900000 875000 850000 823000 796000 769000 743000 716000 690000 663000",
       CUSTOM_l_max: "-1", CUSTOM_b_max: "-1", CUSTOM_l_min: "-1", CUSTOM_b_min: "998000", CUSTOM_gpu_ceil: "0", CUSTOM_gpu_floor: "rom",
-      CUSTOM_gpu_margin: "20", CUSTOM_touch: "strong", CUSTOM_ramp: "rom", LUMI_STATE: "supported", LUMI_VERSION: "9.0.4" };
+      CUSTOM_gpu_margin: "20", CUSTOM_touch: "strong", CUSTOM_ramp: "rom", CUSTOM_guard: "on", LUMI_STATE: "supported", LUMI_VERSION: "9.0.4",
+      GUARD: "on", GUARD_RUNNING: "1", GUARD_IDLE: "", GUARD_TRIP: "80000", GUARD_ACT: "76500", GUARD_STEP: "0", GUARD_CAP_L: "1800000", GUARD_CAP_B: "1900000",
+      GUARD_PEAK: "78100", GUARD_ACTS: "2", GUARD_HELD: "64", GUARD_CUTS: "0" };
   }
 
   function mhz(khz) {
@@ -1209,17 +1326,19 @@
       ["GPU now", mhz(st.GPU_NOW)],
       ["GPU range", (st.GPU_FLOOR === "unsupported" ? "no floor" : mhz(st.GPU_FLOOR)) + " – " + mhz(st.GPU_CEIL)],
       ["GPU headroom", st.NOW_gpu_margin ? st.NOW_gpu_margin + " %" : "–"],
-      ["Touch boost", touchText(st.NOW_touch)],
+      ["Touch boost (MediaTek)", st.LUMI_STATE === "supported" ? "never triggered by this ROM" : touchText(st.NOW_touch)],
       ["CPU speed-up wait", rampText(st.NOW_ramp)],
       ["CPU temperature", degC(st.TEMP_CPU)],
-      ["Battery temperature", degC(st.TEMP_BATT)]
+      ["Battery temperature", degC(st.TEMP_BATT)],
+      ["Heat guard", guardText(), "prose"]
     ];
+    if (st.GUARD === "on" && (Number(st.GUARD_ACTS) > 0 || Number(st.GUARD_CUTS) > 0)) rows.push(["Heat guard so far", guardSoFar(), "prose"]);
     var now = document.getElementById("nowRows");
     now.textContent = "";
     rows.forEach(function (r) {
       var row = el("div", "kv-row");
       row.appendChild(el("span", "kv-key", r[0]));
-      row.appendChild(el("span", "kv-val", r[1]));
+      row.appendChild(el("span", "kv-val" + (r[2] ? " kv-" + r[2] : ""), r[1]));
       now.appendChild(row);
     });
 
@@ -1271,6 +1390,7 @@
       });
       sel.addEventListener("change", function () { setCustom(c.key, sel.value, sel, cur); });
       row.appendChild(sel);
+      if (c.note) row.appendChild(el("div", "setting-desc", c.note()));
       cl.appendChild(row);
     });
 
@@ -1285,6 +1405,26 @@
       : "Install a SUSFS manager (for example BRENE) to change SUSFS settings.";
   }
 
+  // What the heat guard is doing (the GUARD_ lines of "status").
+  function capText(l, b) {
+    return "little " + (l === "-1" ? "no limit" : mhz(l)) + ", big " + (b === "-1" ? "no limit" : mhz(b));
+  }
+  function guardText() {
+    if (st.GUARD === undefined) return "–";
+    if (st.GUARD !== "on") return st.PLAN === "custom" ? "off (switched off in Custom)" : "off with the Default plan";
+    if (st.GUARD_IDLE === "noroom") return "not needed with these limits";
+    if (st.GUARD_IDLE === "nozone") return "no CPU temperature found";
+    if (st.GUARD_RUNNING !== "1") return "not running";
+    if (st.GUARD_IDLE === "notrip") return "waiting: the kernel has no heat limit set";
+    if (Number(st.GUARD_STEP) > 0) return "holding: " + capText(st.GUARD_CAP_L, st.GUARD_CAP_B);
+    return "watching" + (Number(st.GUARD_ACT) ? ", steps in at " + degC(st.GUARD_ACT) : "");
+  }
+  function guardSoFar() {
+    var n = Number(st.GUARD_ACTS) || 0, c = Number(st.GUARD_CUTS) || 0;
+    return "stepped in " + n + (n === 1 ? " time" : " times") + ", " + (st.GUARD_HELD || 0) + " s in all; hottest " + degC(st.GUARD_PEAK) +
+      (c > 0 ? "; kernel's limit still hit " + c + (c === 1 ? " time" : " times") : "");
+  }
+
   function touchText(v) {
     var p = String(v || "").split("/");
     if (p.length < 4 || p[0] === "") return "–";
@@ -1297,12 +1437,21 @@
     return "up " + p[0] + " µs · down " + p[1] + " µs";
   }
 
+  var guardHealed = false;
   function load() {
-    if (!hasBridge()) { st = demoStatus(); render(); return Promise.resolve(); }
+    if (!hasBridge()) { st = demoStatus(); render(); loadBench(); loadHeat(); return Promise.resolve(); }
     return ksuExec(SCRIPT + "status").then(function (res) {
       st = parseStatus(res.stdout);
       if (!st.KERNEL_OK) { st.KERNEL_OK = "0"; st.KERNEL_REASON = res.stderr || "the module's script did not answer"; }
       render();
+      loadBench();
+      loadHeat();
+      // A heat guard that the plan wants but that is not running (it was
+      // killed): started again, once per visit.
+      if (st.KERNEL_OK === "1" && st.GUARD === "on" && st.GUARD_RUNNING === "0" && !st.GUARD_IDLE && !guardHealed) {
+        guardHealed = true;
+        ksuSpawn(SCRIPT + "heatguard restart").then(function (r) { if (r.errno === 0) load(); });
+      }
     });
   }
 
@@ -1392,6 +1541,323 @@
     if (notify) showToast("Theme updated. No reboot required.");
   }
 
+  // ---- plan test ------------------------------------------------------------
+  // Shown where the plans were not tuned (not LumiROM 9), or in developer
+  // mode. The test runs detached in the module (companion.sh bench), so this
+  // page only starts it, polls it, and builds the issue link from its result.
+  // A test sets the screen timeout to 30 minutes and puts yours back at its
+  // end. If that write did not take (Android did not answer), the module
+  // keeps your value and tries again at every look at the test's state.
+  var TOBACK_TEXT = "Your screen timeout could not be put back after the last test yet. It is tried again each time this page is opened.";
+  var benchTimer = null, benchDemo = null;
+  var BENCH_INTRO = "The plans were tuned on LumiROM 9. This test measures them on your ROM in about 10 minutes, so they can be checked and adjusted for it. Then send the result as a GitHub issue: nothing is sent until you submit it there yourself.";
+  function benchVisible() {
+    return kernelOk() && (st.LUMI_STATE !== "supported" || document.body.classList.contains("dev-on"));
+  }
+  function benchSections(text) {
+    var o = { fields: {}, results: [], values: [] }, part = "head";
+    String(text || "").split("\n").forEach(function (line) {
+      if (line === "RESULTS_BEGIN") { part = "results"; return; }
+      if (line === "VALUES_BEGIN") { part = "values"; return; }
+      if (part === "head") { var eq = line.indexOf("="); if (eq > 0) o.fields[line.slice(0, eq)] = line.slice(eq + 1).trim(); }
+      else o[part].push(line);
+    });
+    o.results = o.results.join("\n").trim(); o.values = o.values.join("\n").trim();
+    return o;
+  }
+  function renderBench(b, logText, resultText) {
+    var running = b.BENCH_STATE === "running";
+    var pct = Math.max(0, Math.min(100, Number(b.BENCH_PCT) || 0));
+    document.getElementById("benchProg").style.display = running ? "block" : "none";
+    document.getElementById("benchProgLabel").textContent = b.BENCH_STEP || "Starting…";
+    document.getElementById("benchProgPct").textContent = pct + " %";
+    document.getElementById("benchProgFill").style.width = pct + "%";
+    var lg = document.getElementById("benchLog");
+    lg.textContent = logText || "";
+    lg.scrollTop = lg.scrollHeight;
+    var res = document.getElementById("benchResult");
+    var hasResult = !running && b.BENCH_RESULT === "1" && resultText;
+    res.style.display = hasResult ? "block" : "none";
+    if (hasResult) renderBenchTable(res, b.BENCH_WHEN, benchSections(resultText).results);
+    var intro = document.getElementById("benchIntro");
+    intro.style.display = running ? "none" : "block";
+    intro.textContent = (b.BENCH_TOBACK === "1" ? TOBACK_TEXT + " " : "") +
+      (b.BENCH_STATE === "stopped" && !hasResult ? "The last test stopped before the end; your plan" + (b.BENCH_TOBACK === "1" ? " is back. " : " and screen timeout are back. ") : "") + BENCH_INTRO;
+    document.getElementById("benchStartBtn").style.display = running ? "none" : "";
+    document.getElementById("benchStartBtn").textContent = hasResult ? "Test again" : "Start the test";
+    document.getElementById("benchStopBtn").style.display = running ? "" : "none";
+    document.getElementById("benchSendBtn").style.display = hasResult ? "" : "none";
+    document.getElementById("benchSaveBtn").style.display = hasResult ? "" : "none";
+  }
+  // The averages as a table (the issue gets the full text). A plan line is
+  // "plan 1954ms 23.5/30.5ms 1185ms 75.0C 55.5C 922 0% 612mA 6.71mAh ...":
+  // app, scroll, work, peak and start temperature, frames, heat limit,
+  // current, charge. The charge is missing in results of older versions.
+  function renderBenchTable(box, when, text) {
+    var rows = {}, order = [];
+    String(text).split("\n").forEach(function (line) {
+      var m = line.match(/^(default|battery|balanced|performance|custom) +(-?\d+)ms +(-?[\d.]+)\/(-?[\d.]+)ms +(-?\d+)ms +(-?[\d.]+)C/);
+      if (!m) return;
+      var q = line.match(/ (-?[\d.]+)mAh/);
+      rows[m[1]] = { app: +m[2], p50: +m[3], cpu: +m[6], mah: q ? +q[1] : -1 };
+      order.push(m[1]);
+    });
+    var left = String(text).split("\n").filter(function (l) { return /left out of the averages/.test(l); });
+    var d = rows["default"];
+    var power = order.length && order.every(function (k) { return rows[k].mah > 0; });
+    box.textContent = "";
+    box.appendChild(el("div", "setting-desc", "Result of " + (when || "the last test") + ", both runs averaged. Lower is better." + (power ? " Battery is the charge one run used; heat is the hottest the CPU got in a run." : " Heat is the hottest the CPU got in a run.")));
+    if (!order.length) { box.appendChild(el("pre", "log-box pre", text)); return; }
+    var t = el("table", "bench-table"), hr = el("tr");
+    ["Plan", "Apps", "Scroll"].concat(power ? ["Battery"] : []).concat(["Heat"]).forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    t.appendChild(hr);
+    function cell(v, base, unit, pct) {
+      var td = el("td", null, v + unit);
+      if (base !== undefined && base > 0) {
+        var diff = pct ? Math.round((v / base - 1) * 100) : Math.round((v - base) * 10) / 10;
+        td.appendChild(el("small", null, (diff > 0 ? "+" : "") + diff + (pct ? " %" : " °C")));
+      }
+      return td;
+    }
+    order.forEach(function (k) {
+      var r = rows[k], isD = k === "default", tr = el("tr");
+      var base = function (key) { return isD || !d ? undefined : d[key]; };
+      tr.appendChild(el("td", null, PLANS.filter(function (p) { return p.id === k; })[0].name));
+      tr.appendChild(cell((r.app / 1000).toFixed(2), base("app") === undefined ? undefined : d.app / 1000, " s", true));
+      tr.appendChild(cell(r.p50, base("p50"), " ms", true));
+      if (power) tr.appendChild(cell(r.mah.toFixed(2), base("mah"), " mAh", true));
+      tr.appendChild(cell(Math.round(r.cpu), base("cpu") === undefined ? undefined : Math.round(d.cpu), " °C", false));
+      t.appendChild(tr);
+    });
+    box.appendChild(t);
+    box.appendChild(el("div", "setting-desc", "Differences of a few percent between plans are inside what two runs with the same settings differ by."));
+    if (left.length) box.appendChild(el("div", "setting-desc", left.join(" ") + " Test again without touching the phone for a full result."));
+  }
+
+  function loadBench() {
+    var card = document.getElementById("benchCard");
+    var show = benchVisible();
+    card.style.display = show ? "block" : "none";
+    clearTimeout(benchTimer);
+    if (!show) return Promise.resolve();
+    if (!hasBridge()) { benchDemo = benchDemo || demoBench(); renderBench(benchDemo.st, benchDemo.log, benchDemo.result); return Promise.resolve(); }
+    return ksuExec(SCRIPT + "bench status").then(function (r) {
+      var b = parseStatus(r.stdout);
+      var running = b.BENCH_STATE === "running";
+      return Promise.all([
+        running ? ksuExec(SCRIPT + "bench log | tail -n 40") : Promise.resolve({ stdout: "" }),
+        !running && b.BENCH_RESULT === "1" ? ksuExec(SCRIPT + "bench result") : Promise.resolve({ stdout: "" })
+      ]).then(function (out) {
+        renderBench(b, out[0].stdout, out[1].stdout);
+        if (running) benchTimer = setTimeout(loadBench, 3000);
+      });
+    });
+  }
+  function buildBenchIssueUrl(text) {
+    var r = benchSections(text), f = r.fields;
+    var params = [["template", "plan_test.yml"], ["title", f.TITLE || "Plan test"], ["kernel", f.KERNEL], ["rom", f.ROM],
+      ["companion", f.COMPANION], ["results", r.results], ["values", r.values]];
+    var qs = [];
+    params.forEach(function (p) {
+      if (p[1]) qs.push(encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]).replace(/'/g, "%27"));
+    });
+    return REPO_URL + "/issues/new?" + qs.join("&");
+  }
+  // Browser preview: a finished test with numbers like LumiROM's.
+  function demoBench() {
+    var result = "TITLE=Plan test: (demo ROM)\nKERNEL=4.14.357 Aigis - DEATH-forkby-gh.Najip\nROM=Demo ROM (Android 16, model SM-A325F)\nCOMPANION=v0.3.0\nRESULTS_BEGIN\n" +
+      "Both runs of each plan averaged. Lower is better, except frames. peak, start = CPU temperature; limit = part of a run with the kernel's heat limit on; mA = average battery current, mAh = charge one run used.\n" +
+      "plan             app      scroll    work   peak  start frames limit     mA      mAh\n" +
+      "default       1954ms 23.5/30.5ms  1185ms  75.0C  55.5C    922    2%  612mA  6.71mAh\n" +
+      "battery       2088ms 27.0/35.0ms  1310ms  65.5C  55.5C    800    0%  571mA  6.40mAh  app +7%, scroll +15%, work +11%, peak -9.5C, charge -5%\n" +
+      "balanced      1841ms 23.0/30.5ms  1245ms  73.0C  58.0C    905    0%  604mA  6.60mAh  app -6%, scroll -2%, work +5%, peak -2.0C, charge -2%\n" +
+      "performance   1930ms 22.0/30.0ms  1075ms  75.5C  57.5C    930    1%  629mA  6.85mAh  app -1%, scroll -6%, work -9%, peak +0.5C, charge +2%\nVALUES_BEGIN\n(demo)";
+    return { st: { BENCH_STATE: "done", BENCH_PCT: "100", BENCH_RESULT: "1", BENCH_WHEN: "2026-12-08 22:51" }, log: "", result: result };
+  }
+
+  // ---- Heat guard check (developer options) ----------------------------------
+  // The test runs detached in the module (companion.sh heatcheck). This page
+  // starts it, polls it and draws it: the step it is at, what the finished
+  // steps gave, and at the end both kinds of run side by side. The terminal
+  // output is behind "Show details", for whoever wants it.
+  var heatTimer = null, heatDemo = null, heatOutFor = "";
+  var HEAT_INTRO = "Runs all CPU cores at full load four times for a minute, twice with the heat guard and twice without, and compares them. It uses the Default plan's settings; your plan comes back at the end. 8 to 10 minutes. The phone gets warm: unplug the charger, close other apps, put it down and do not touch it. The result is also saved as a text file in Download.";
+  var HEAT_AGAIN = "To check again: 8 to 10 minutes at full load. Unplug the charger, close other apps, put the phone down and do not touch it.";
+  // The page asks every 5 s where the test is. Each question starts a root
+  // shell, and the test measures what the phone draws: so not more often.
+  var HEAT_POLL = 5000;
+  // What stands in the way of a clear result right now (HC_NOW = battery
+  // percent|charging state|chip temperature, from "heatcheck status").
+  function heatHints(h) {
+    var p = String(h.HC_NOW || "").split("|"), out = [];
+    if (h.HC_TOBACK === "1") out.push(TOBACK_TEXT);
+    if (p.length < 3) return out.join(" ");
+    if (p[1] === "Charging" || p[1] === "Full") out.push("The phone is on the charger: unplug it first, the current is measured.");
+    if (p[0] !== "" && Number(p[0]) <= 20) out.push("Battery at " + p[0] + " %: charge it first. With a low battery the phone may hold itself back, and the result says little.");
+    if (p[2] !== "" && Number(p[2]) >= 60) out.push("The chip is at " + p[2] + " °C: the phone has just been busy. Let it rest a few minutes first.");
+    return out.join(" ");
+  }
+  function heatVisible() { return kernelOk() && document.body.classList.contains("dev-on"); }
+  function heatLiveText(h) {
+    var p = String(h.HC_LIVE || "").split("|");
+    if (p.length < 7) return "";
+    var chip = " · chip " + p[4] + " °C";
+    if (p[1] === "idle") return "Phone idle: " + p[2] + " of " + p[3] + " s" + chip;
+    if (p[1] === "cool") return "Cooling to 56 °C: " + p[2] + " s of at most " + p[3] + chip;
+    if (p[1] === "after") return "After the load" + chip;
+    var t = "Full load: " + p[2] + " of " + p[3] + " s" + chip + " · kernel's limit hit " + p[5] + (p[5] === "1" ? " time" : " times");
+    if (/^[1-9a-e]$/.test(p[6])) t += " · guard step " + parseInt(p[6], 16);
+    return t;
+  }
+  function heatStepList(h, running) {
+    var labels = h.HC_LABELS ? h.HC_LABELS.split("|") : [], done = h.HC_DONE ? h.HC_DONE.split("|") : [];
+    var n = Number(h.HC_N) || 0, box = document.getElementById("heatSteps");
+    box.textContent = "";
+    box.style.display = labels.length ? "block" : "none";
+    labels.forEach(function (name, i) {
+      var res = done[i], bad = res && /^(not counted|skipped)/.test(res);
+      var cls = res !== undefined ? (bad ? "skip" : "done") : (running && i === n - 1 ? "now" : "wait");
+      var li = el("li", "hc-step " + cls);
+      li.appendChild(el("span", "hc-dot", cls === "done" ? "\u2713" : cls === "skip" ? "!" : String(i + 1)));
+      var txt = el("span");
+      txt.appendChild(el("span", "hc-step-name", name));
+      if (res !== undefined) txt.appendChild(el("span", "hc-step-res", res));
+      else if (cls === "now") txt.appendChild(el("span", "hc-step-res", "running"));
+      li.appendChild(txt);
+      box.appendChild(li);
+    });
+  }
+  // Both kinds of run side by side. HC_SUM_* = work|mA|limit (tenths of a
+  // percent)|limit seen per run|peak (tenths of a degree)|runs.
+  function heatCompare(h) {
+    var box = document.getElementById("heatCmp");
+    box.textContent = "";
+    if (!h.HC_SUM_NONE || !h.HC_SUM_GUARD) return;
+    var a = h.HC_SUM_NONE.split("|"), b = h.HC_SUM_GUARD.split("|");
+    function row(title, va, vb, fmt) {
+      if (va === "" || vb === "" || isNaN(va) || isNaN(vb)) return;
+      var max = Math.max(Number(va), Number(vb), 0.0001), r = el("div", "hc-cmp-row");
+      r.appendChild(el("div", "hc-cmp-name", title));
+      [["No guard", va, ""], ["Heat guard", vb, " guard"]].forEach(function (x) {
+        var line = el("div", "hc-bar" + x[2]), track = el("div", "hc-bar-track"), fill = el("div", "hc-bar-fill");
+        fill.style.width = Math.round(Number(x[1]) / max * 100) + "%";
+        track.appendChild(fill);
+        line.appendChild(el("span", "hc-bar-label", x[0]));
+        line.appendChild(track);
+        line.appendChild(el("span", "hc-bar-val", fmt(Number(x[1]))));
+        r.appendChild(line);
+      });
+      box.appendChild(r);
+    }
+    row("Work done (blocks per 10 s, more is better)", a[0], b[0], function (v) { return String(v); });
+    row("Battery current", a[1], b[1], function (v) { return v + " mA"; });
+    row("Kernel's heat limit on (share of the time)", a[2], b[2], function (v) { return (v / 10).toFixed(1) + " %"; });
+    row("Hottest", a[4], b[4], function (v) { return (v / 10).toFixed(1) + " °C"; });
+  }
+  function renderHeat(h, logText) {
+    var running = h.HC_STATE === "running";
+    var hasResult = !running && h.HC_RESULT === "1";
+    var partial = !running && h.HC_PARTIAL === "1";
+    var live = String(h.HC_LIVE || "").split("|");
+    var pct = Math.max(0, Math.min(100, Number(live.length >= 7 ? live[0] : h.HC_PCT) || 0));
+    var labels = h.HC_LABELS ? h.HC_LABELS.split("|") : [], n = Number(h.HC_N) || 0;
+    var intro = document.getElementById("heatIntro");
+    intro.style.display = running ? "none" : "block";
+    intro.textContent = (h.HC_STATE === "stopped" ? "The last check stopped before the end; your plan" + (h.HC_TOBACK === "1" ? " is back. " : " and screen timeout are back. ") : "") + (hasResult ? HEAT_AGAIN : HEAT_INTRO);
+    var hint = document.getElementById("heatHint"), hints = running ? "" : heatHints(h);
+    hint.style.display = hints ? "block" : "none";
+    hint.textContent = hints;
+    document.getElementById("heatProg").style.display = running ? "block" : "none";
+    document.getElementById("heatNowTitle").textContent = n > 0 && labels[n - 1] ? "Step " + n + " of " + labels.length + " · " + labels[n - 1] : "Starting…";
+    document.getElementById("heatNowPct").textContent = pct + " %";
+    document.getElementById("heatFill").style.width = pct + "%";
+    document.getElementById("heatLive").textContent = heatLiveText(h) || h.HC_STEP || "";
+    document.getElementById("heatRes").style.display = hasResult ? "block" : "none";
+    if (hasResult) {
+      document.getElementById("heatVerdict").textContent = h.HC_VERDICT || "Finished.";
+      var note = document.getElementById("heatNote");
+      note.style.display = h.HC_NOTE ? "block" : "none";
+      note.textContent = h.HC_NOTE || "";
+      var ra = String(h.HC_SUM_NONE || "").split("|")[5], rb = String(h.HC_SUM_GUARD || "").split("|")[5];
+      document.getElementById("heatWhen").textContent = "Result of " + (h.HC_WHEN || "the last check") +
+        (ra && rb ? ": " + ra + (ra === "1" ? " run" : " runs") + " without and " + rb + " with the heat guard." : ".");
+      heatCompare(h);
+    }
+    if (running || hasResult || partial) heatStepList(h, running); else document.getElementById("heatSteps").style.display = "none";
+    var file = document.getElementById("heatFile");
+    file.style.display = !running && h.HC_FILE ? "block" : "none";
+    file.textContent = h.HC_FILE ? "Saved: " + h.HC_FILE + (hasResult ? ". Send result opens a GitHub issue with the summary filled in; attach this file there for the details. Nothing is sent until you submit it yourself." : "") : "";
+    var more = document.getElementById("heatMore"), cli = document.getElementById("heatCli");
+    more.style.display = running || hasResult || partial ? "block" : "none";
+    document.getElementById("heatMoreSum").textContent = running ? "Show details" : "Show the full output";
+    if (running) { cli.textContent = logText || ""; cli.scrollTop = cli.scrollHeight; heatOutFor = ""; }
+    else if (logText !== undefined && logText !== null) cli.textContent = logText;
+    document.getElementById("heatStartBtn").style.display = running ? "none" : "";
+    document.getElementById("heatStartBtn").textContent = hasResult || partial ? "Check again" : "Start the check";
+    document.getElementById("heatStopBtn").style.display = running ? "" : "none";
+    document.getElementById("heatSaveBtn").style.display = hasResult || partial ? "" : "none";
+    document.getElementById("heatSendBtn").style.display = hasResult ? "" : "none";
+  }
+  // The link to a GitHub issue with the result filled in ("heatcheck issue":
+  // KEY=value lines, then the short result after RESULT_BEGIN). A link has a
+  // size limit, so the issue gets the summary and asks for the saved file.
+  function buildHeatIssueUrl(raw) {
+    var parts = String(raw || "").split("RESULT_BEGIN\n"), f = parseStatus(parts[0]), text = (parts[1] || "").trim();
+    if (text.length > 3600) text = text.slice(0, 3500) + "\n[cut to fit the link: the attached file has the rest]";
+    var params = [["template", "heat_guard_check.yml"], ["title", f.TITLE || "Heat guard check"], ["kernel", f.KERNEL], ["rom", f.ROM],
+      ["companion", f.COMPANION], ["result", text]];
+    var qs = [];
+    params.forEach(function (p) {
+      if (p[1]) qs.push(encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]).replace(/'/g, "%27"));
+    });
+    return REPO_URL + "/issues/new?" + qs.join("&");
+  }
+  // The full output is only fetched when it is asked for (it is long).
+  function heatLoadOut(h) {
+    var key = (h.HC_WHEN || "") + (h.HC_STATE || "");
+    if (!document.getElementById("heatMore").open || heatOutFor === key) return;
+    heatOutFor = key;
+    ksuSpawn(SCRIPT + "heatcheck result").then(function (r) { document.getElementById("heatCli").textContent = r.stdout || "(nothing yet)"; });
+  }
+  var heatLast = {};
+  function loadHeat() {
+    var card = document.getElementById("heatCard");
+    clearTimeout(heatTimer);
+    if (!heatVisible()) return Promise.resolve();
+    if (!hasBridge()) { heatDemo = heatDemo || demoHeat("idle"); heatLast = heatDemo.st; renderHeat(heatDemo.st, heatDemo.log); return Promise.resolve(); }
+    var open = document.getElementById("heatMore").open;
+    // spawn, not exec: the page must not stand still while the phone is at full load
+    return ksuSpawn(SCRIPT + "heatcheck status" + (open ? " log" : "")).then(function (r) {
+      var parts = String(r.stdout || "").split("HC_LOG_BEGIN\n");
+      var h = parseStatus(parts[0]);
+      var running = h.HC_STATE === "running";
+      heatLast = h;
+      renderHeat(h, running ? (parts[1] || "") : undefined);
+      if (running) heatTimer = setTimeout(loadHeat, HEAT_POLL); else heatLoadOut(h);
+    });
+  }
+  // Browser preview: the check before, during and after.
+  function demoHeat(which) {
+    var labels = "Guard loop alone|No guard|Heat guard|Heat guard|No guard";
+    if (which === "running") {
+      return { st: { HC_STATE: "running", HC_PCT: "40", HC_N: "3", HC_TOTAL: "5", HC_LABELS: labels,
+        HC_DONE: "0.062% of one core|261 blocks/10 s, kernel's limit on 13.0% of the time", HC_LIVE: "51|load|34|60|77|0|4" },
+        log: "08:40:01 Starting.\n08:40:03 [0%] guard loop alone, phone idle, 30 s  (0:02)\n08:40:33     guard loop used 16.8 ms of CPU in 27 s (0.062% of one core); idle: 580 mA, CPU 55 C\n08:40:33 [20%] no guard  (0:32)\n08:41:38     cooled to 56 C in 0 s, load for 60 s: 100% work, 1224 mA, peak 80.8 C, kernel limit 37 times\n08:41:39 [40%] heat guard  (1:38)" };
+    }
+    if (which === "done") {
+      // the check on the phone of 2026-12-09 13:32 (a rested phone), as it came out
+      return { st: { HC_STATE: "done", HC_PCT: "100", HC_N: "5", HC_TOTAL: "5", HC_LABELS: labels, HC_RESULT: "1", HC_WHEN: "2026-12-09 13:32",
+        HC_DONE: "0.072% of one core|307 blocks/10 s, kernel's limit on 26.7% of the time|325 blocks/10 s, kernel's limit on 1.4% of the time|318 blocks/10 s, kernel's limit on 0.9% of the time|303 blocks/10 s, kernel's limit on 34.5% of the time",
+        HC_SUM_NONE: "305|964|306|88|808|2", HC_SUM_GUARD: "321|913|11|0|782|2",
+        HC_VERDICT: "With the heat guard: +5% work, -5% current; the kernel's limit was on 1.1% of the time instead of 30.6%.",
+        HC_NOW: "57|Discharging|52",
+        HC_FILE: "/sdcard/Download/heat_guard_check_20261209_133250.txt" },
+        issue: "KERNEL=4.14.357 Aigis - DEATH-forkby-gh.Najip\nCOMPANION=v0.3.0\nROM=Demo ROM (Android 16, model SM-A325F)\nTITLE=Heat guard check: Demo ROM\nRESULT_BEGIN\nheat_guard_check (companion v0.3.0)  Wed Dec  9 13:27:43 WIB 2026\nbattery: Discharging 57% | CPU 50 C, PCB 45.0 C, battery 34.8 C\n\nSummary (work in % of the first run):\nno guard    307 blocks/10 s (100%) |  994 mA\nheat guard  325 blocks/10 s (106%) |  921 mA\n\nWith the heat guard: +5% work, -5% current; the kernel's limit was on 1.1% of the time instead of 30.6%.",
+        log: "heat_guard_check (companion v0.3.0-pre.6)  Wed Dec  9 13:27:43 WIB 2026\nROM: Demo ROM | kernel: 4.14.357 | battery: Discharging 57% | CPU 50 C, PCB 45.0 C, battery 34.8 C\n\n===== 1 of 5: the guard's own loop while the phone is idle, 30 s =====\nphone idle: 230 mA, CPU 43 C, PCB 41.0 C, battery 34.9 C; all programs together used 13% of the CPU time, GPU load 0%\nguard loop: 21.8 ms of CPU time in 30 s = 0.072% of one core, 41 wake-ups; it waits by shell\n\n===== 2 of 5: no guard =====\nno guard    307 blocks/10 s (100%) |  994 mA, 16.59 mAh,  111 blocks/mAh | start 44 C, peak 80.6 C, avg 74 C | kernel limit seen 80 times, in 20% of the samples\n(demo: the rest is left out)" };
+    }
+    return { st: { HC_STATE: "idle", HC_NOW: "9|Discharging|65" }, log: "" };
+  }
+
   // ---- wiring ---------------------------------------------------------------
   document.getElementById("refreshBtn").addEventListener("click", function () { load().then(function () { showToast("Refreshed"); }); });
 
@@ -1455,6 +1921,8 @@
       devTaps = 0;
       var on = document.body.classList.toggle("dev-on");
       showToast(on ? "Developer options shown in Settings" : "Developer options hidden");
+      loadBench();
+      loadHeat();
     }
   });
 
@@ -1869,6 +2337,74 @@
     lumiRun("lumi off " + pk.join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
   });
   document.getElementById("lumiOnAllBtn").addEventListener("click", function () { lumiRun("lumi on all", "Apps are on again.", true); });
+
+  document.getElementById("benchStartBtn").addEventListener("click", function () {
+    document.getElementById("benchOverlay").classList.add("show");
+  });
+  document.getElementById("benchCancelBtn").addEventListener("click", function () { document.getElementById("benchOverlay").classList.remove("show"); });
+  document.getElementById("benchOkBtn").addEventListener("click", function () {
+    document.getElementById("benchOverlay").classList.remove("show");
+    if (!hasBridge()) {
+      benchDemo = { st: { BENCH_STATE: "running", BENCH_PCT: "21", BENCH_STEP: "Run 2 of 8: Battery saver" },
+        log: "23:10:01 Starting.\n23:10:02 Waiting for the CPU to cool below 60 C (at most 2 minutes).\n23:10:15 Warm-up run (not counted).\n23:10:52 Warm-up done: apps 2169/1869/1985 ms, scrolling 25/32 ms (900 frames), CPU work 1180 ms, CPU 53 to 73 C\n23:11:10 Run 1 of 8: Default\n23:11:47 Run 1 done: apps 1924/1866/1901 ms, scrolling 22/29 ms (944 frames), CPU work 1150 ms, CPU 55 to 72 C\n23:11:48 Cooling before run 2 (CPU 72 C).\n23:12:06 Run 2 of 8: Battery saver", result: "" };
+      loadBench(); return;
+    }
+    ksuExec(SCRIPT + "bench start").then(function (r) {
+      if (r.errno !== 0) { showToast("Could not start: " + (r.stderr || "error " + r.errno), 5000); return; }
+      showToast("Plan test started. Put the phone down.", 4000);
+      loadBench();
+    });
+  });
+  document.getElementById("benchStopBtn").addEventListener("click", function () {
+    if (!hasBridge()) { benchDemo = demoBench(); loadBench(); return; }
+    showToast("Stopping…");
+    ksuSpawn(SCRIPT + "bench stop").then(function () { load(); });
+  });
+  document.getElementById("benchSendBtn").addEventListener("click", function () {
+    if (!hasBridge()) { openUrl(buildBenchIssueUrl(benchDemo ? benchDemo.result : "")); return; }
+    ksuExec(SCRIPT + "bench result").then(function (r) { openUrl(buildBenchIssueUrl(r.stdout)); });
+  });
+  document.getElementById("benchSaveBtn").addEventListener("click", function () {
+    if (!hasBridge()) { showToast("Demo: nothing is saved in a browser."); return; }
+    ksuExec(SCRIPT + "bench save").then(function (r) {
+      showToast(r.errno === 0 && r.stdout ? "Saved: " + r.stdout.trim() : "Could not save: " + (r.stderr || "error " + r.errno), 6000);
+    });
+  });
+  // Back from Settings or the notification: show where the test is.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadBench(); loadHeat(); } });
+
+  document.getElementById("heatStartBtn").addEventListener("click", function () {
+    if (!hasBridge()) { heatDemo = demoHeat("running"); loadHeat(); return; }
+    ksuExec(SCRIPT + "heatcheck start").then(function (r) {
+      if (r.errno !== 0) { showToast("Could not start: " + (r.stderr || "error " + r.errno), 5000); return; }
+      showToast("Heat guard check started. Put the phone down.", 4000);
+      loadHeat();
+    });
+  });
+  document.getElementById("heatStopBtn").addEventListener("click", function () {
+    if (!hasBridge()) { heatDemo = demoHeat("done"); loadHeat(); return; }
+    showToast("Stopping…");
+    ksuSpawn(SCRIPT + "heatcheck stop").then(function () { load(); });
+  });
+  document.getElementById("heatSendBtn").addEventListener("click", function () {
+    if (!hasBridge()) { openUrl(buildHeatIssueUrl(heatDemo && heatDemo.issue ? heatDemo.issue : "")); return; }
+    ksuExec(SCRIPT + "heatcheck issue").then(function (r) {
+      if (r.errno !== 0 || !r.stdout) { showToast("No result to send: " + (r.stderr || "error " + r.errno), 5000); return; }
+      openUrl(buildHeatIssueUrl(r.stdout));
+    });
+  });
+  document.getElementById("heatSaveBtn").addEventListener("click", function () {
+    if (!hasBridge()) { showToast("Demo: nothing is saved in a browser."); return; }
+    ksuExec(SCRIPT + "heatcheck save").then(function (r) {
+      showToast(r.errno === 0 && r.stdout ? "Saved: " + r.stdout.trim() : "Could not save: " + (r.stderr || "error " + r.errno), 6000);
+      loadHeat();
+    });
+  });
+  // The terminal output is only fetched while it is open.
+  document.getElementById("heatMore").addEventListener("toggle", function () {
+    if (!hasBridge()) return;
+    if (heatLast.HC_STATE === "running") loadHeat(); else heatLoadOut(heatLast);
+  });
 
   (function init() {
     var theme = "system";
