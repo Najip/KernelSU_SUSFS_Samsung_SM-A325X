@@ -1,5 +1,5 @@
 name: Build Kernel
-run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.nomount_only && format('A325X NoMount {0} LKM only', inputs.nomount_branch) || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU'))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ format(' NoMount {0}-{1}', inputs.nomount, inputs.nomount_branch) }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
+run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.nomount_only && format('A325X NoMount {0} LKM only', inputs.nomount_branch) || (inputs.root_flavor == 'No root' && inputs.release_type != 'Release' && 'A325X no-root kernel' || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU')))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ format(' NoMount {0}-{1}', inputs.nomount, inputs.nomount_branch) }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
 
 # Run it: Actions -> Build Kernel -> Run workflow.
 # Every source (Aigis kernel, BakaSU, xxKSU, SUSFS patch, NoMount) is downloaded fresh during the run.
@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       root_flavor:
-        description: 'Root flavor to build. Full Release always builds both BakaSU and xxKSU'
+        description: 'Root flavor to build. Full Release always builds both BakaSU and xxKSU. No root = the plain kernel (no KernelSU, no SUSFS, no NoMount, no root modules); release type CI only for now'
         type: choice
         options:
           - 'Both (BakaSU + xxKSU)'
           - BakaSU
           - xxKSU
+          - 'No root'
         default: 'Both (BakaSU + xxKSU)'
       bakasu_branch:
         description: 'BakaSU branch. main = default'
@@ -138,9 +139,17 @@ jobs:
           NM_ONLY: ${{ inputs.nomount_only }}
           REUSE: ${{ inputs.reuse }}
           PRE_RELEASE: ${{ inputs.pre_release }}
+          FLAVOR: ${{ inputs.root_flavor }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$*"; exit 1; }
+          if [[ "$FLAVOR" == 'No root' ]]; then
+            # A new flavor: nothing of it is published, pinned or reused yet.
+            [[ "$TYPE" == CI ]] || fail "No root: choose release type CI (its files stay on the run page)."
+            [[ "$MODE" == Latest ]] || fail "No root: choose commit mode Latest (it has no verified commits yet)."
+            [[ "$NM_ONLY" != true && -z "$REUSE" ]] || fail "No root: untick NoMount only and leave the reuse box empty (it has no NoMount module)."
+            echo "No root: the NoMount and companion module options are ignored (root modules)."
+          fi
           if [[ -n "$REUSE" ]]; then
             [[ "$MODE" == Latest && "$NM_ONLY" != true && "$NOMOUNT_MODE" == lkm ]] \
               || fail "reuse needs commit mode Latest, NoMount lkm and NoMount only unticked."
@@ -465,13 +474,13 @@ jobs:
           fi
 
       - name: Set up Zig (companion scrubber binary)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         uses: mlugg/setup-zig@v2
         with:
           version: 0.14.1
 
       - name: Set up JDK (companion dl.jar)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         continue-on-error: true
         uses: actions/setup-java@v4
         with:
@@ -479,7 +488,7 @@ jobs:
           java-version: '17'
 
       - name: Build the companion binaries (scrubber + dl.jar)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         run: bash scripts/build_companion_bin.sh
 
       - name: Make flashable ZIP
@@ -508,7 +517,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save the kernel kit (for NoMount builds without a kernel compile)
-        if: env.BUILD_KERNEL == 'true'
+        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
         run: |
           set -euo pipefail
           kit="$BUILD_WORK/kit-out"
@@ -640,7 +649,7 @@ jobs:
           retention-days: 30
 
       - name: Upload the kernel kit
-        if: env.BUILD_KERNEL == 'true'
+        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.KIT_NAME }}
@@ -772,8 +781,9 @@ jobs:
     needs: [pick, manager, build, collect]
     # CI builds publish only the rolling "canary" pre-release, and only from the
     # default branch: never a test build (those stay on the run page, they may
-    # not boot) and never a NoMount-only run (no kernel in it).
-    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
+    # not boot), never a NoMount-only run (no kernel in it) and never the
+    # no-root flavor (new; its files stay on the run page).
+    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && inputs.root_flavor != 'No root' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

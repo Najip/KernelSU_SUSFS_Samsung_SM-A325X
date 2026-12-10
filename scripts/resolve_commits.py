@@ -6,7 +6,9 @@
     Writes kernel_ref, ksu_ref, susfs_ref, the matching *_branch values and
     commit_mode to $GITHUB_OUTPUT (and to stdout).
 
-    KERNEL_SOURCE=aigis-bakasu (the default and only kernel; older pins: mzggr, aigis).
+    KERNEL_SOURCE=aigis-bakasu (the default), aigis-xxksu, or aigis-noroot
+    (older pins: mzggr, aigis). aigis-noroot has no root module and no SUSFS:
+    only kernel_ref is resolved, the other refs are empty.
     Latest and Promoted use the branch tips in scripts/sources.conf. xxKSU
     (Najip/xxKSU) uses its newest release instead (scripts/xxksu_release.py),
     so the manager APK of that release matches; ksu_fallback_ref = the commit
@@ -107,6 +109,17 @@ def resolve():
         fail(f"Unknown commit mode '{mode}'. Use Latest, Verified or Promoted.")
     conf = load_conf()
     out = {"commit_mode": mode}
+    if os.environ.get("KERNEL_SOURCE") == "aigis-noroot":
+        # The no-root kernel: only the kernel itself is a source (no root
+        # module, no SUSFS). Always its newest commit; nothing is pinned yet.
+        if mode != "Latest":
+            fail("The no-root kernel has no verified commits: use commit mode Latest.")
+        branch = os.environ.get("KERNEL_REF", "").strip() or conf["KERNEL_REF"]
+        out.update(kernel_ref=branch if is_sha(branch) and len(branch) == 40 else tip(conf["KERNEL_REPO"], branch),
+                   kernel_branch=os.environ.get("KERNEL_BRANCH", "").strip() or conf["KERNEL_REF"],
+                   ksu_ref="", ksu_branch="", susfs_ref="", susfs_branch="")
+        emit(out)
+        return
     # A caller already chose the exact commits (the release's NoMount build).
     preset = {}
     for _, _, _, ref_out, branch_out in SOURCES:

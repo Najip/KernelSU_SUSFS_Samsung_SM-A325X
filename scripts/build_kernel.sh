@@ -115,6 +115,10 @@ base=()
 for f in $KERNEL_FRAGMENTS; do base+=("arch/arm64/configs/$f"); done
 if [[ "$ROOT_FLAVOR" == xxksu ]]; then
   fragments=("$ROOT/configs/a325x-xxksu-susfs.config" "$ROOT/configs/hooks/manual.config")
+elif [[ "$ROOT_FLAVOR" == noroot ]]; then
+  # The plain kernel: no root module, no SUSFS, and never NoMount.
+  fragments=("$ROOT/configs/a325x-noroot.config")
+  NOMOUNT_MODE=no
 else
   fragments=("$ROOT/configs/a325x-bakasu-susfs.config")
 fi
@@ -173,6 +177,15 @@ for frag in "${fragments[@]}"; do
   done < "$frag"
 done
 ((missing == 0)) || { echo "Some config options were dropped by olddefconfig." >&2; exit 1; }
+if [[ "$ROOT_FLAVOR" == noroot ]]; then
+  # The no-root kernel must have no root module, no SUSFS and no NoMount
+  # option at all (their Kconfig files are gone, so none can be listed in
+  # configs/a325x-noroot.config: checked here instead).
+  if grep -E '^CONFIG_(KSU|XXKSU|NOMOUNT)' "$OUT_DIR/.config" >&2; then
+    echo "The no-root .config has a root, SUSFS or NoMount option (above)." >&2; exit 1
+  fi
+  echo "No-root config: no KernelSU, SUSFS or NoMount option"
+fi
 
 kmake O="$OUT_DIR" headers_install INSTALL_HDR_PATH="$OUT_DIR/usr"
 kmake O="$OUT_DIR" -j"$JOBS" ${KEEP_GOING:+-k}
@@ -180,6 +193,18 @@ test -s "$OUT_DIR/vmlinux"
 test -s "$OUT_DIR/arch/arm64/boot/Image"
 "$READELF" -h "$OUT_DIR/vmlinux" | grep -q AArch64
 "$NM" --defined-only "$OUT_DIR/vmlinux" > "$OUT_DIR/kernel-symbols.txt"
+if [[ "$ROOT_FLAVOR" == noroot ]]; then
+  # The plain kernel: EROFS is there, and nothing of a root module, SUSFS or
+  # NoMount was linked in.
+  grep -Eq "[[:space:]]erofs_fs_type$" "$OUT_DIR/kernel-symbols.txt" || {
+    echo "Missing linked symbol: erofs_fs_type" >&2; exit 1; }
+  root_left=$(grep -E "[[:space:]](ksu_|susfs_|nomount_)[A-Za-z0-9_]*$" "$OUT_DIR/kernel-symbols.txt" || true)
+  if [[ -n "$root_left" ]]; then
+    printf '%s\n' "$root_left" | sed -n '1,20p' >&2
+    echo "The no-root kernel has root, SUSFS or NoMount symbols (first ones above)." >&2; exit 1
+  fi
+  echo "No-root kernel: no KernelSU, SUSFS or NoMount symbol linked"
+else
 # BakaSU: the SUSFS inline hook calls (see BakaSU kernel/tools/inline_hook_check.mk)
 root_symbols="ksu_handle_execveat ksu_handle_setresuid ksu_handle_faccessat ksu_handle_stat"
 for symbol in erofs_fs_type ksu_handle_sys_reboot $root_symbols \
@@ -187,6 +212,7 @@ for symbol in erofs_fs_type ksu_handle_sys_reboot $root_symbols \
   grep -Eq "[[:space:]]$symbol$" "$OUT_DIR/kernel-symbols.txt" || {
     echo "Missing linked $ROOT_NAME/SUSFS symbol: $symbol" >&2; exit 1; }
 done
+fi
 if [[ "${NOMOUNT_MODE:-lkm}" == integrate ]]; then
   grep -q '^CONFIG_NOMOUNT=y' "$OUT_DIR/.config" || { echo "NoMount is not built in" >&2; exit 1; }
   test -s "$OUT_DIR/fs/nomount/nomount.o" || { echo "NoMount was not compiled into the kernel" >&2; exit 1; }

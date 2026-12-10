@@ -1,0 +1,62 @@
+diff --git a/arch/arm64/configs/a32_slamzdank_defconfig b/arch/arm64/configs/a32_slamzdank_defconfig
+index 10e1484b7..c394487f0 100644
+--- a/arch/arm64/configs/a32_slamzdank_defconfig
++++ b/arch/arm64/configs/a32_slamzdank_defconfig
+@@ -5993,7 +5993,3 @@ CONFIG_ARCH_HAS_SG_CHAIN=y
+ CONFIG_SBITMAP=y
+ # CONFIG_STRING_SELFTEST is not set
+ CONFIG_ZRAM_DEF_COMP_LZ4=y
+-
+-# ReSukiSU + No Mount
+-CONFIG_KSU_MANUAL_HOOK=y
+-CONFIG_NOMOUNT=y
+diff --git a/arch/arm64/configs/noroot-aigis.config b/arch/arm64/configs/noroot-aigis.config
+new file mode 100644
+index 000000000..d03cdfd39
+--- /dev/null
++++ b/arch/arm64/configs/noroot-aigis.config
+@@ -0,0 +1,6 @@
++# No-root Aigis build: a plain kernel with no KernelSU, no SUSFS and no
++# NoMount. Merged right after a32_slamzdank_defconfig, which no longer turns
++# those on (see this patch). The repo fragment configs/a325x-noroot.config is
++# merged after this and asserts the result.
++# LumiROM and other EROFS ports keep system/vendor on EROFS.
++CONFIG_EROFS_FS=y
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index ba61f1eb3..04353fb1a 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -253,5 +253,4 @@ source "drivers/battery/fuelgauge/sm5714_fuelgauge/Kconfig" # ADDED BY LEGO AUTO
+ source "drivers/usb/typec/sm/sm5714/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ source "drivers/battery/charger/sm5714_charger/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ source "drivers/battery/common/Kconfig" # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+-source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 0a59c313f..f348d3eb5 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -234,4 +234,3 @@ obj-y += battery/charger/sm5714_charger/ # ADDED BY LEGO AUTOMATICALLY: DO NOT S
+ obj-y += battery/common/ # ADDED BY LEGO AUTOMATICALLY: DO NOT SUBMIT
+ 
+ 
+-obj-$(CONFIG_KSU) += kernelsu/
+diff --git a/fs/Kconfig b/fs/Kconfig
+index 416d6c43c..618151063 100644
+--- a/fs/Kconfig
++++ b/fs/Kconfig
+@@ -316,5 +316,4 @@ source "fs/nls/Kconfig"
+ source "fs/dlm/Kconfig"
+ source "fs/unicode/Kconfig"
+ 
+-source "fs/nomount/Kconfig"
+ endmenu
+diff --git a/fs/Makefile b/fs/Makefile
+index 503254738..5bb2170ae 100644
+--- a/fs/Makefile
++++ b/fs/Makefile
+@@ -139,4 +139,3 @@ obj-$(CONFIG_PSTORE)		+= pstore/
+ obj-$(CONFIG_EFIVAR_FS)		+= efivarfs/
+ obj-$(CONFIG_EROFS_FS)		+= erofs/
+ 
+-obj-$(CONFIG_NOMOUNT) += nomount/
