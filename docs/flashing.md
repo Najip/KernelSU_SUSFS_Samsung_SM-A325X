@@ -29,6 +29,12 @@ After writing the kernel, the ZIP also checks your modules (when `/data` is moun
   - **Flashed in Android** (BakaSU/xxKSU manager, kernel flasher apps): the running module cannot be swapped, so the ZIP stages the one it carries, the same way the manager installs modules: the files go to `/data/adb/modules_update/nomount`, and `modules/nomount` gets the new `module.prop` and an `update` marker. At the next boot the root manager (ksud) deletes the old module and moves the new one in, before any module runs. A module you disabled stays disabled. The same metamodule and marked-for-removal rules apply.
   - With NoMount `integrate`, an installed NoMount LKM module gets a warning to remove it; nothing is installed or deleted.
 
+- **Companion app** (only kernel ZIPs built with the test fix `app-control`): the ZIP carries the app's APK and installs it where it can. Flashed in Android (root manager, kernel flasher app): at once. Flashed in recovery on a root kernel: at the next boot, by a one-time script in `/data/adb/service.d` that removes itself (the way Magisk installs its app). Flashed in recovery on the no-root kernel: nothing may install an app there, so the APK is copied to your **Download** folder; tap it in My Files and choose Install. To keep the ZIP from installing it, make the empty file `/data/adb/a325x_companion/no_app`. More: [The companion app and the kernel control](app-control.md).
+
+## The no-root kernel
+
+`A325X-Aigis-NoRoot-...zip` is flashed the same way, from a custom recovery. It has no root manager, so step 3 does not apply, and it installs none of the modules above: nothing on the phone could load them. Before it writes anything, a Valhall GPU build checks that the ROM has the r32p1 GPU drivers and stops if not (see [Kernel details](kernels.md#no-root)). Root modules of an earlier root kernel are left where they are and do nothing.
+
 ## Collecting logs
 
 `tools/collect-logs.sh` gathers everything needed to debug a bootloop or a root problem. It runs both in TWRP and in booted Android (as root).

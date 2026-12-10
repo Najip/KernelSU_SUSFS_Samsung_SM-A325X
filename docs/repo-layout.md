@@ -30,6 +30,12 @@
 | `patches/kernel/` | Network fix (UDP GSO, by Juan from LumiROM), flashlight fixes (SM5714, by aartzz), WiFi GRO flush fix, IPv4 list RX fix and the GPU frequency floor fix (Valhall build) |
 | `configs/a325x-bakasu-susfs.config`, `configs/a325x-xxksu-susfs.config` | Options the finished kernel config must have (BakaSU / xxKSU) |
 | `configs/test-kpti.config` | Config change of the test fix `kpti` (hangs at boot) |
+| `patches/base/0001-aigis-legion-to-noroot.patch`, `configs/a325x-noroot.config`, `anykernel/noroot-install.sh` | The **No root** flavor: takes KernelSU and NoMount out of the kernel's build files, the options its config must have, and the flasher's checks and notes for it |
+| `patches/kernel/0006-a325x-app-control.patch`, `configs/test-app-control.config` | Test fix `app-control`: the kernel control the companion app talks to (`/proc/<pid>/a325x_ctl`), see [app-control.md](app-control.md) |
+| `companion-app/` | The companion app (APK, needs no root): power plan on the no-root kernel, ultra switch and tile, power menu, report an issue |
+| `scripts/build_companion_app.sh` | Builds the app, runs its tests and checks the APK (package name, permissions, signature) |
+| `anykernel/app-install.sh` | Flasher step that installs the companion app, or leaves its APK where it can be installed |
+| `scripts/test_installers.sh` | Tests of `app-install.sh` and `noroot-install.sh` in a sandbox folder |
 | `configs/bad-runs.txt` | Build Kernel runs whose kernel does not boot: never reused, promoted or published again |
 | `configs/verified.json` | Commits pinned by the last successful `Promoted` build |
 | `scripts/resolve_commits.py` | Picks the commits for Latest, Verified and Promoted |
