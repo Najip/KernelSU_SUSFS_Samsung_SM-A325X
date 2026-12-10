@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">A325X Companion</string>
+
+    <!-- Header -->
+    <string name="power_menu">Power menu</string>
+
+    <!-- Status card -->
+    <string name="status_title">Status</string>
+    <string name="status_root">Root</string>
+    <string name="status_temp">Chip temperature</string>
+    <string name="status_plan">Active plan</string>
+    <string name="root_none">No root kernel</string>
+    <string name="root_module">Root kernel, module attached</string>
+    <string name="root_no_module">Root kernel, module not running</string>
+    <string name="temp_value">%1$d °C</string>
+    <string name="value_unknown">?</string>
+
+    <!-- No control in this kernel -->
+    <string name="unsupported_title">This kernel does not talk to the app</string>
+    <string name="unsupported_text">The app needs an A325X Aigis kernel from Najip\'s build repo that was built with the companion app control. On any other kernel it can only report an issue.</string>
+    <string name="refused_title">The kernel did not accept the app</string>
+    <string name="refused_text">The kernel has the control, but it answers only the app of the phone\'s main user. In a second user, a work profile or a cloned app it does not work.</string>
+
+    <!-- Ultra switch -->
+    <string name="ultra_title">Ultra performance</string>
+    <string name="ultra_text">Minimum CPU and GPU speeds held high. Hot and hungry: for short bursts only. A restart turns it off.</string>
+    <string name="ultra_tile_hint">Also as a quick settings tile: edit your quick settings and add \"Ultra performance\".</string>
+
+    <!-- Plans -->
+    <string name="plans_title">Power plan</string>
+    <string name="plans_root_note">This kernel has root. Choose the power plan in the companion module (root manager &gt; A325X Aigis Najip Companion). The module has more plans and the heat guard.</string>
+    <string name="plans_noroot_note">Without root the kernel sets the limits itself. The module\'s quicker CPU ramp and heat guard need root and are not part of these plans.</string>
+    <string name="plan_default">Default</string>
+    <string name="plan_default_text">The kernel and the ROM as they come. Nothing is limited.</string>
+    <string name="plan_battery">Battery saver</string>
+    <string name="plan_battery_text">The fastest CPU and GPU speeds are off. Cooler and a little slower.</string>
+    <string name="plan_balanced">Balanced</string>
+    <string name="plan_balanced_text">Big cores just below full speed (1.9 of 2.0 GHz) and the GPU without its overclock.</string>
+    <string name="plan_performance">Performance</string>
+    <string name="plan_performance_text">No limits, and the GPU gets more headroom: it picks a faster step sooner.</string>
+    <string name="plan_ultra">Ultra performance</string>
+    <string name="plan_custom">Custom</string>
+    <string name="plan_unknown">Not known</string>
+
+    <!-- Power menu -->
+    <string name="reboot_system">Restart</string>
+    <string name="reboot_soft">Restart Android only</string>
+    <string name="reboot_ui">Restart SystemUI</string>
+    <string name="reboot_recovery">Restart to recovery</string>
+    <string name="reboot_download">Restart to download mode</string>
+    <string name="reboot_fastboot">Restart to fastboot</string>
+    <string name="reboot_safe">Restart to safe mode</string>
+    <string name="reboot_off">Power off</string>
+    <string name="reboot_confirm">Do it now?</string>
+    <string name="reboot_confirm_direct">Do it now? Without root the kernel does this itself: it saves all data to disk and goes at once. Apps are not closed first, so anything you have not saved in an open app is lost.</string>
+    <string name="power_none">The power menu needs a kernel that talks to the app.</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_text">Companion app for the A325X Aigis kernel builds by Najip. It needs no root and no internet permission. Version %1$s.</string>
+    <string name="report_issue">Report an issue</string>
+    <string name="report_no_browser">No browser to open the report form.</string>
+
+    <!-- Errors -->
+    <string name="error_refused">The kernel did not accept the app.</string>
+    <string name="error_unknown_request">This kernel does not know that request.</string>
+    <string name="error_not_set">The kernel could not set it.</string>
+    <string name="error_busy">A restart is already on its way.</string>
+    <string name="error_no_control">This kernel does not talk to the app.</string>
+    <string name="error_other">The kernel answered error %1$d.</string>
+
+    <!-- Quick settings tile -->
+    <string name="tile_label">Ultra performance</string>
+    <string name="tile_on">On</string>
+    <string name="tile_no_kernel">Kernel not supported</string>
+</resources>

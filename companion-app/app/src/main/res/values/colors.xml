@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same colors as the companion module's page (light theme). -->
+<resources>
+    <color name="bg">#F4F5F7</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_alt">#EEF0F4</color>
+    <color name="border">#DFE3EA</color>
+    <color name="text">#15181E</color>
+    <color name="text_muted">#5F6876</color>
+    <color name="accent">#2563EB</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_soft">#1F2563EB</color>
+    <color name="warn_soft">#1FB45309</color>
+    <color name="launcher_bg">#1A1D24</color>
+    <color name="launcher_fg">#60A5FA</color>
+</resources>

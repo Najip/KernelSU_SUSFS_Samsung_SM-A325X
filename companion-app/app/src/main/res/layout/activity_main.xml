@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp">
+
+        <!-- Header: name, kernel, and the power menu at the right. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/text"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/headerKernel"
+                    style="@style/Body"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/powerButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/power_menu"
+                android:src="@drawable/ic_power" />
+        </LinearLayout>
+
+        <!-- Shown instead of the cards below on a kernel without the control. -->
+        <LinearLayout
+            android:id="@+id/cardUnsupported"
+            style="@style/Card"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/unsupportedTitle"
+                style="@style/CardTitle"
+                android:text="@string/unsupported_title" />
+
+            <TextView
+                android:id="@+id/unsupportedText"
+                style="@style/Body"
+                android:layout_marginTop="6dp"
+                android:text="@string/unsupported_text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cardStatus"
+            style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:layout_marginBottom="4dp"
+                android:text="@string/status_title" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/RowLabel"
+                    android:text="@string/status_root" />
+
+                <TextView
+                    android:id="@+id/statusRoot"
+                    style="@style/RowValue" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/RowLabel"
+                    android:text="@string/status_plan" />
+
+                <TextView
+                    android:id="@+id/statusPlan"
+                    style="@style/RowValue" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/RowLabel"
+                    android:text="@string/status_temp" />
+
+                <TextView
+                    android:id="@+id/statusTemp"
+                    style="@style/RowValue" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cardUltra"
+            style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:labelFor="@+id/ultraSwitch"
+                    android:text="@string/ultra_title" />
+
+                <Switch
+                    android:id="@+id/ultraSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="48dp"
+                    android:minHeight="48dp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/ultra_text" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_marginTop="8dp"
+                android:text="@string/ultra_tile_hint"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/cardPlans"
+            style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/plans_title" />
+
+            <TextView
+                android:id="@+id/planNote"
+                style="@style/Body"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_note"
+                android:padding="12dp"
+                android:text="@string/plans_noroot_note"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/planList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="@string/about_title" />
+
+            <TextView
+                android:id="@+id/aboutText"
+                style="@style/Body"
+                android:layout_marginTop="6dp" />
+
+            <Button
+                android:id="@+id/reportButton"
+                style="@style/PrimaryButton"
+                android:layout_marginTop="12dp"
+                android:text="@string/report_issue" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
