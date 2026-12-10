@@ -648,6 +648,17 @@
     .overlay .sb-card ul { margin: 8px 0 0; padding-left: 18px; }
     .overlay .sb-card li { margin-bottom: 4px; }
     .dialog-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    /* Restart menu */
+    .sb-card .sb-title.plain { color: var(--text); }
+    .power-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .power-item {
+      -webkit-appearance: none; appearance: none; text-align: left; width: 100%;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit;
+    }
+    .power-item:active { opacity: 0.75; }
+    .power-item .pi-name { display: block; font-weight: 700; font-size: 14px; }
+    .power-item .pi-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
     .bench-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
     .bench-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 12px; padding: 4px 4px 6px; border-bottom: 1px solid var(--border); }
     .bench-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
@@ -704,6 +715,7 @@
         <div class="subtitle" id="subtitle">a325x_aigis_najip_companion</div>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="powerBtn" type="button" aria-haspopup="dialog">Restart</button>
         <button class="icon-btn" id="refreshBtn" type="button">Refresh</button>
       </div>
     </header>
@@ -1069,6 +1081,25 @@
     </div>
   </div>
 
+  <!-- Restart menu: pick a restart, then confirm it. -->
+  <div id="powerOverlay" class="overlay">
+    <div class="sb-card" role="dialog" aria-modal="true" aria-labelledby="powerTitle">
+      <div class="sb-title plain" id="powerTitle">Restart menu</div>
+      <div class="sb-body" id="powerPick">
+        <div class="power-list" id="powerList"></div>
+      </div>
+      <div class="sb-body" id="powerConfirm" style="display:none">
+        <div id="powerConfirmText"></div>
+        <div class="setting-desc" id="powerConfirmHint" style="margin-top:8px">A running plan test or heat guard check is stopped first, so your plan and screen timeout are put back.</div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip danger" id="powerOkBtn" style="display:none">Restart now</button>
+        <button type="button" class="btn-chip" id="powerBackBtn" style="display:none">Back</button>
+        <button type="button" class="btn-chip" id="powerCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm before apps are turned off. -->
   <div id="benchOverlay" class="overlay">
     <div class="sb-card" role="dialog" aria-modal="true">
@@ -1235,10 +1266,14 @@
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2800);
   }
 
+  // The command line is run by a root shell: every part that is not fixed text
+  // goes through shq(), so no character in it can end the argument.
+  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function openUrl(url) {
+    url = String(url);
+    if (!/^https:\/\/[A-Za-z0-9.-]+\//.test(url)) return;   // only web links are opened
     if (!hasBridge()) { window.open(url, "_blank"); return; }
-    // The URL is percent-encoded and has no single quote, so single quotes are safe.
-    ksuExec("am start -a android.intent.action.VIEW -d '" + url + "' >/dev/null 2>&1");
+    ksuExec("am start -a android.intent.action.VIEW -d " + shq(url) + " >/dev/null 2>&1");
   }
 
   // ---- status ---------------------------------------------------------------
@@ -1481,19 +1516,19 @@
     }
     var name = PLANS.filter(function (p) { return p.id === id; })[0].name;
     if (!hasBridge()) { st.PLAN = id; render(); showToast("Demo: " + name); return; }
-    run("plan " + id, name + " applied. No reboot required.");
+    run("plan " + shq(id), name + " applied. No reboot required.");
   }
 
   function setCustom(key, value, sel, before) {
     if (!hasBridge()) { st["CUSTOM_" + key] = value; render(); return; }
-    run("custom " + key + " " + value, st.PLAN === "custom" ? "Custom plan updated. No reboot required." : "Saved. Pick Custom on Home to use it.")
+    run("custom " + shq(key) + " " + shq(value), st.PLAN === "custom" ? "Custom plan updated. No reboot required." : "Saved. Pick Custom on Home to use it.")
       .then(function (ok) { if (!ok && sel) sel.value = before; });
   }
 
   function setAdv(key, value) {
     if (st["ADV_" + key] === value) return;
     if (!hasBridge()) { st["ADV_" + key] = value; render(); return; }
-    run("set " + key + " " + value, "Setting applied. No reboot required.");
+    run("set " + shq(key) + " " + shq(value), "Setting applied. No reboot required.");
   }
 
   function buildIssueUrl(raw) {
@@ -1861,6 +1896,74 @@
   // ---- wiring ---------------------------------------------------------------
   document.getElementById("refreshBtn").addEventListener("click", function () { load().then(function () { showToast("Refreshed"); }); });
 
+  // ---- restart menu -----------------------------------------------------------
+  // The script decides which restarts this phone has ("reboot list") and does
+  // them through Android's own shutdown. Two steps: pick one, then confirm.
+  var REBOOTS = [
+    { id: "system", name: "Restart", desc: "A normal restart.", ask: "Restart the phone now?" },
+    { id: "soft", name: "Restart Android only", desc: "Android starts again, the kernel keeps running. Quicker than a full restart.", ask: "Restart Android now? Open apps are closed." },
+    { id: "ui", name: "Restart SystemUI", desc: "Only the status bar, quick settings and lock screen start again.", ask: "Restart SystemUI now? The screen flickers for a moment." },
+    { id: "recovery", name: "Recovery", desc: "Restarts into the recovery (TWRP or Samsung's), to flash or wipe.", ask: "Restart into the recovery now?" },
+    { id: "download", name: "Download mode", desc: "Samsung's download mode, for Odin on a PC.", ask: "Restart into download mode now? To leave it again, hold Volume down and Power for about 7 seconds." },
+    { id: "fastboot", name: "Fastboot", desc: "Fastboot inside the recovery (fastbootd), for a PC.", ask: "Restart into fastboot now?" },
+    { id: "safe", name: "Safe mode", desc: "One start with the apps you installed turned off. The restart after that is normal again.", ask: "Restart into safe mode now?" },
+    { id: "off", name: "Power off", desc: "Turns the phone off.", ask: "Turn the phone off now?" }
+  ];
+  var powerPicked = null;
+  function powerStep(target) {
+    powerPicked = target;
+    document.getElementById("powerPick").style.display = target ? "none" : "";
+    document.getElementById("powerConfirm").style.display = target ? "" : "none";
+    document.getElementById("powerOkBtn").style.display = target ? "" : "none";
+    document.getElementById("powerBackBtn").style.display = target ? "" : "none";
+    document.getElementById("powerTitle").textContent = target ? target.name : "Restart menu";
+    if (!target) return;
+    document.getElementById("powerConfirmText").textContent = target.ask;
+    // SystemUI alone does not end a running test.
+    document.getElementById("powerConfirmHint").style.display = target.id === "ui" ? "none" : "";
+    document.getElementById("powerOkBtn").textContent = target.id === "off" ? "Power off now" : target.name + " now";
+  }
+  function powerShow(ids) {
+    var list = document.getElementById("powerList");
+    list.textContent = "";
+    REBOOTS.filter(function (t) { return ids.indexOf(t.id) !== -1; }).forEach(function (t) {
+      var b = el("button", "power-item");
+      b.type = "button";
+      b.setAttribute("data-target", t.id);
+      b.appendChild(el("span", "pi-name", t.name));
+      b.appendChild(el("span", "pi-desc", t.desc));
+      b.addEventListener("click", function () { powerStep(t); });
+      list.appendChild(b);
+    });
+    powerStep(null);
+    document.getElementById("powerOverlay").classList.add("show");
+  }
+  function powerClose() { document.getElementById("powerOverlay").classList.remove("show"); }
+  document.getElementById("powerBtn").addEventListener("click", function () {
+    // In a browser (no phone) every entry is shown, and none does anything.
+    if (!hasBridge()) { powerShow(REBOOTS.map(function (t) { return t.id; })); return; }
+    ksuExec(SCRIPT + "reboot list").then(function (res) {
+      var ids = res.stdout.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (res.errno !== 0 || !ids.length) { showToast("Failed: " + (res.stderr || "the restart list could not be read"), 5000); return; }
+      powerShow(ids);
+    });
+  });
+  document.getElementById("powerCancelBtn").addEventListener("click", powerClose);
+  document.getElementById("powerBackBtn").addEventListener("click", function () { powerStep(null); });
+  document.getElementById("powerOkBtn").addEventListener("click", function () {
+    var t = powerPicked;
+    if (!t) return;
+    powerClose();
+    if (!hasBridge()) { showToast("Demo: nothing restarts in a browser."); return; }
+    ksuSpawn(SCRIPT + "reboot " + shq(t.id)).then(function (res) {
+      if (res.errno !== 0) {
+        // The script's reason, without its "refused: " in front.
+        var why = (res.stderr || "Failed: error " + res.errno).replace(/^refused: /, "");
+        showToast(why.charAt(0).toUpperCase() + why.slice(1), 6000);
+      } else showToast(t.id === "off" ? "Turning off…" : t.name + "…", 4000);
+    });
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function (n) {
     n.addEventListener("click", function () { switchTab(n.getAttribute("data-tab")); });
   });
@@ -2015,7 +2118,7 @@
   document.getElementById("scrubSaveExtra").addEventListener("click", function () {
     var text = document.getElementById("scrubExtra").value;
     var b64 = btoa(unescape(encodeURIComponent(text)));
-    scrubRun("scrub setextra " + b64, "Saved.");
+    scrubRun("scrub setextra " + shq(b64), "Saved.");
   });
   document.getElementById("scrubLogBtn").addEventListener("click", function () { loadScrubLog(); });
 
@@ -2024,7 +2127,6 @@
   var GH_API = "https://api.github.com/repos/Najip/KernelSU_SUSFS_Samsung_SM-A325X";
   var FLAV = { bakasu: "BakaSU", xxksu: "xxKSU" };
   var updVars = {}, updLatest = null, updPoll = null;
-  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function updChannelGet() { try { return localStorage.getItem("a325x_update_channel") || "release"; } catch (e) { return "release"; } }
   function updChannelSet(c) { try { localStorage.setItem("a325x_update_channel", c); } catch (e) {} }
   function assetKey(name) { var m = /-(\d{8})-k([0-9a-f]+)-[bx]([0-9a-f]+)/.exec(name || ""); return m ? { date: m[1], kernel: m[2], ksu: m[3] } : null; }
@@ -2116,7 +2218,9 @@
     if (!hasBridge()) { showToast("Demo: nothing is downloaded in a browser."); return; }
     if (!updLatest) return;
     var flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "bakasu";
-    var canFlash = updVars.KU_FLASH === "1" && flavor !== "xxksu";
+    // Flashed from here only when GitHub lists a SHA-256 for the file: the
+    // download is checked against it before it goes to the boot partition.
+    var canFlash = updVars.KU_FLASH === "1" && flavor !== "xxksu" && !!updLatest.sha;
     var dest = canFlash ? "/data/adb/a325x_companion/update/kernel.zip" : "/sdcard/Download/A325X-Aigis-Kernel/" + updLatest.name;
     updWin(true); updSetProg("Downloading…"); document.getElementById("updProgFill").style.width = "20%";
     document.getElementById("updRebootBox").style.display = "none"; document.getElementById("updCloseBtn").style.display = "none"; document.getElementById("updProgCli").textContent = "";
@@ -2124,11 +2228,17 @@
     ksuSpawn(KUP + "fetch " + shq(updLatest.url) + " " + shq(updLatest.sha || "-") + " " + shq(dest)).then(function (res) {
       var out = parseStatus(res.stdout);
       if (out.KU_RESULT !== "ok") { updEnd("Download failed", "bad", out.KU_DETAIL ? "(" + out.KU_DETAIL + ")" : ""); return; }
-      if (!canFlash) { updEnd("Saved", "ok", "Saved to Download/A325X-Aigis-Kernel — flash it in recovery or your kernel flasher."); return; }
+      if (!canFlash) {
+        var why = updVars.KU_FLASH === "1" && flavor !== "xxksu" && !updLatest.sha
+          ? "\nNot flashed from here: GitHub lists no SHA-256 for this file to check the download against." : "";
+        updEnd("Saved", "ok", "Saved to Download/A325X-Aigis-Kernel — flash it in recovery or your kernel flasher." + why);
+        return;
+      }
       document.getElementById("updProgFill").style.width = "60%"; updSetProg("Flashing…");
       ksuSpawn(KUP + "flash " + shq(dest)).then(function (r2) {
         var o2 = parseStatus(r2.stdout); updPollStop();
         if (o2.KU_RESULT === "ok") { document.getElementById("updProgFill").style.width = "100%"; updSetProg("Done", "ok"); document.getElementById("updRebootBox").style.display = "block"; document.getElementById("updCloseBtn").style.display = ""; }
+        else if (o2.KU_RESULT === "unchecked") updEnd("Not flashed", "bad", "The download could not be checked against GitHub's SHA-256, so it was not written to the phone.");
         else updEnd("Flash failed", "bad", o2.KU_DETAIL ? "(" + o2.KU_DETAIL + ")" : "");
       });
     });
@@ -2271,7 +2381,7 @@
         if (a.state === "off") {
           var on = el("button", "btn-chip", "Turn on");
           on.type = "button";
-          on.addEventListener("click", function () { lumiRun("lumi on " + a.pkg, a.name + " is on again."); });
+          on.addEventListener("click", function () { lumiRun("lumi on " + shq(a.pkg), a.name + " is on again."); });
           row.appendChild(on);
         }
         box.appendChild(row);
@@ -2292,7 +2402,7 @@
       return true;
     }).then(function (ok) { return loadLumi().then(function () { return ok; }); });
   }
-  function lumiSet(key, value) { lumiRun("lumi set " + key + " " + value, "Applied. No reboot required."); }
+  function lumiSet(key, value) { lumiRun("lumi set " + shq(key) + " " + shq(value), "Applied. No reboot required."); }
 
   function lumiCompile(undo) {
     if (busy) return;
@@ -2334,7 +2444,7 @@
     document.getElementById("lumiOffOverlay").classList.remove("show");
     var pk = Object.keys(luSel);
     luSel = {};
-    lumiRun("lumi off " + pk.join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
+    lumiRun("lumi off " + pk.map(shq).join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
   });
   document.getElementById("lumiOnAllBtn").addEventListener("click", function () { lumiRun("lumi on all", "Apps are on again.", true); });
 

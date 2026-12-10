@@ -52,7 +52,7 @@ hot_install() {
   [ "$BOOTMODE" = true ] || return 1
   [ "$MODPATH" != "$LIVE_DIR" ] || return 1
   mkdir -p "$LIVE_DIR" || return 1
-  for f in module.prop companion.sh heat_check.sh service.sh uninstall.sh action.sh; do
+  for f in module.prop companion.sh heat_check.sh app_ctl.sh service.sh uninstall.sh action.sh; do
     cp -f "$MODPATH/$f" "$LIVE_DIR/$f" || return 1
   done
   for f in icon.png kernel_update.sh build_id lumi9_apps.txt; do
@@ -101,6 +101,9 @@ if hot_install; then
   # The heat guard: a loop of the version before ends, this version's starts
   # (if the plan in use has one).
   sh "$LIVE_DIR/companion.sh" heatguard restart >/dev/null 2>&1
+  # The same for the loop that carries out the companion app's requests
+  # (does nothing on a kernel without the app control).
+  sh "$LIVE_DIR/companion.sh" ctl restart >/dev/null 2>&1
   ui_print "- Ready now, no reboot needed."
 elif [ "$BOOTMODE" = true ]; then
   ui_print "- Reboot to finish the install."

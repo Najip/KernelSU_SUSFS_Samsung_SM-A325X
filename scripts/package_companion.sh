@@ -15,7 +15,7 @@ ver=$(sed -n 's/^version=//p' "$src/module.prop")
 grep -q '^id=a325x_aigis_najip_companion$' "$src/module.prop" \
   || { echo "anykernel/companion is not the companion module" >&2; exit 1; }
 # A typing mistake in a script would only show up on the phone otherwise.
-for f in companion.sh heat_check.sh service.sh uninstall.sh customize.sh action.sh; do
+for f in companion.sh heat_check.sh app_ctl.sh kernel_update.sh service.sh uninstall.sh customize.sh action.sh; do
   sh -n "$src/$f" >&2 || { echo "syntax error in anykernel/companion/$f" >&2; exit 1; }
 done
 for f in webroot/index.html META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script; do

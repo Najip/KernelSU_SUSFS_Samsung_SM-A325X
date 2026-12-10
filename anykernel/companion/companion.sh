@@ -17,6 +17,8 @@
 #   companion.sh bench <cmd>       plan test for other ROMs: start|stop|status|log|result
 #   companion.sh heatguard <cmd>   heat guard: status|restart|stop (see hg_*)
 #   companion.sh heatcheck <cmd>   heat guard check: start|stop|status|log|result|save|issue
+#   companion.sh reboot <target>   restart menu: list | system | soft | ui | recovery | download | fastboot | safe | off
+#   companion.sh ctl <cmd>         the companion app's requests: start|stop|restart|status (see app_ctl.sh)
 #
 # Plans and the Custom plan work on any ROM with this kernel. The LumiROM
 # tuning only shows up and only works on LumiROM 9.x (ro.lumi.rom.ver.code
@@ -57,6 +59,9 @@ BATT=$R/sys/class/power_supply/battery
 SU=$R/sys/devices/system/cpu/cpufreq/schedutil
 TCH=$R/proc/perfmgr/tchbst/user/usrtch
 EMMC=$R/sys/block/mmcblk0/queue
+# The kernel's control file for the companion app (kernels built with it).
+# Every process has it in its own /proc folder; it is the same file.
+CTL=$R/proc/self/a325x_ctl
 
 mkdir -p "$CFG" 2>/dev/null
 
@@ -359,7 +364,20 @@ apply_plan() {
   esac
   cfg_set plan "$1"
   hg_start
+  ctl_tell
   log "plan: $1"
+}
+
+# The companion app (no root) shows the plan and the ultra switch from what
+# the kernel's control file says. While this module is attached there (see
+# app_ctl.sh), the kernel sets nothing itself and shows what it is told here.
+# Not attached, or a kernel without the file: the write fails, which is fine.
+ctl_tell() {
+  [ -e "$CTL" ] || return 0
+  tp=$(cfg_get plan default); tu=0
+  [ "$tp" = ultra ] && tu=1
+  ( echo "state $tp $tu" > "$CTL" ) 2>/dev/null
+  return 0
 }
 
 # ---------------------------------------------------------------- Custom plan
@@ -1274,6 +1292,13 @@ status() {
   echo "ROM=$(getprop ro.build.display.id 2>/dev/null)"
   echo "ANDROID=$(getprop ro.build.version.release 2>/dev/null)"
   echo "PLAN=$(cfg_get plan default)"
+  # The companion app's requests: none = this kernel has no control file for
+  # it, on = the module is attached to it (see app_ctl.sh), off = it is not.
+  if [ ! -e "$CTL" ]; then echo "APPCTL=none"
+  else
+    ap=$(cat "$DATA/ctl/pid" 2>/dev/null)
+    case "$ap" in ''|*[!0-9]*) echo "APPCTL=off" ;; *) if [ -d "/proc/$ap" ]; then echo "APPCTL=on"; else echo "APPCTL=off"; fi ;; esac
+  fi
   echo "CPU_L_MAX=$(rd "$R/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq")"
   echo "CPU_B_MAX=$(rd "$R/sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq")"
   echo "CPU_L_MIN=$(rd "$R/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq")"
@@ -1960,9 +1985,94 @@ bench_cmd() {
   esac
 }
 
+# -------------------------------------------------------------------- restarts
+# The restart menu: the WebUI's power button, and the companion app's power
+# menu on a root kernel (app_ctl.sh). All of them go through Android's own
+# shutdown ("svc power"), so apps are closed and data is written first; the
+# plain "reboot" command is only the fallback.
+#   system    normal restart
+#   soft      Android only: the kernel keeps running (userspace reboot where
+#             the ROM has it, else zygote is started again)
+#   ui        SystemUI only (status bar, quick settings, lock screen)
+#   recovery  the recovery (TWRP, or Samsung's)
+#   download  Samsung's download mode (Odin)
+#   fastboot  fastbootd inside the recovery (phones with dynamic partitions)
+#   safe      one start in safe mode: third-party apps are off
+#   off       power off
+reboot_targets() {
+  echo system
+  echo soft
+  echo ui
+  echo recovery
+  echo download
+  [ "$(prop ro.boot.dynamic_partitions)" = true ] && echo fastboot
+  echo safe
+  echo off
+}
+# rb <command...>: runs it. In a test (COMPANION_ROOT set) it is only written
+# down, so a test can never restart the PC it runs on.
+rb() {
+  if [ -n "$R" ]; then echo "$*" >> "$R/restart.cmd"; return 0; fi
+  "$@" >/dev/null 2>&1
+}
+reboot_go() {
+  case "$1" in
+    system)   rb svc power reboot || rb reboot ;;
+    recovery) rb svc power reboot recovery || rb reboot recovery ;;
+    download) rb svc power reboot download || rb reboot download ;;
+    fastboot) rb svc power reboot fastboot || rb reboot fastboot ;;
+    safe)     rb setprop persist.sys.safemode 1; rb svc power reboot || rb reboot ;;
+    soft)
+      if [ "$(prop ro.init.userspace_reboot.is_supported)" = true ]; then
+        rb svc power reboot userspace || rb setprop ctl.restart zygote
+      else
+        rb setprop ctl.restart zygote
+      fi ;;
+    ui)       rb pkill -f com.android.systemui ;;
+    off)      rb svc power shutdown || rb reboot -p ;;
+  esac
+}
+# A kernel is being written to the boot partition right now (the Update tab,
+# kernel_update.sh notes its pid while it flashes).
+ku_flashing() {
+  fp=$(cat "$DATA/update/flashing" 2>/dev/null)
+  case "$fp" in ''|*[!0-9]*) return 1 ;; esac
+  [ -d "$R/proc/$fp" ]
+}
+reboot_cmd() {
+  case "$1" in
+    list) reboot_targets; return 0 ;;
+    '') echo "usage: companion.sh reboot list|system|soft|ui|recovery|download|fastboot|safe|off" >&2; return 1 ;;
+  esac
+  reboot_targets | grep -qx -- "$1" || { echo "refused: this phone has no restart called '$1'" >&2; return 1; }
+  if [ "$1" != ui ]; then
+    if ku_flashing; then
+      echo "refused: a kernel update is being written. Wait until it has finished." >&2
+      return 3
+    fi
+    # A running test is stopped first, so the plan and the screen timeout
+    # from before it are put back and not found changed after the restart.
+    bench_busy && sh "$MODDIR/companion.sh" bench stop >/dev/null 2>&1
+    ( BENCH=$DATA/heatcheck; B_CMD=heatcheck; bench_busy ) && sh "$MODDIR/companion.sh" heatcheck stop >/dev/null 2>&1
+    sync
+  fi
+  log "restart: $1"
+  # On its own and a moment later, so the answer still reaches the page.
+  ( sleep 1; reboot_go "$1" ) </dev/null >/dev/null 2>&1 &
+  echo ok
+}
+
 # ------------------------------------------------------------------------ main
 case "$1" in
   status) status ;;
+  reboot) shift; reboot_cmd "$@"; exit $? ;;
+  # The companion app's requests, on a kernel that has the control file. The
+  # loop lives in a file of its own, read only for this ("exit": see below).
+  ctl)
+    shift
+    [ -f "$MODDIR/app_ctl.sh" ] || { echo "app_ctl.sh is missing: install the module again" >&2; exit 1; }
+    . "$MODDIR/app_ctl.sh"
+    ctl_cmd "$@"; exit $? ;;
   plan)
     kernel_ok || { echo "refused: $kernel_reason" >&2; exit 2; }
     snapshot_defaults
@@ -2016,6 +2126,10 @@ case "$1" in
     bench_recover
     ( BENCH=$DATA/heatcheck; B_CMD=heatcheck; B_NAME="heat guard check"; bench_recover )
     plan=$(cfg_get plan default)
+    # The companion app's requests: attach to the kernel's control file
+    # before the plan is set. (When the module attaches, the kernel takes
+    # away limits it had set itself for the app; the plan comes after that.)
+    [ -e "$CTL" ] && [ -f "$MODDIR/app_ctl.sh" ] && sh "$MODDIR/companion.sh" ctl start >/dev/null 2>&1
     # What a heat guard left behind before the restart (apply_plan does the
     # same, but is not called for Default).
     hg_stop
