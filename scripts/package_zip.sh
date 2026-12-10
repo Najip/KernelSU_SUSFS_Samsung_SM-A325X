@@ -86,7 +86,7 @@ esac
 if [[ "$NOROOT" == true ]]; then
   # No SUSFS version and no root module commit to name.
   name="${KERNEL_LABEL}-${ROOT_NAME}-${date}-k${kshort}${suffix}"
-  kernel_string="${KERNEL_LABEL} ${release} no root${suffix}"
+  kernel_string="${KERNEL_LABEL} ${release} no-root${suffix}"
 else
   name="${KERNEL_LABEL}-${ROOT_NAME}-SUSFS-${susfs}-${date}-k${kshort}-${rletter}${xshort}${suffix}"
   kernel_string="${KERNEL_LABEL} ${release} ${ROOT_NAME} SUSFS ${susfs}${suffix}"

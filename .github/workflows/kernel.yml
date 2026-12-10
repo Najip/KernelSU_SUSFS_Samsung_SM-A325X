@@ -32,7 +32,7 @@ on:
         type: boolean
         default: true
       test_fixes:
-        description: 'Fixes not yet proven on a phone: a name (now only kpti, which hangs at boot), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
+        description: 'Fixes not yet proven on a phone: names (app-control = the kernel control the companion app talks to; kpti, which hangs at boot), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
         type: string
         default: ''
       uname_tag:

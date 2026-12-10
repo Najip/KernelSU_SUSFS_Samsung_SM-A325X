@@ -129,6 +129,7 @@ fi
 TEST_FIXES=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}")
 export TEST_FIXES
 case " $TEST_FIXES " in *" kpti "*) fragments+=("$ROOT/configs/test-kpti.config") ;; esac
+case " $TEST_FIXES " in *" app-control "*) fragments+=("$ROOT/configs/test-app-control.config") ;; esac
 
 if [[ -n "${KERNEL_KIT:-}" ]]; then
   [[ -n "${EXTRA_MODULE_DIR:-}" ]] || { echo "KERNEL_KIT is only for building a module" >&2; exit 1; }

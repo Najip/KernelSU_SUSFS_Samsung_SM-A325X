@@ -6,7 +6,8 @@
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
 #   TEST_FIXES   fixes not yet proven on a phone (default none): fix names,
 #                "all", or a commit that added one; see scripts/test_fixes.py.
-#                (The only one left, kpti, is a config fragment: build_kernel.sh)
+#                (kpti is only a config fragment, app-control a patch and a
+#                config fragment: the fragments are merged by build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
@@ -288,6 +289,10 @@ apply_fix proven "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
 if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then
   apply_fix proven "$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
 fi
+# Companion app control (/proc/<pid>/a325x_ctl, see docs/app-control.md).
+# Only code behind CONFIG_A325X_CTL, which configs/test-app-control.config
+# turns on. Not booted on a phone yet: test fix "app-control".
+apply_fix app-control "$ROOT/patches/kernel/0006-a325x-app-control.patch"
 # Jack's patch also carries the hooks for the rest of the kernel, but this
 # tree keeps its own copy of them (base patch). Warn when his patch gains or
 # changes a hook that the tree does not have (never fails the build).

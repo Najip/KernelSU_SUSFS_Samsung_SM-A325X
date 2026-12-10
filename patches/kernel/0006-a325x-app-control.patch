@@ -1,0 +1,973 @@
+Companion app control: /proc/<pid>/a325x_ctl (CONFIG_A325X_CTL, default n).
+
+Lets the companion app, which has no root, ask the kernel for one of five
+fixed power plans, the "ultra performance" switch and a restart to
+recovery or download mode. Only root, the adb shell and the app that owns
+the data folder of io.github.najip.a325x.companion may ask. A plan only
+sets CPU and GPU limits from a table in the source, through the functions
+behind knobs root already has; thermal limits keep their priority.
+
+On a kernel with a root manager the companion module attaches itself, and
+the kernel then only hands the requests to it.
+
+Nothing runs at boot. Full description: Documentation/a325x-ctl.txt (in
+this patch) and docs/app-control.md of the build repo.
+
+diff --git a/Documentation/a325x-ctl.txt b/Documentation/a325x-ctl.txt
+new file mode 100644
+index 000000000..0bc74d768
+--- /dev/null
++++ b/Documentation/a325x-ctl.txt
+@@ -0,0 +1,141 @@
++A325X companion app control: /proc/<pid>/a325x_ctl
++===================================================
++
++Code: drivers/misc/mediatek/a325x_ctl/a325x_ctl.c (all of it), one entry in
++fs/proc/base.c. Option: CONFIG_A325X_CTL (default n).
++
++What it is for
++--------------
++The companion app (package io.github.najip.a325x.companion) runs without
++root. Through this file it can ask the kernel for:
++
++  - one of five fixed power plans,
++  - "ultra performance" on or off,
++  - a restart (normal, recovery, download mode) or power off.
++
++Nothing else. No value in a request is used as a number by the kernel: a
++request is a word from a fixed list, and the numbers come from a table in
++the source.
++
++Why it is a file in /proc/<pid>
++-------------------------------
++Android's SELinux policy gives every program access to the files of its own
++/proc/<pid> folder and denies apps almost everything else in /proc and /sys.
++A file there can be reached by an app without changing the ROM's policy. The
++file is the same in every process's folder. Who is asking is always decided
++from the calling process, never from the <pid> in the path.
++
++Who may use it
++--------------
++  - root (uid 0) and the adb shell (uid 2000);
++  - the companion app, after it has shown that it is the companion app:
++      1. it opens its own data folder,
++      2. it writes "auth <number of that open file>" to the control file.
++    The kernel accepts when that open file is a folder
++      - on the filesystem that init (pid 1) has mounted at /data,
++      - named io.github.najip.a325x.companion,
++      - whose path on that filesystem is data/<name> or user_de/0/<name>
++        (seen from Android: /data/data/<name>, /data/user_de/0/<name>),
++      - owned by the caller's user id.
++    Android's installer is the only program that creates those folders: one
++    per installed package name, owned by the user id of that package. An
++    app with another package name cannot have such a folder, and two apps
++    cannot have the same package name. The check looks at the open file
++    itself (filesystem, name, parents, owner), so a private mount namespace
++    or a look-alike folder on an SD card does not pass.
++    The answer holds for that open control file and that user id only.
++
++Everybody else gets "Permission denied" on every write, and a read shows
++only: version, root, allowed=0.
++
++What it trusts: Android's rule that a package name belongs to one installed
++app. The kernel does not check who signed the app. An app with this package
++name that someone else built would be accepted, if the user installed it in
++place of the real one (Android does not let it replace the real one while
++that is installed, because the signatures differ).
++
++Reading
++-------
++Lines of key=value:
++
++  version=1
++  root=0|1        1: this kernel has a root manager built in (KernelSU)
++  allowed=0|1     may this open file ask for things
++  agent=0|1       1: the root companion module is attached (see below)
++  plan=<name>     the plan that is active
++  base=<name>     the plan that was chosen (ultra is on top of it)
++  ultra=0|1
++  limits=<little max> <big max> <little min> <big min> <GPU ceiling>
++         <GPU floor> <GPU headroom>     kHz, -1 or 0 = none; percent
++  reboot=<words>  the restarts that can be asked for right now
++  plans=<words>   the plan names
++  req=<number> <request>   (agent=1 only) the newest request for the module
++  cpu_temp=<millidegrees C>, gpu_khz=<kHz>   read-outs, -1 = not known
++
++Writing
++-------
++One request per write, one line, at most 63 characters:
++
++  auth <fd>         see "Who may use it"
++  plan <name>       default, battery, balanced, performance, ultra
++  ultra <0|1>
++  reboot <target>   system, recovery, download, off
++                    (with the root module attached also: fastboot, safe,
++                    soft, ui)
++  agent <0|1>       root only: the root module attaches / detaches
++  state <plan> <0|1>  root only, the attached module: what it has active
++  wait <number>     root only: sleeps until the request number is not
++                    <number> any more
++
++Errors: EACCES not allowed, EPERM root only, EINVAL unknown word, EIO the
++CPU limit was refused by the kernel's own code, EBUSY a restart is already
++on its way or another module is attached.
++
++The plans
++---------
++Same numbers as the companion module's plans (its companion.sh explains and
++measures each). kHz; "-" = no limit.
++
++  plan         little max  big max  little min  big min  GPU max  GPU min  GPU headroom
++  default          -          -         -          -       ROM's   kernel's   ROM's
++  battery       1625000   1800000      -          -      875000   kernel's   ROM's
++  balanced      1800000   1900000      -          -      950000   kernel's   ROM's
++  performance      -          -         -          -        -      kernel's    50 %
++  ultra            -          -      1100000    1443000     -      875000      50 %
++
++They are set with the functions behind knobs that root already has:
++
++  CPU   mt_ppm_hard_userlimit_cpu_freq()   /proc/ppm/policy/hard_userlimit_*
++  GPU   mtk_custom_upbound_gpu_freq()      /sys/kernel/ged/hal/custom_upbound_gpu_freq
++        mtk_custom_boost_gpu_freq()        /sys/kernel/ged/hal/custom_boost_gpu_freq
++        mtk_dvfs_margin_value()            /sys/kernel/ged/hal/dvfs_margin_value
++
++A limit is always a step of the existing CPU and GPU tables. The thermal
++limits are separate policies with a higher priority in both (PPM, GPU
++frequency commit): a plan cannot raise or switch them off.
++"default" takes the limits away and puts the ROM's GPU values back.
++Not done here, unlike the module: schedutil ramp times and the heat guard.
++A plan is not kept over a restart; the app sets it again after boot.
++
++Restarts
++--------
++Without the root module the kernel restarts by itself: it logs the request,
++writes all unsaved file data to disk (sys_sync) and calls kernel_restart()
++with nothing, "recovery" or "download", or kernel_power_off(), half a
++second after the request. Apps are not closed one by one first, as the
++phone's own power menu does: anything an app has not written yet is lost.
++
++Kernels with a root manager
++---------------------------
++The companion module (root) writes "agent 1" and keeps that file open. From
++then on the kernel sets no limit and restarts nothing by itself: each "plan",
++"ultra" and "reboot" request is stored as req=<number> <request>, the module
++(asleep in "wait <number>") wakes up and carries it out with its own code,
++then tells what is active with "state". Module and kernel never both write
++the limits. When the module's open file is closed (module stopped, removed
++or killed) it is detached and the kernel answers requests itself again.
++When the module attaches, limits the kernel had set are taken away first.
++
++What it does at boot
++--------------------
++Nothing. There is no init code; every action starts from a write.
+diff --git a/drivers/misc/mediatek/Kconfig b/drivers/misc/mediatek/Kconfig
+index aa9b4a220..d43dc3798 100644
+--- a/drivers/misc/mediatek/Kconfig
++++ b/drivers/misc/mediatek/Kconfig
+@@ -487,6 +487,7 @@ source "drivers/misc/mediatek/udi/Kconfig"
+ source "drivers/misc/mediatek/hdmi/Kconfig"
+ source "drivers/misc/mediatek/otp/Kconfig"
+ source "drivers/misc/mediatek/sda/Kconfig"
++source "drivers/misc/mediatek/a325x_ctl/Kconfig"
+ 
+ endmenu    # Misc
+ 
+diff --git a/drivers/misc/mediatek/Makefile b/drivers/misc/mediatek/Makefile
+index 5aa6994f3..cde71e3fd 100644
+--- a/drivers/misc/mediatek/Makefile
++++ b/drivers/misc/mediatek/Makefile
+@@ -189,3 +189,4 @@ obj-y += subpmic/
+ obj-$(CONFIG_MTK_GATE_IC) += gate_ic/
+ obj-$(CONFIG_MTK_OTP) += otp/
+ obj-$(CONFIG_MTK_SDA) += sda/
++obj-$(CONFIG_A325X_CTL) += a325x_ctl/
+diff --git a/drivers/misc/mediatek/a325x_ctl/Kconfig b/drivers/misc/mediatek/a325x_ctl/Kconfig
+new file mode 100644
+index 000000000..0efbebfe8
+--- /dev/null
++++ b/drivers/misc/mediatek/a325x_ctl/Kconfig
+@@ -0,0 +1,20 @@
++config A325X_CTL
++	bool "A325X companion app control (/proc/<pid>/a325x_ctl)"
++	depends on PROC_FS && MACH_MT6768 && MTK_GPU_SUPPORT && THERMAL
++	default n
++	help
++	  Lets the A325X companion app, which has no root, ask the kernel
++	  for one of five fixed power plans, an "ultra performance" switch
++	  and a restart to recovery or download mode. The app writes to
++	  its own /proc/self/a325x_ctl file.
++
++	  Only root, the adb shell and the app that owns the data folder
++	  of io.github.najip.a325x.companion may ask for anything. A plan
++	  only sets CPU speed limits and GPU limits inside the ranges of
++	  the existing tables; the kernel's thermal limits keep priority.
++
++	  On a kernel with a root manager, the companion module attaches
++	  itself here: requests are then handed to it and the kernel sets
++	  nothing itself.
++
++	  See Documentation/a325x-ctl.txt. If unsure, say N.
+diff --git a/drivers/misc/mediatek/a325x_ctl/Makefile b/drivers/misc/mediatek/a325x_ctl/Makefile
+new file mode 100644
+index 000000000..7cd0bdb19
+--- /dev/null
++++ b/drivers/misc/mediatek/a325x_ctl/Makefile
+@@ -0,0 +1,7 @@
++# A325X companion app control. See Documentation/a325x-ctl.txt.
++obj-$(CONFIG_A325X_CTL) += a325x_ctl.o
++
++# mtk_ppm_api.h, and mtk_gpufreq.h of this chip.
++ccflags-y += -I$(srctree)/drivers/misc/mediatek/base/power/include
++ccflags-y += -I$(srctree)/drivers/misc/mediatek/base/power/include/ppm_v3
++ccflags-y += -I$(srctree)/drivers/misc/mediatek/base/power/$(MTK_PLATFORM)
+diff --git a/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c b/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c
+new file mode 100644
+index 000000000..f930ec2b7
+--- /dev/null
++++ b/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c
+@@ -0,0 +1,702 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * A325X companion app control: /proc/<pid>/a325x_ctl
++ *
++ * The companion app (io.github.najip.a325x.companion) has no root. This file
++ * is how it asks the kernel for a power plan, the "ultra performance" switch
++ * and a restart. Full description: Documentation/a325x-ctl.txt.
++ *
++ * Why a file under /proc/<pid>: Android's SELinux policy lets every program
++ * read and write the files of its own /proc/<pid> folder, and nothing else in
++ * /proc or /sys. So this is a place an app can reach without any change to
++ * the ROM. The file is the same for every process; who is asking is decided
++ * from the caller, never from the <pid> in the path.
++ *
++ * Who may ask (everyone else gets -EACCES and reads only three lines):
++ *  - root (uid 0) and the adb shell (uid 2000);
++ *  - the app that proves it is the companion app: it opens its own data
++ *    folder and gives the number of that open file ("auth <fd>"). The folder
++ *    must be /data/data/<app id> or /data/user_de/0/<app id> on the
++ *    filesystem init has mounted at /data, and belong to the caller. Only
++ *    Android's installer creates those folders, one per installed package
++ *    name, owned by that package. The proof holds for that open control
++ *    file only.
++ *
++ * What can be asked:
++ *  - one of five fixed plans (table below): CPU speed limits through
++ *    MediaTek's "hard user limit" and GPU limits through GED, the same knobs
++ *    root has in /proc/ppm and /sys/kernel/ged. Values come from the table,
++ *    never from the caller. Thermal limits keep their priority in both.
++ *  - "ultra" on or off, on top of the chosen plan;
++ *  - a restart (normal, recovery, download mode) or power off.
++ *
++ * Kernels with a root manager: the companion module (root) attaches itself
++ * ("agent 1") and keeps that file open. While it is attached the kernel sets
++ * nothing itself: a request is stored, the module is woken and carries it
++ * out with its own code, so module and kernel never both write the limits.
++ *
++ * Nothing here runs at boot: every action starts from a write to the file.
++ */
++
++#define pr_fmt(fmt) "a325x_ctl: " fmt
++
++#include <linux/kernel.h>
++#include <linux/init.h>
++#include <linux/fs.h>
++#include <linux/file.h>
++#include <linux/fs_struct.h>
++#include <linux/namei.h>
++#include <linux/dcache.h>
++#include <linux/mount.h>
++#include <linux/path.h>
++#include <linux/sched.h>
++#include <linux/sched/task.h>
++#include <linux/pid_namespace.h>
++#include <linux/cred.h>
++#include <linux/uidgid.h>
++#include <linux/user_namespace.h>
++#include <linux/mutex.h>
++#include <linux/wait.h>
++#include <linux/slab.h>
++#include <linux/uaccess.h>
++#include <linux/string.h>
++#include <linux/workqueue.h>
++#include <linux/reboot.h>
++#include <linux/syscalls.h>
++#include <linux/thermal.h>
++#include <linux/err.h>
++#include <linux/a325x_ctl.h>
++
++#include "mtk_ppm_api.h"
++#include <mt-plat/mtk_gpu_utility.h>
++#include "mtk_gpufreq.h"
++
++#define CTL_VERSION	1
++#define CTL_APP_ID	"io.github.najip.a325x.companion"
++#define CTL_UID_SHELL	2000
++#define CTL_LINE_MAX	64
++#define CTL_STATUS_MAX	768
++/* MT6768: cluster 0 = six little cores, cluster 1 = two big cores. */
++#define CTL_CLUSTERS	2
++/* Stands for "the GPU headroom the ROM had when a plan was first set". */
++#define CTL_MARGIN_ROM	(-1000)
++
++enum {
++	CTL_PLAN_DEFAULT,
++	CTL_PLAN_BATTERY,
++	CTL_PLAN_BALANCED,
++	CTL_PLAN_PERFORMANCE,
++	CTL_PLAN_ULTRA,
++	CTL_NR_PLANS,
++};
++
++struct ctl_plan {
++	const char *name;
++	int cpu_max[CTL_CLUSTERS];	/* kHz, -1 = no limit */
++	int cpu_min[CTL_CLUSTERS];	/* kHz, -1 = no limit */
++	unsigned int gpu_ceil_khz;	/* 0 = the fastest step */
++	unsigned int gpu_floor_khz;	/* 0 = the kernel's own floor */
++	int gpu_margin;			/* percent, or CTL_MARGIN_ROM */
++};
++
++/*
++ * The same numbers as the plans of the companion module (companion.sh,
++ * apply_plan), where each one is explained and measured. Two things the
++ * module does are not done here: the schedutil ramp times and the heat guard.
++ */
++static const struct ctl_plan ctl_plans[CTL_NR_PLANS] = {
++	[CTL_PLAN_DEFAULT]     = { "default",     { -1, -1 },           { -1, -1 },           0,      0,      CTL_MARGIN_ROM },
++	[CTL_PLAN_BATTERY]     = { "battery",     { 1625000, 1800000 }, { -1, -1 },           875000, 0,      CTL_MARGIN_ROM },
++	[CTL_PLAN_BALANCED]    = { "balanced",    { 1800000, 1900000 }, { -1, -1 },           950000, 0,      CTL_MARGIN_ROM },
++	[CTL_PLAN_PERFORMANCE] = { "performance", { -1, -1 },           { -1, -1 },           0,      0,      50 },
++	[CTL_PLAN_ULTRA]       = { "ultra",       { -1, -1 },           { 1100000, 1443000 }, 0,      875000, 50 },
++};
++
++/* Restarts the kernel does itself (no root manager attached). */
++static const char * const ctl_reboot_direct[] = {
++	"system", "recovery", "download", "off",
++};
++/* Restarts handed to the attached root module, which has more ways. */
++static const char * const ctl_reboot_relay[] = {
++	"system", "recovery", "download", "fastboot", "safe", "soft", "ui", "off",
++};
++
++/* One per open control file. */
++struct ctl_file {
++	bool authed;	/* "auth" was accepted on this open file */
++	kuid_t uid;	/* ... for this user */
++};
++
++static DEFINE_MUTEX(ctl_lock);
++static DECLARE_WAIT_QUEUE_HEAD(ctl_wq);
++
++/* All below: under ctl_lock. */
++static int ctl_base = CTL_PLAN_DEFAULT;	/* the plan that was chosen */
++static bool ctl_ultra;			/* ultra on top of it */
++static bool ctl_applied;		/* limits of a plan are set by the kernel */
++static bool ctl_snap;			/* the ROM's GPU values were noted */
++static unsigned int ctl_rom_ceil;	/* GPU ceiling level before the first plan */
++static int ctl_rom_margin;		/* GPU headroom before the first plan */
++static bool ctl_rom_margin_ok;
++
++static struct file *ctl_agent;		/* open file of the attached root module */
++static char ctl_agent_plan[16];		/* what the module says is active */
++static bool ctl_agent_ultra;
++static u32 ctl_req_seq;			/* number of the newest request for it */
++static char ctl_req[CTL_LINE_MAX];	/* the newest request */
++
++static bool ctl_rebooting;
++static char ctl_reboot_target[16];
++
++static int ctl_effective(void)
++{
++	return ctl_ultra ? CTL_PLAN_ULTRA : ctl_base;
++}
++
++static int ctl_plan_by_name(const char *name)
++{
++	int i;
++
++	for (i = 0; i < CTL_NR_PLANS; i++)
++		if (!strcmp(name, ctl_plans[i].name))
++			return i;
++	return -1;
++}
++
++static bool ctl_in_list(const char * const *list, size_t n, const char *word)
++{
++	size_t i;
++
++	for (i = 0; i < n; i++)
++		if (!strcmp(list[i], word))
++			return true;
++	return false;
++}
++
++/* ------------------------------------------------------------ who is asking */
++
++static bool ctl_dentry_named(struct dentry *dentry, const char *name)
++{
++	struct name_snapshot snap;
++	bool same;
++
++	take_dentry_name_snapshot(&snap, dentry);
++	same = !strcmp((const char *)snap.name, name);
++	release_dentry_name_snapshot(&snap);
++	return same;
++}
++
++/* The root of the filesystem that init (pid 1) sees at /data. */
++static int ctl_data_path(struct path *data)
++{
++	struct task_struct *init;
++	struct path root;
++	bool have_root = false;
++	int err;
++
++	rcu_read_lock();
++	init = find_task_by_pid_ns(1, &init_pid_ns);
++	if (init)
++		get_task_struct(init);
++	rcu_read_unlock();
++	if (!init)
++		return -ESRCH;
++	task_lock(init);
++	if (init->fs) {
++		get_fs_root(init->fs, &root);
++		have_root = true;
++	}
++	task_unlock(init);
++	put_task_struct(init);
++	if (!have_root)
++		return -ENOENT;
++	err = vfs_path_lookup(root.dentry, root.mnt, "data",
++			      LOOKUP_FOLLOW | LOOKUP_DIRECTORY, data);
++	path_put(&root);
++	return err;
++}
++
++/*
++ * Is <fd> the caller's own open data folder of the companion app, that is
++ * /data/data/<app id> or /data/user_de/0/<app id> on the /data filesystem,
++ * owned by the caller? Decided from the open file itself (which filesystem,
++ * its name, its parents, its owner), not from a path the caller could
++ * arrange in a mount namespace of its own.
++ */
++static bool ctl_fd_is_app_dir(unsigned int fd)
++{
++	struct fd f = fdget_raw(fd);
++	struct dentry *dentry, *p1 = NULL, *p2 = NULL, *p3 = NULL;
++	struct super_block *sb;
++	struct inode *inode;
++	struct path data;
++	bool ok = false;
++
++	if (!f.file)
++		return false;
++	dentry = f.file->f_path.dentry;
++	sb = dentry->d_sb;
++	inode = d_inode(dentry);
++	if (!inode || !S_ISDIR(inode->i_mode) ||
++	    !uid_eq(inode->i_uid, current_euid()))
++		goto out;
++	if (ctl_data_path(&data))
++		goto out;
++	ok = data.mnt->mnt_sb == sb && data.dentry == sb->s_root;
++	path_put(&data);
++	if (!ok)
++		goto out;
++	ok = false;
++	if (!ctl_dentry_named(dentry, CTL_APP_ID))
++		goto out;
++	p1 = dget_parent(dentry);
++	p2 = dget_parent(p1);
++	if (ctl_dentry_named(p1, "data")) {
++		/* /data/data/<app id> */
++		ok = p2 == sb->s_root && p1 != p2;
++	} else if (ctl_dentry_named(p1, "0") && ctl_dentry_named(p2, "user_de")) {
++		/* /data/user_de/0/<app id> */
++		p3 = dget_parent(p2);
++		ok = p3 == sb->s_root && p2 != p3;
++	}
++out:
++	dput(p3);
++	dput(p2);
++	dput(p1);
++	fdput(f);
++	return ok;
++}
++
++static bool ctl_is_root(void)
++{
++	return uid_eq(current_euid(), GLOBAL_ROOT_UID);
++}
++
++static bool ctl_allowed(const struct ctl_file *cf)
++{
++	kuid_t uid = current_euid();
++
++	if (uid_eq(uid, GLOBAL_ROOT_UID) ||
++	    uid_eq(uid, make_kuid(&init_user_ns, CTL_UID_SHELL)))
++		return true;
++	return cf->authed && uid_eq(cf->uid, uid);
++}
++
++/* --------------------------------------------------------------- the plans */
++
++/* The fastest GPU level that is not above <khz> (level 0 is the fastest). */
++static unsigned int ctl_gpu_level_at_most(unsigned int khz)
++{
++	unsigned int num = mt_gpufreq_get_dvfs_table_num();
++	unsigned int i;
++
++	for (i = 0; i < num; i++)
++		if (mt_gpufreq_get_freq_by_idx(i) <= khz)
++			return i;
++	return num ? num - 1 : 0;
++}
++
++/* The slowest GPU level that is not below <khz>. */
++static unsigned int ctl_gpu_level_at_least(unsigned int khz)
++{
++	unsigned int num = mt_gpufreq_get_dvfs_table_num();
++	unsigned int i, level = 0;
++
++	for (i = 0; i < num; i++) {
++		if (mt_gpufreq_get_freq_by_idx(i) < khz)
++			break;
++		level = i;
++	}
++	return level;
++}
++
++/* Sets the limits of one plan. Returns 0 or a negative error. */
++static int ctl_apply(int id)
++{
++	const struct ctl_plan *plan = &ctl_plans[id];
++	struct ppm_limit_data limit[CTL_CLUSTERS];
++	unsigned int num = mt_gpufreq_get_dvfs_table_num();
++	unsigned int level;
++	int i;
++
++	if (!ctl_snap) {
++		/* What the ROM had, so "default" can put it back. */
++		if (!mtk_get_custom_upbound_gpu_freq(&ctl_rom_ceil))
++			ctl_rom_ceil = 0;
++		ctl_rom_margin_ok = mtk_get_dvfs_margin_value(&ctl_rom_margin);
++		ctl_snap = true;
++	}
++
++	for (i = 0; i < CTL_CLUSTERS; i++) {
++		limit[i].min = plan->cpu_min[i];
++		limit[i].max = plan->cpu_max[i];
++	}
++	if (mt_ppm_hard_userlimit_cpu_freq(CTL_CLUSTERS, limit)) {
++		pr_warn("plan %s: the CPU limits were refused\n", plan->name);
++		return -EIO;
++	}
++
++	if (num) {
++		if (id == CTL_PLAN_DEFAULT)
++			level = ctl_rom_ceil;
++		else if (plan->gpu_ceil_khz)
++			level = ctl_gpu_level_at_most(plan->gpu_ceil_khz);
++		else
++			level = 0;
++		mtk_custom_upbound_gpu_freq(level);
++		/*
++		 * The floor: GED raises the slowest level to its own floor
++		 * (gpu_min_floor_khz), so "no floor of this plan" is the
++		 * slowest level.
++		 */
++		if (plan->gpu_floor_khz)
++			level = ctl_gpu_level_at_least(plan->gpu_floor_khz);
++		else
++			level = num - 1;
++		mtk_custom_boost_gpu_freq(level);
++	}
++	if (ctl_rom_margin_ok)
++		mtk_dvfs_margin_value(plan->gpu_margin == CTL_MARGIN_ROM ?
++				      ctl_rom_margin : plan->gpu_margin);
++
++	ctl_applied = id != CTL_PLAN_DEFAULT;
++	return 0;
++}
++
++/* Hands a request to the attached root module. */
++static void ctl_relay(const char *cmd, const char *arg)
++{
++	scnprintf(ctl_req, sizeof(ctl_req), "%s %s", cmd, arg);
++	ctl_req_seq++;
++	wake_up_interruptible_all(&ctl_wq);
++}
++
++static int ctl_cmd_plan(const char *arg)
++{
++	int id = ctl_plan_by_name(arg);
++	int base = ctl_base, err;
++	bool ultra = ctl_ultra;
++
++	if (id < 0)
++		return -EINVAL;
++	if (ctl_agent) {
++		ctl_relay("plan", ctl_plans[id].name);
++		return 0;
++	}
++	/* "plan ultra" is the ultra switch: the chosen plan stays chosen. */
++	if (id == CTL_PLAN_ULTRA) {
++		ctl_ultra = true;
++	} else {
++		ctl_base = id;
++		ctl_ultra = false;
++	}
++	err = ctl_apply(ctl_effective());
++	if (err) {
++		ctl_base = base;
++		ctl_ultra = ultra;
++		return err;
++	}
++	pr_info("plan %s (uid %u)\n", ctl_plans[ctl_effective()].name,
++		from_kuid(&init_user_ns, current_euid()));
++	return 0;
++}
++
++static int ctl_cmd_ultra(const char *arg)
++{
++	bool on, old = ctl_ultra;
++	int err;
++
++	if (strtobool(arg, &on))
++		return -EINVAL;
++	if (ctl_agent) {
++		ctl_relay("ultra", on ? "1" : "0");
++		return 0;
++	}
++	ctl_ultra = on;
++	err = ctl_apply(ctl_effective());
++	if (err) {
++		ctl_ultra = old;
++		return err;
++	}
++	pr_info("ultra %d, plan %s (uid %u)\n", on,
++		ctl_plans[ctl_effective()].name,
++		from_kuid(&init_user_ns, current_euid()));
++	return 0;
++}
++
++/* ---------------------------------------------------------------- restarts */
++
++static void ctl_reboot_fn(struct work_struct *work)
++{
++	pr_emerg("%s asked for by the companion app: saving data, then going\n",
++		 ctl_reboot_target);
++	/* Everything written so far reaches the disk before the restart. */
++	sys_sync();
++	if (!strcmp(ctl_reboot_target, "off"))
++		kernel_power_off();
++	else if (!strcmp(ctl_reboot_target, "system"))
++		kernel_restart(NULL);
++	else
++		kernel_restart(ctl_reboot_target);
++}
++static DECLARE_DELAYED_WORK(ctl_reboot_work, ctl_reboot_fn);
++
++static int ctl_cmd_reboot(const char *arg)
++{
++	if (ctl_agent) {
++		if (!ctl_in_list(ctl_reboot_relay, ARRAY_SIZE(ctl_reboot_relay), arg))
++			return -EINVAL;
++		ctl_relay("reboot", arg);
++		return 0;
++	}
++	if (!ctl_in_list(ctl_reboot_direct, ARRAY_SIZE(ctl_reboot_direct), arg))
++		return -EINVAL;
++	if (ctl_rebooting)
++		return -EBUSY;
++	ctl_rebooting = true;
++	strlcpy(ctl_reboot_target, arg, sizeof(ctl_reboot_target));
++	pr_info("%s requested (uid %u)\n", arg,
++		from_kuid(&init_user_ns, current_euid()));
++	/* Half a second, so the write returns and the app can say goodbye. */
++	schedule_delayed_work(&ctl_reboot_work, HZ / 2);
++	return 0;
++}
++
++/* ------------------------------------------------- the attached root module */
++
++static int ctl_cmd_agent(struct file *file, const char *arg)
++{
++	bool on;
++
++	if (!ctl_is_root())
++		return -EPERM;
++	if (strtobool(arg, &on))
++		return -EINVAL;
++	if (!on) {
++		if (ctl_agent == file)
++			ctl_agent = NULL;
++		return 0;
++	}
++	if (ctl_agent && ctl_agent != file)
++		return -EBUSY;
++	/* From now on the module sets the limits: the kernel's own go. */
++	if (ctl_applied)
++		ctl_apply(CTL_PLAN_DEFAULT);
++	ctl_base = CTL_PLAN_DEFAULT;
++	ctl_ultra = false;
++	ctl_agent_plan[0] = '\0';
++	ctl_agent_ultra = false;
++	ctl_agent = file;
++	pr_info("root module attached (pid %d)\n", task_tgid_nr(current));
++	return 0;
++}
++
++/* "state <plan> <0|1>": the module tells what it has active. */
++static int ctl_cmd_state(struct file *file, char *arg)
++{
++	char *flag;
++	bool ultra;
++	size_t i;
++
++	if (!ctl_is_root())
++		return -EPERM;
++	if (ctl_agent != file)
++		return -EINVAL;
++	flag = strchr(arg, ' ');
++	if (!flag)
++		return -EINVAL;
++	*flag++ = '\0';
++	if (strtobool(skip_spaces(flag), &ultra))
++		return -EINVAL;
++	if (!*arg || strlen(arg) >= sizeof(ctl_agent_plan))
++		return -EINVAL;
++	for (i = 0; arg[i]; i++)
++		if (arg[i] < 'a' || arg[i] > 'z')
++			return -EINVAL;
++	strlcpy(ctl_agent_plan, arg, sizeof(ctl_agent_plan));
++	ctl_agent_ultra = ultra;
++	return 0;
++}
++
++/* ------------------------------------------------------------- file methods */
++
++static int ctl_open(struct inode *inode, struct file *file)
++{
++	struct ctl_file *cf = kzalloc(sizeof(*cf), GFP_KERNEL);
++
++	if (!cf)
++		return -ENOMEM;
++	file->private_data = cf;
++	return 0;
++}
++
++static int ctl_release(struct inode *inode, struct file *file)
++{
++	mutex_lock(&ctl_lock);
++	if (ctl_agent == file) {
++		/* The module is gone (stopped, removed, killed). */
++		ctl_agent = NULL;
++		pr_info("root module detached\n");
++	}
++	mutex_unlock(&ctl_lock);
++	kfree(file->private_data);
++	return 0;
++}
++
++static int ctl_cpu_temp(void)
++{
++	static struct thermal_zone_device *zone;
++	int temp;
++
++	if (IS_ERR_OR_NULL(zone))
++		zone = thermal_zone_get_zone_by_name("mtktscpu");
++	if (IS_ERR_OR_NULL(zone) || thermal_zone_get_temp(zone, &temp))
++		return -1;
++	return temp;
++}
++
++static int ctl_list(char *buf, int len, const char *key,
++		    const char * const *list, size_t n)
++{
++	size_t i;
++
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len, "%s=", key);
++	for (i = 0; i < n; i++)
++		len += scnprintf(buf + len, CTL_STATUS_MAX - len, "%s%s",
++				 i ? " " : "", list[i]);
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len, "\n");
++	return len;
++}
++
++static ssize_t ctl_read(struct file *file, char __user *ubuf, size_t count,
++			loff_t *ppos)
++{
++	struct ctl_file *cf = file->private_data;
++	bool allowed = ctl_allowed(cf);
++	const struct ctl_plan *plan;
++	ssize_t ret;
++	char *buf;
++	int len, i;
++
++	buf = kmalloc(CTL_STATUS_MAX, GFP_KERNEL);
++	if (!buf)
++		return -ENOMEM;
++	len = scnprintf(buf, CTL_STATUS_MAX, "version=%d\nroot=%d\nallowed=%d\n",
++			CTL_VERSION, IS_ENABLED(CONFIG_KSU) ? 1 : 0, allowed);
++	if (!allowed)
++		goto copy;
++
++	mutex_lock(&ctl_lock);
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len, "agent=%d\n",
++			 ctl_agent ? 1 : 0);
++	if (ctl_agent) {
++		len += scnprintf(buf + len, CTL_STATUS_MAX - len,
++				 "plan=%s\nultra=%d\nreq=%u %s\n",
++				 ctl_agent_plan[0] ? ctl_agent_plan : "unknown",
++				 ctl_agent_ultra, ctl_req_seq, ctl_req);
++		len = ctl_list(buf, len, "reboot", ctl_reboot_relay,
++			       ARRAY_SIZE(ctl_reboot_relay));
++	} else {
++		plan = &ctl_plans[ctl_effective()];
++		len += scnprintf(buf + len, CTL_STATUS_MAX - len,
++				 "plan=%s\nbase=%s\nultra=%d\n",
++				 plan->name, ctl_plans[ctl_base].name, ctl_ultra);
++		len += scnprintf(buf + len, CTL_STATUS_MAX - len,
++				 "limits=%d %d %d %d %u %u %d\n",
++				 plan->cpu_max[0], plan->cpu_max[1],
++				 plan->cpu_min[0], plan->cpu_min[1],
++				 plan->gpu_ceil_khz, plan->gpu_floor_khz,
++				 plan->gpu_margin == CTL_MARGIN_ROM ?
++				 -1 : plan->gpu_margin);
++		len = ctl_list(buf, len, "reboot", ctl_reboot_direct,
++			       ARRAY_SIZE(ctl_reboot_direct));
++	}
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len, "plans=");
++	for (i = 0; i < CTL_NR_PLANS; i++)
++		len += scnprintf(buf + len, CTL_STATUS_MAX - len, "%s%s",
++				 i ? " " : "", ctl_plans[i].name);
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len, "\n");
++	mutex_unlock(&ctl_lock);
++
++	len += scnprintf(buf + len, CTL_STATUS_MAX - len,
++			 "cpu_temp=%d\ngpu_khz=%u\n",
++			 ctl_cpu_temp(), mt_gpufreq_get_cur_freq());
++copy:
++	ret = simple_read_from_buffer(ubuf, count, ppos, buf, len);
++	kfree(buf);
++	return ret;
++}
++
++static ssize_t ctl_write(struct file *file, const char __user *ubuf,
++			 size_t count, loff_t *ppos)
++{
++	struct ctl_file *cf = file->private_data;
++	char line[CTL_LINE_MAX];
++	char *cmd, *arg;
++	int err;
++
++	if (!count || count >= sizeof(line))
++		return -EINVAL;
++	if (copy_from_user(line, ubuf, count))
++		return -EFAULT;
++	line[count] = '\0';
++	cmd = strim(line);
++	arg = strchr(cmd, ' ');
++	if (arg) {
++		*arg++ = '\0';
++		arg = skip_spaces(arg);
++	} else {
++		arg = cmd + strlen(cmd);
++	}
++
++	if (!strcmp(cmd, "auth")) {
++		unsigned int fd;
++
++		if (kstrtouint(arg, 10, &fd))
++			return -EINVAL;
++		if (!ctl_fd_is_app_dir(fd))
++			return -EACCES;
++		cf->uid = current_euid();
++		cf->authed = true;
++		return count;
++	}
++	if (!ctl_allowed(cf))
++		return -EACCES;
++
++	if (!strcmp(cmd, "wait")) {
++		/* The root module sleeps here until there is a new request. */
++		u32 seq;
++
++		if (!ctl_is_root())
++			return -EPERM;
++		if (kstrtou32(arg, 10, &seq))
++			return -EINVAL;
++		err = wait_event_interruptible(ctl_wq,
++					       READ_ONCE(ctl_req_seq) != seq);
++		return err ? err : count;
++	}
++
++	mutex_lock(&ctl_lock);
++	if (!strcmp(cmd, "plan"))
++		err = ctl_cmd_plan(arg);
++	else if (!strcmp(cmd, "ultra"))
++		err = ctl_cmd_ultra(arg);
++	else if (!strcmp(cmd, "reboot"))
++		err = ctl_cmd_reboot(arg);
++	else if (!strcmp(cmd, "agent"))
++		err = ctl_cmd_agent(file, arg);
++	else if (!strcmp(cmd, "state"))
++		err = ctl_cmd_state(file, arg);
++	else
++		err = -EINVAL;
++	mutex_unlock(&ctl_lock);
++	return err ? err : count;
++}
++
++const struct file_operations a325x_ctl_proc_fops = {
++	.open		= ctl_open,
++	.release	= ctl_release,
++	.read		= ctl_read,
++	.write		= ctl_write,
++	.llseek		= default_llseek,
++};
+diff --git a/fs/proc/base.c b/fs/proc/base.c
+index 2258f63f1..9efa6dc3d 100644
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -2527,6 +2527,11 @@ static const struct file_operations proc_pid_set_timerslack_ns_operations = {
+ 	.release	= single_release,
+ };
+ 
++#ifdef CONFIG_A325X_CTL
++/* The companion app's control file, see drivers/misc/mediatek/a325x_ctl. */
++#include <linux/a325x_ctl.h>
++#endif
++
+ static int proc_pident_instantiate(struct inode *dir,
+ 	struct dentry *dentry, struct task_struct *task, const void *ptr)
+ {
+@@ -3397,6 +3402,9 @@ static const struct pid_entry tgid_base_stuff[] = {
+ 	REG("timers",	  S_IRUGO, proc_timers_operations),
+ #endif
+ 	REG("timerslack_ns", S_IRUGO|S_IWUGO, proc_pid_set_timerslack_ns_operations),
++#ifdef CONFIG_A325X_CTL
++	REG("a325x_ctl",  S_IRUGO|S_IWUGO, a325x_ctl_proc_fops),
++#endif
+ #ifdef CONFIG_LIVEPATCH
+ 	ONE("patch_state",  S_IRUSR, proc_pid_patch_state),
+ #endif
+diff --git a/include/linux/a325x_ctl.h b/include/linux/a325x_ctl.h
+new file mode 100644
+index 000000000..f24ad0780
+--- /dev/null
++++ b/include/linux/a325x_ctl.h
+@@ -0,0 +1,11 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/* A325X companion app control, see drivers/misc/mediatek/a325x_ctl. */
++#ifndef _LINUX_A325X_CTL_H
++#define _LINUX_A325X_CTL_H
++
++#include <linux/fs.h>
++
++/* The file /proc/<pid>/a325x_ctl (fs/proc/base.c). */
++extern const struct file_operations a325x_ctl_proc_fops;
++
++#endif
