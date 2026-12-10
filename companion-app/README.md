@@ -57,6 +57,8 @@ It runs the unit tests and lint, builds the release APK, checks it (package name
 
 Without a signing key the APK is signed with the debug key of the machine that builds it and is called `...-testkey.apk`. Android does not install an APK over one signed with another key: uninstall the old one first.
 
+Next to the APK the build writes `app-info.txt`: the APK's SHA-256, its permissions and the SHA-256 of the certificate it was signed with. To check an APK you got from somewhere: `apksigner verify --print-certs <the apk>` must show the same certificate as a build you trust.
+
 Pictures of the screen, drawn on the PC without a phone (dark theme, A32 screen size):
 
 ```sh
