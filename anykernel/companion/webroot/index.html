@@ -31,6 +31,30 @@
       --radius: 16px;
       --top-inset: var(--window-inset-top, env(safe-area-inset-top, 0px));
       --bottom-inset: var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));
+      /* The icons: line drawings on a 24 x 24 grid, two units thick, made for
+         this page. Each is used as a mask, so it takes the colour of the text
+         beside it (.ic and the ic-<name> classes below). */
+      --i-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M7.05 7.05A7 7 0 1 0 16.95 7.05'/%3E%3C/svg%3E");
+      --i-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.27 9.93A8 8 0 0 1 18.93 8'/%3E%3Cpath d='M19.5 3.5v5h-5'/%3E%3Cpath d='M19.73 14.07A8 8 0 0 1 5.07 16'/%3E%3Cpath d='M4.5 20.5v-5h5'/%3E%3C/svg%3E");
+      --i-restart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-.75-3.38'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E");
+      --i-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 3 8l9 5 9-5z'/%3E%3Cpath d='m3 13 9 5 9-5'/%3E%3C/svg%3E");
+      --i-ui: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E");
+      --i-recovery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M9 7V4.5h6V7'/%3E%3Cpath d='M12 10.5v6'/%3E%3Cpath d='M9 13.5h6'/%3E%3C/svg%3E");
+      --i-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v8.5'/%3E%3Cpath d='m8.5 12.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+      --i-fastboot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='m7 9 3.5 3L7 15'/%3E%3Cpath d='M13 15h4'/%3E%3C/svg%3E");
+      --i-safe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 6v6c0 4.4 3 7.9 8 9 5-1.1 8-4.6 8-9V6z'/%3E%3C/svg%3E");
+      --i-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2.5' width='12' height='19' rx='2.5'/%3E%3Cpath d='M10.5 18h3'/%3E%3C/svg%3E");
+      --i-battery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='7.5' width='16' height='9' rx='2'/%3E%3Cpath d='M21.5 10.5v3'/%3E%3Cpath d='M6 10.5v3'/%3E%3C/svg%3E");
+      --i-balanced: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16'/%3E%3Cpath d='M8 20h8'/%3E%3Cpath d='M5 7h14'/%3E%3Cpath d='M2.5 14 5 7l2.5 7a2.6 2.6 0 0 1-5 0z'/%3E%3Cpath d='M16.5 14 19 7l2.5 7a2.6 2.6 0 0 1-5 0z'/%3E%3C/svg%3E");
+      --i-performance: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18a9 9 0 0 1 18 0'/%3E%3Cpath d='m12 18 4.5-6.5'/%3E%3Cpath d='M12 18v.01'/%3E%3C/svg%3E");
+      --i-ultra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7z'/%3E%3C/svg%3E");
+      --i-custom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10'/%3E%3Cpath d='M18 6h2'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Cpath d='M4 12h2'/%3E%3Cpath d='M10 12h10'/%3E%3Ccircle cx='8' cy='12' r='2'/%3E%3Cpath d='M4 18h10'/%3E%3Cpath d='M18 18h2'/%3E%3Ccircle cx='16' cy='18' r='2'/%3E%3C/svg%3E");
+      --i-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 3 3 5-6'/%3E%3C/svg%3E");
+      --i-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.5 20h19z'/%3E%3Cpath d='M12 10v4.5'/%3E%3Cpath d='M12 17.2v.01'/%3E%3C/svg%3E");
+      --i-flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h12l-2.5 4 2.5 4H5'/%3E%3C/svg%3E");
+      --i-code: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5'/%3E%3Cpath d='m16 7 5 5-5 5'/%3E%3C/svg%3E");
+      --i-user: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
+      --i-save: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='m7 11 5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E");
     }
     @media (prefers-color-scheme: dark) {
       html[data-theme="system"] {
@@ -128,34 +152,70 @@
       gap: 8px;
       padding: 8px 2px 16px;
     }
+    /* The name and the version get the room the two buttons leave, one line
+       each on a phone (checked at the Galaxy A32's 411 px). */
+    header .header-text {
+      min-width: 0;
+      flex: 1;
+    }
     header h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: clamp(17px, 4.9vw, 20px);
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.25;
     }
     header .subtitle {
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .header-actions {
       display: flex;
       gap: 8px;
+      flex: none;
     }
+    /* Everything that is tapped is at least 44 px high (and wide). */
     .icon-btn {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 12px;
-      padding: 8px 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 11px;
       font-size: 13px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       cursor: pointer;
     }
+    /* An icon: <span class="ic ic-NAME"> or, on a button, the class ic-NAME
+       alone (the icon is then drawn before the button's text, and stays when
+       the script changes that text). */
+    .ic, .icon-btn[class*="ic-"]::before, .btn-chip[class*="ic-"]::before, .sb-card .sb-title:not(.plain)::before {
+      content: "";
+      display: inline-block;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      background-color: currentColor;
+      -webkit-mask: var(--ic) center / contain no-repeat;
+      mask: var(--ic) center / contain no-repeat;
+    }
+    .btn-chip[class*="ic-"]::before { width: 16px; height: 16px; }
+    .ic-power { --ic: var(--i-power); } .ic-refresh { --ic: var(--i-refresh); } .ic-restart { --ic: var(--i-restart); }
+    .ic-soft { --ic: var(--i-soft); } .ic-ui { --ic: var(--i-ui); } .ic-recovery { --ic: var(--i-recovery); }
+    .ic-download { --ic: var(--i-download); } .ic-fastboot { --ic: var(--i-fastboot); } .ic-safe { --ic: var(--i-safe); }
+    .ic-default { --ic: var(--i-default); } .ic-battery { --ic: var(--i-battery); } .ic-balanced { --ic: var(--i-balanced); }
+    .ic-performance { --ic: var(--i-performance); } .ic-ultra { --ic: var(--i-ultra); } .ic-custom { --ic: var(--i-custom); }
+    .ic-ok { --ic: var(--i-ok); } .ic-warn { --ic: var(--i-warn); } .ic-flag { --ic: var(--i-flag); }
+    .ic-code { --ic: var(--i-code); } .ic-user { --ic: var(--i-user); } .ic-save { --ic: var(--i-save); }
     .icon-btn.primary {
       background: var(--accent-soft);
       border-color: transparent;
@@ -171,7 +231,8 @@
       border: 1px solid var(--btn-border, var(--border));
       color: var(--text);
       border-radius: 10px;
-      padding: 8px 12px;
+      min-height: 44px;
+      padding: 8px 14px;
       font-size: 13px;
       font-weight: 600;
       display: inline-flex;
@@ -219,9 +280,11 @@
       margin-bottom: 12px;
       color: var(--text);
     }
-    .sb-card .sb-title { color: var(--bad); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+    .sb-card .sb-title { color: var(--bad); font-weight: 700; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .sb-card .sb-title:not(.plain) { --ic: var(--i-warn); }
+    .sb-card .sb-title:not(.plain)::before { width: 18px; height: 18px; }
     .sb-card .sb-body { font-size: 13px; line-height: 1.5; }
-    .sb-card .sb-ack { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+    .sb-card .sb-ack { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; font-size: 14px; font-weight: 600; }
     .sb-card .sb-ack input { width: 20px; height: 20px; accent-color: var(--bad); flex: none; }
     .sb-card .sb-dismiss { margin-top: 10px; }
     .sb-card .btn-chip.danger { border-color: var(--bad); color: var(--bad); }
@@ -250,6 +313,8 @@
       border-color: var(--border);
       color: var(--text);
     }
+    .status-banner > .ic { margin-top: 1px; }
+    .status-banner > .ic:not([class*="ic-"]) { display: none; }
     .status-title {
       font-weight: 700;
       font-size: 15px;
@@ -308,7 +373,7 @@
     }
     .pill {
       display: inline-block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
@@ -381,12 +446,12 @@
     .app-name { font-size: 14px; font-weight: 600; }
     .app-pkg { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, monospace; word-break: break-all; }
     .app-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
-    .nav-btn span { font-size: 11px; }
+    .nav-btn span { font-size: 12px; }
     /* update: channel select, progress bar, live log, modal window */
     .kup-sel {
       background: var(--surface-alt); color: var(--text);
       border: 1px solid var(--btn-border, var(--border)); border-radius: 10px;
-      padding: 8px 12px; font-size: 13px; flex: 0 1 190px;
+      min-height: 44px; padding: 8px 12px; font-size: 13px; flex: 0 1 190px;
     }
     .kup-field {
       width: 100%; box-sizing: border-box; background: var(--surface-alt); color: var(--text);
@@ -630,7 +695,10 @@
       border: 2px solid var(--btn-border); background: transparent;
     }
     .plan-opt.active .plan-dot { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
-    .plan-name { font-weight: 600; font-size: 14px; }
+    .plan-box { flex: 1; min-width: 0; }
+    .plan-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .plan-name .ic { width: 18px; height: 18px; color: var(--text-muted); }
+    .plan-opt.active .plan-name .ic { color: var(--accent); }
     .plan-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .adv-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
@@ -650,12 +718,17 @@
     .dialog-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
     /* Restart menu */
     .sb-card .sb-title.plain { color: var(--text); }
+    /* A dialog that is a menu, not a warning: no red frame. */
+    .overlay .sb-card.calm { border-color: var(--border); }
     .power-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
     .power-item {
       -webkit-appearance: none; appearance: none; text-align: left; width: 100%;
+      display: flex; align-items: center; gap: 12px;
       background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
       padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit;
     }
+    .power-item .ic { color: var(--text-muted); }
+    .power-item .pi-text { flex: 1; min-width: 0; }
     .power-item:active { opacity: 0.75; }
     .power-item .pi-name { display: block; font-weight: 700; font-size: 14px; }
     .power-item .pi-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
@@ -710,19 +783,21 @@
 <body>
   <div class="container">
     <header>
-      <div>
+      <div class="header-text">
         <h1>A325X Aigis Companion</h1>
         <div class="subtitle" id="subtitle">a325x_aigis_najip_companion</div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="powerBtn" type="button" aria-haspopup="dialog">Restart</button>
-        <button class="icon-btn" id="refreshBtn" type="button">Refresh</button>
+        <!-- The power symbol is the one of the companion app. -->
+        <button class="icon-btn ic-power" id="powerBtn" type="button" aria-haspopup="dialog" aria-label="Restart menu" title="Restart menu"></button>
+        <button class="icon-btn ic-refresh" id="refreshBtn" type="button" aria-label="Refresh" title="Refresh"></button>
       </div>
     </header>
 
     <!-- HOME -->
     <section id="tab-home" class="tab-panel active">
       <div id="statusBanner" class="status-banner info">
+        <span class="ic" id="statusIc" aria-hidden="true"></span>
         <div>
           <div class="status-title" id="statusTitle">Checking the kernel…</div>
           <div class="status-desc" id="statusDesc"></div>
@@ -847,7 +922,7 @@
         <div class="card-title">Report a problem</div>
         <div class="setting-desc" style="margin-bottom:10px;">Opens a GitHub issue with your kernel, ROM, plan and a short log already filled in. Nothing is sent until you submit it yourself.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip primary" id="reportBtn">Report Issue</button>
+          <button type="button" class="btn-chip primary ic-flag" id="reportBtn">Report Issue</button>
         </div>
       </div>
 
@@ -855,7 +930,7 @@
         <div class="card-title">Developer</div>
         <div class="setting-desc" style="margin-bottom:10px;">Saves the full log (status, module log, kernel log) as a text file in Download.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip" id="saveLogBtn">Save log to Download</button>
+          <button type="button" class="btn-chip ic-save" id="saveLogBtn">Save log to Download</button>
         </div>
         <div class="log-box" id="saveLogOut" style="display:none;margin-top:10px;"></div>
       </div>
@@ -894,8 +969,8 @@
         <div class="card-title">Links</div>
         <div class="setting-desc" style="margin-bottom:10px;">Open the kernel's source or the author profile in your browser.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip primary" id="openRepoBtn">Kernel repository</button>
-          <button type="button" class="btn-chip" id="openUserBtn">GitHub Profile (@Najip)</button>
+          <button type="button" class="btn-chip primary ic-code" id="openRepoBtn">Kernel repository</button>
+          <button type="button" class="btn-chip ic-user" id="openUserBtn">GitHub Profile (@Najip)</button>
         </div>
       </div>
     </section>
@@ -943,6 +1018,7 @@
     <!-- LUMIROM 9 (the nav button only shows on LumiROM) -->
     <section id="tab-lumi" class="tab-panel">
       <div id="lumiBanner" class="status-banner info">
+        <span class="ic" id="lumiIc" aria-hidden="true"></span>
         <div>
           <div class="status-title" id="lumiTitle">LumiROM 9 tuning</div>
           <div class="status-desc" id="lumiDesc">Checking…</div>
@@ -1021,7 +1097,7 @@
         </div>
         <div id="updLatestRows"></div>
         <div class="upd-win-actions">
-          <button type="button" class="btn-chip" id="updCheckBtn">Check for update</button>
+          <button type="button" class="btn-chip ic-refresh" id="updCheckBtn">Check for update</button>
           <button type="button" class="btn-chip primary" id="updDoBtn" style="display:none;"></button>
         </div>
       </div>
@@ -1083,8 +1159,8 @@
 
   <!-- Restart menu: pick a restart, then confirm it. -->
   <div id="powerOverlay" class="overlay">
-    <div class="sb-card" role="dialog" aria-modal="true" aria-labelledby="powerTitle">
-      <div class="sb-title plain" id="powerTitle">Restart menu</div>
+    <div class="sb-card calm" role="dialog" aria-modal="true" aria-labelledby="powerTitle">
+      <div class="sb-title plain"><span class="ic ic-power" id="powerIc" aria-hidden="true"></span><span id="powerTitle">Restart menu</span></div>
       <div class="sb-body" id="powerPick">
         <div class="power-list" id="powerList"></div>
       </div>
@@ -1326,11 +1402,13 @@
     var ok = kernelOk();
     var banner = document.getElementById("statusBanner");
     banner.className = "status-banner " + (ok ? "ok" : "bad");
+    document.getElementById("statusIc").className = "ic " + (ok ? "ic-ok" : "ic-warn");
     document.getElementById("statusTitle").textContent = ok ? "Kernel recognised" : "This is not the A325X Aigis kernel by Najip";
     document.getElementById("statusDesc").textContent = ok
       ? (st.KERNEL || "") + (st.ROM ? " · " + st.ROM : "")
       : "The module only works on that kernel and changes nothing here (" + (st.KERNEL_REASON || "kernel not recognised") + "). Get the kernel from " + REPO_URL;
-    document.getElementById("subtitle").textContent = MODID + (st.VERSION ? " · " + st.VERSION : "") + (st.DEMO ? " · demo" : "");
+    // The version first: on a narrow screen the end of the line is cut off.
+    document.getElementById("subtitle").textContent = (st.VERSION ? st.VERSION + " · " : "") + (st.DEMO ? "demo · " : "") + MODID;
 
     // Two SUSFS modules at once fight over the same settings.
     var mods = st.SUSFS_MODULES ? st.SUSFS_MODULES.split("|") : [];
@@ -1346,8 +1424,12 @@
       b.type = "button";
       b.disabled = !ok;
       b.appendChild(el("span", "plan-dot"));
-      var box = el("span");
-      box.appendChild(el("div", "plan-name", p.name));
+      var box = el("span", "plan-box");
+      // The plan's icon (ic-<plan id>) at the end of the name's line.
+      var name = el("div", "plan-name");
+      name.appendChild(el("span", null, p.name));
+      name.appendChild(el("span", "ic ic-" + p.id));
+      box.appendChild(name);
       box.appendChild(el("div", "plan-desc", p.desc));
       b.appendChild(box);
       b.addEventListener("click", function () { choosePlan(p.id); });
@@ -1900,14 +1982,14 @@
   // The script decides which restarts this phone has ("reboot list") and does
   // them through Android's own shutdown. Two steps: pick one, then confirm.
   var REBOOTS = [
-    { id: "system", name: "Restart", desc: "A normal restart.", ask: "Restart the phone now?" },
-    { id: "soft", name: "Restart Android only", desc: "Android starts again, the kernel keeps running. Quicker than a full restart.", ask: "Restart Android now? Open apps are closed." },
-    { id: "ui", name: "Restart SystemUI", desc: "Only the status bar, quick settings and lock screen start again.", ask: "Restart SystemUI now? The screen flickers for a moment." },
-    { id: "recovery", name: "Recovery", desc: "Restarts into the recovery (TWRP or Samsung's), to flash or wipe.", ask: "Restart into the recovery now?" },
-    { id: "download", name: "Download mode", desc: "Samsung's download mode, for Odin on a PC.", ask: "Restart into download mode now? To leave it again, hold Volume down and Power for about 7 seconds." },
-    { id: "fastboot", name: "Fastboot", desc: "Fastboot inside the recovery (fastbootd), for a PC.", ask: "Restart into fastboot now?" },
-    { id: "safe", name: "Safe mode", desc: "One start with the apps you installed turned off. The restart after that is normal again.", ask: "Restart into safe mode now?" },
-    { id: "off", name: "Power off", desc: "Turns the phone off.", ask: "Turn the phone off now?" }
+    { id: "system", icon: "restart", name: "Restart", desc: "A normal restart.", ask: "Restart the phone now?" },
+    { id: "soft", icon: "soft", name: "Restart Android only", desc: "Android starts again, the kernel keeps running. Quicker than a full restart.", ask: "Restart Android now? Open apps are closed." },
+    { id: "ui", icon: "ui", name: "Restart SystemUI", desc: "Only the status bar, quick settings and lock screen start again.", ask: "Restart SystemUI now? The screen flickers for a moment." },
+    { id: "recovery", icon: "recovery", name: "Recovery", desc: "Restarts into the recovery (TWRP or Samsung's), to flash or wipe.", ask: "Restart into the recovery now?" },
+    { id: "download", icon: "download", name: "Download mode", desc: "Samsung's download mode, for Odin on a PC.", ask: "Restart into download mode now? To leave it again, hold Volume down and Power for about 7 seconds." },
+    { id: "fastboot", icon: "fastboot", name: "Fastboot", desc: "Fastboot inside the recovery (fastbootd), for a PC.", ask: "Restart into fastboot now?" },
+    { id: "safe", icon: "safe", name: "Safe mode", desc: "One start with the apps you installed turned off. The restart after that is normal again.", ask: "Restart into safe mode now?" },
+    { id: "off", icon: "power", name: "Power off", desc: "Turns the phone off.", ask: "Turn the phone off now?" }
   ];
   var powerPicked = null;
   function powerStep(target) {
@@ -1917,6 +1999,7 @@
     document.getElementById("powerOkBtn").style.display = target ? "" : "none";
     document.getElementById("powerBackBtn").style.display = target ? "" : "none";
     document.getElementById("powerTitle").textContent = target ? target.name : "Restart menu";
+    document.getElementById("powerIc").className = "ic ic-" + (target ? target.icon : "power");
     if (!target) return;
     document.getElementById("powerConfirmText").textContent = target.ask;
     // SystemUI alone does not end a running test.
@@ -1930,8 +2013,11 @@
       var b = el("button", "power-item");
       b.type = "button";
       b.setAttribute("data-target", t.id);
-      b.appendChild(el("span", "pi-name", t.name));
-      b.appendChild(el("span", "pi-desc", t.desc));
+      b.appendChild(el("span", "ic ic-" + t.icon));
+      var text = el("span", "pi-text");
+      text.appendChild(el("span", "pi-name", t.name));
+      text.appendChild(el("span", "pi-desc", t.desc));
+      b.appendChild(text);
       b.addEventListener("click", function () { powerStep(t); });
       list.appendChild(b);
     });
@@ -2311,6 +2397,7 @@
     var okAll = okRom && kernelOk();
     var banner = document.getElementById("lumiBanner");
     banner.className = "status-banner " + (okAll ? "ok" : "bad");
+    document.getElementById("lumiIc").className = "ic " + (okAll ? "ic-ok" : "ic-warn");
     document.getElementById("lumiTitle").textContent = okRom ? "LumiROM " + (lu.LUMI_VERSION || "") + " — supported" : "LumiROM " + (lu.LUMI_VERSION || st.LUMI_VERSION || "") + " is not supported";
     document.getElementById("lumiDesc").textContent = !okRom
       ? "This tab is made for LumiROM 9.x only: its settings come from tests on LumiROM 9 and may not fit older or newer releases. Nothing here is applied."
