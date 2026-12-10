@@ -24,6 +24,8 @@ Environment (set by the workflow's pick job):
   VALHALL_GPU, AIGIS_COMPILER, BRANCH
 
 Writes to $GITHUB_OUTPUT:
+  app           true when the companion app is built and bundled: a kernel
+                built now has the control it talks to (test fix app-control)
   matrix        JSON list for the build job, one entry per kernel that has
                 work to do (source, commits, hook "inline", network fix,
                 kit_id, kernel_release, build_nomount, first)
@@ -178,7 +180,7 @@ def main():
         summary(f"- {note}")
     nomount_mode = e.get("NOMOUNT_MODE", "lkm")
     nomount_ref = e.get("NOMOUNT_REF", "master")
-    out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "",
+    out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "", "app": "false",
            "checkout_sha": e.get("GITHUB_SHA", ""), "build_kernel": "false",
            "collect_sources": "", "collect_runs": "{}"}
     entries = []
@@ -303,6 +305,10 @@ def main():
     xx = next((x for x in entries if x["source"] == "aigis-xxksu"), {})
     out["xxksu_ref"] = xx.get("ksu_ref", "") if xx.get("build_kernel") == "true" else ""
     out["xxksu_fallback_ref"] = xx.get("ksu_fallback_ref", "") if out["xxksu_ref"] else ""
+    # The companion app is built and put into the kernel ZIPs when a kernel
+    # built now has the control it talks to (test fix "app-control").
+    out["app"] = str(any(x["build_kernel"] == "true" and "app-control" in x.get("test_fixes", "").split()
+                         for x in entries)).lower()
     out["matrix"] = json.dumps(matrix, separators=(",", ":"))
     out["build_any"] = str(bool(matrix)).lower()
     emit(out)

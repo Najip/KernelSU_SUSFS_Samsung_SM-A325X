@@ -208,6 +208,82 @@ jobs:
       xxksu_manager: ${{ steps.plan.outputs.xxksu_manager }}
       xxksu_ref: ${{ steps.plan.outputs.xxksu_ref }}
       xxksu_fallback_ref: ${{ steps.plan.outputs.xxksu_fallback_ref }}
+      app: ${{ steps.plan.outputs.app }}
+
+  # The companion app (companion-app/, needs no root). Built only when a
+  # kernel of this run has the control it talks to (test fix app-control);
+  # the build job then puts the APK into the kernel ZIP, which installs it.
+  app:
+    name: Companion app (APK)
+    needs: pick
+    if: needs.pick.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            companion-app
+            anykernel
+            scripts/build_companion_app.sh
+            scripts/test_installers.sh
+            patches/kernel/0006-a325x-app-control.patch
+          sparse-checkout-cone-mode: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The repo has no Gradle wrapper (no program file checked in): Gradle
+      # itself comes from here, in a fixed version.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Test the installer snippets of the kernel ZIP
+        run: bash scripts/test_installers.sh
+
+      - name: Build and check the app
+        env:
+          # The release signing key. Without these secrets the APK is a
+          # test build signed with this runner's debug key (...-testkey.apk).
+          APP_KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          APP_KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=$(bash scripts/build_companion_app.sh "$RUNNER_TEMP/companion-app")
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+          {
+            echo "### Companion app: \`$(basename "$apk")\`"
+            echo '```'
+            cat "$RUNNER_TEMP/companion-app/app-info.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK_PATH }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the APK for the kernel ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: companion-app
+          path: ${{ runner.temp }}/companion-app/
+          if-no-files-found: error
+          retention-days: 30
 
   manager:
     name: List manager APKs
@@ -323,8 +399,10 @@ jobs:
 
   build:
     name: ${{ matrix.source }} - ${{ matrix.build_kernel == 'true' && 'Build kernel' || 'Build the NoMount module' }}
-    needs: pick
-    if: needs.pick.outputs.build_any == 'true'
+    needs: [pick, app]
+    # The app job is skipped in most runs: that must not skip this job, a
+    # failed or cancelled one must.
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.build_any == 'true' && (needs.app.result == 'success' || needs.app.result == 'skipped') }}
     runs-on: ${{ needs.pick.outputs.runner }}
     strategy:
       fail-fast: false
@@ -491,11 +569,21 @@ jobs:
         if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         run: bash scripts/build_companion_bin.sh
 
+      - name: Download the companion app
+        if: env.BUILD_KERNEL == 'true' && needs.app.result == 'success' && contains(format(' {0} ', matrix.test_fixes), ' app-control ')
+        uses: actions/download-artifact@v8
+        with:
+          name: companion-app
+          path: ${{ env.BUILD_WORK }}/companion-app
+
       - name: Make flashable ZIP
         id: package
         if: env.BUILD_KERNEL == 'true'
         run: |
           set -euo pipefail
+          # The companion app, when this run built one for this kernel.
+          apk=$(ls "$BUILD_WORK"/companion-app/A325X-Companion-App-*.apk 2>/dev/null | head -n1 || true)
+          [[ -z "$apk" ]] || export APP_APK=$apk
           bash scripts/package_zip.sh 2>&1 | tee -a "$BUILD_LOG"
           name=$(cat "$PACKAGE_DIR/zip-name.txt")
           echo "ZIP_PATH=$PACKAGE_DIR/$name.zip" >> "$GITHUB_ENV"
@@ -671,6 +759,7 @@ jobs:
             ${{ env.PACKAGE_DIR }}/SHA256SUMS.txt
             ${{ env.PACKAGE_DIR }}/nomount/
             ${{ env.PACKAGE_DIR }}/companion/
+            ${{ env.PACKAGE_DIR }}/app/
           retention-days: 30
 
       - name: Keep the NoMount files for the promoted build
