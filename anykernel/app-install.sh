@@ -18,6 +18,9 @@ app_to_download() {
   local d= hot=$2;
   for d in $([ "$hot" = 1 ] && echo /sdcard/Download /data/media/0/Download || echo /data/media/0/Download /sdcard/Download); do
     [ -d "$d" ] || continue;
+    # What is there under that name goes first: a link left there would
+    # otherwise be followed, and this runs as root.
+    rm -f "$d/@APP_FILE@" 2>/dev/null;
     cp -f "$1" "$d/@APP_FILE@" 2>/dev/null || continue;
     case "$d" in
       /data/media/*)
@@ -34,6 +37,7 @@ app_to_download() {
   # to this ZIP, when that is a real folder (SD card, USB stick).
   d=$(dirname "$ZIPFILE" 2>/dev/null);
   case "$d" in ""|.|/|/sideload|/tmp|/tmp/*|/dev/*|/data/local/tmp*) return 1;; esac;
+  rm -f "$d/@APP_FILE@" 2>/dev/null;
   cp -f "$1" "$d/@APP_FILE@" 2>/dev/null || return 1;
   APP_DEST="the folder this ZIP is in ($d)";
   return 0;
@@ -92,6 +96,7 @@ app_install() {
       *)
         # Could not be installed (for example another signing key): put the
         # APK where it can be found and installed by hand.
+        rm -f "/sdcard/Download/@APP_FILE@" 2>/dev/null
         cp -f $apk "/sdcard/Download/@APP_FILE@" 2>/dev/null \
           && /system/bin/log -t a325x_companion "app not installed; APK copied to Download" ;;
     esac

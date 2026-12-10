@@ -143,6 +143,21 @@ one_shell() {
   isfile "$f/data/media/0/Download/$APP_FILE" "recovery, no root: APK in Download"
   nofile "$f/data/adb/service.d/a325x-companion-app.sh" "recovery, no root: no boot script"
   want "$(cat "$f/calls" 2>/dev/null)" "media_rw_data_file" "recovery, no root: storage label"
+  #    A link left in Download under the APK's name is replaced, not
+  #    followed: the file it points to stays as it was.
+  sandbox "$f"; mkdir -p "$f/data/adb" "$f/data/media/0/Download"
+  echo keep > "$f/victim"; ln -s "$f/victim" "$f/data/media/0/Download/$APP_FILE"
+  run "$f" 0 "$(snippet "$app" "$f" 0)" >/dev/null
+  if [[ "$(cat "$f/victim")" == keep ]]; then ok; else bad "a link in Download was followed"; fi
+  if [[ -f "$f/data/media/0/Download/$APP_FILE" && ! -L "$f/data/media/0/Download/$APP_FILE" ]]; then ok; else bad "a link in Download was not replaced by the APK"; fi
+  #    The same for the copy the boot script makes when the install fails.
+  sandbox "$f"; mkdir -p "$f/data/adb" "$f/sdcard/Download"
+  run "$f" 0 "$(snippet "$app" "$f" 1)" >/dev/null
+  echo "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]" > "$f/pm_answer"
+  echo keep > "$f/victim"; ln -s "$f/victim" "$f/sdcard/Download/$APP_FILE"
+  printf 'sleep() { return 0; }\n. "%s"\nwait\n' "$f/data/adb/service.d/a325x-companion-app.sh" > "$f/boot.sh"
+  ( cd "$f" && "${SH[@]}" "$f/boot.sh" >/dev/null 2>&1 ) || true
+  if [[ "$(cat "$f/victim")" == keep && ! -L "$f/sdcard/Download/$APP_FILE" ]]; then ok; else bad "boot script followed a link in Download"; fi
 
   # 8. Recovery, no root, storage not readable (not decrypted): next to the
   #    ZIP when that is a real folder; else the user is told where to get it.
