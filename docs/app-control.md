@@ -15,7 +15,7 @@ This page is for anyone who wants to check what the companion app and its kernel
 
 | No-root kernel | Root kernel |
 | --- | --- |
-| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch, power plan list"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out"> |
+| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch, power plan list"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: a plan chosen here is set by the module"> |
 
 | Ultra performance on | A kernel without the control |
 | --- | --- |
@@ -103,7 +103,9 @@ On a root kernel the companion module does the restart, the normal way.
 
 The companion module (root) writes `agent 1` to the file and keeps it open. From then on the kernel sets no limit and restarts nothing by itself: a request is stored, the module (asleep in `wait`) is woken and carries it out with its own code, then tells the kernel what is active. So the module and the kernel never both write the limits. When the module stops, the kernel answers by itself again.
 
-In the app, on a root kernel, the plan list is greyed out and points to the module. The ultra switch, the tile and the power menu work.
+In the app, on a root kernel with the module attached, everything works: plans, the ultra switch, the tile and the power menu. A plan chosen in the app is carried out by the module (with its heat guard), and the module says which plan is in use, so the app and the module's WebUI always show the same one. The WebUI notices a plan set from the app within a few seconds. The module's Custom plan is chosen in the WebUI only; the app then shows "Custom" as the active plan.
+
+On a root kernel where the module is not running (not installed, turned off), the plan list is greyed out: the ultra switch, the tile and the power menu still work, done by the kernel itself.
 
 ## What runs at boot
 

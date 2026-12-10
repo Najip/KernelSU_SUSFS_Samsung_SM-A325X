@@ -4,16 +4,16 @@ A small Android app for the A325X Aigis kernels of this repo. It needs **no root
 
 What it does:
 
-- **Power plan** (no-root kernel): Default, Battery saver, Balanced, Performance.
+- **Power plan**: Default, Battery saver, Balanced, Performance. On the no-root kernel the kernel sets it; on a root kernel the companion module does.
 - **Ultra performance**: a switch in the app and a quick settings tile ("control center"). Works with and without root.
 - **Power menu** (top right): restart, recovery, download mode, power off. On a root kernel also fastboot, safe mode, Android-only restart and SystemUI restart.
 - **Report an issue**: opens the bug report form in the browser with the kernel, ROM and plan filled in.
 
 | No-root kernel | Root kernel | Ultra on | Another kernel |
 | --- | --- | --- | --- |
-| <img src="../docs/images/app-no-root.png" width="200" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="../docs/images/app-root.png" width="200" alt="The app on a root kernel: the plan list is greyed out"> | <img src="../docs/images/app-no-root-ultra.png" width="200" alt="The app with ultra performance switched on"> | <img src="../docs/images/app-other-kernel.png" width="200" alt="The app on a kernel without the control"> |
+| <img src="../docs/images/app-no-root.png" width="200" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="../docs/images/app-root.png" width="200" alt="The app on a root kernel: a plan chosen here is set by the module"> | <img src="../docs/images/app-no-root-ultra.png" width="200" alt="The app with ultra performance switched on"> | <img src="../docs/images/app-other-kernel.png" width="200" alt="The app on a kernel without the control"> |
 
-On a **root kernel** the plan list is greyed out: the companion module (root manager) has the plans, with more of them and the heat guard. The app is then only the ultra switch, the tile and the power menu.
+On a **root kernel** the companion module carries out the plan you choose in the app (with its heat guard), and both always show the same plan. The module's Custom plan is chosen in the module. If the module is not running, the plan list is greyed out; the ultra switch, the tile and the power menu still work.
 
 On a kernel **without the control** (any other kernel) the app only shows that, and "Report an issue".
 

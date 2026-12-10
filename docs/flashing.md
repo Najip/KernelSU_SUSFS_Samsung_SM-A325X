@@ -43,7 +43,7 @@ The companion app (only with a kernel built with `app-control`):
 
 | No-root kernel | Root kernel |
 |---|---|
-| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out"> |
+| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: a plan chosen here is set by the module"> |
 
 Each picture is one screen of the Galaxy A32 4G (1080 x 2400 pixels at 420 dpi), dark theme, without Android's status bar. Drawn on a PC from the real WebUI page and the app's own layout, not photographed on a phone.
 

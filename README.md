@@ -31,11 +31,11 @@ Every root kernel ZIP installs the **companion module**: power plans with a heat
 |---|---|---|
 | <img src="docs/images/webui-home.png" width="250" alt="The module's WebUI, Home: status and the power plan list"> | <img src="docs/images/webui-restart.png" width="250" alt="The module's WebUI: the restart menu with restart, recovery, download mode, safe mode and power off"> | <img src="docs/images/webui-advanced.png" width="250" alt="The module's WebUI, Advanced: charging and the Custom plan's values"> |
 
-The **companion app** needs no root: power plans on the [no-root kernel](docs/kernels.md#no-root) (a third flavor without any root, built on request), an ultra performance switch with a quick settings tile, and a power menu. It is a test for now: only a kernel built with the test fix `app-control` has the part it talks to. Everything about it: [The companion app and the kernel control](docs/app-control.md).
+The **companion app** needs no root: power plans, an ultra performance switch with a quick settings tile, and a power menu. On the [no-root kernel](docs/kernels.md#no-root) (a third flavor without any root, built on request) the kernel sets the plan; on a root kernel the module does, and the app and the module show the same plan. It is a test for now: only a kernel built with the test fix `app-control` has the part it talks to. Everything about it: [The companion app and the kernel control](docs/app-control.md).
 
 | No-root kernel | Root kernel |
 |---|---|
-| <img src="docs/images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="docs/images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out and points to the module"> |
+| <img src="docs/images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="docs/images/app-root.png" width="250" alt="The app on a root kernel: a plan chosen here is set by the module"> |
 
 Each picture is one screen of the Galaxy A32 4G (1080 x 2400 pixels at the phone's 420 dpi), in the dark theme and without Android's status bar. They are drawn on a PC from the real WebUI page and the app's own layout; no phone was used for them.
 
