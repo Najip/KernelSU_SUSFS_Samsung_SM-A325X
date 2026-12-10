@@ -369,7 +369,10 @@
       font-weight: 600;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       text-align: right;
-      word-break: break-all;
+      /* Wrap between words; break inside a word only when there is no space
+         to break at (a very long value), never mid-word otherwise. */
+      word-break: normal;
+      overflow-wrap: anywhere;
     }
     .pill {
       display: inline-block;
@@ -1443,7 +1446,7 @@
       ["GPU now", mhz(st.GPU_NOW)],
       ["GPU range", (st.GPU_FLOOR === "unsupported" ? "no floor" : mhz(st.GPU_FLOOR)) + " – " + mhz(st.GPU_CEIL)],
       ["GPU headroom", st.NOW_gpu_margin ? st.NOW_gpu_margin + " %" : "–"],
-      ["Touch boost (MediaTek)", st.LUMI_STATE === "supported" ? "never triggered by this ROM" : touchText(st.NOW_touch)],
+      ["Touch boost (MediaTek)", st.LUMI_STATE === "supported" ? "never triggered by this ROM" : touchText(st.NOW_touch), "prose"],
       ["CPU speed-up wait", rampText(st.NOW_ramp)],
       ["CPU temperature", degC(st.TEMP_CPU)],
       ["Battery temperature", degC(st.TEMP_BATT)],
