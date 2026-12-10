@@ -1,9 +1,11 @@
 package io.github.najip.a325x.companion
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.Switch
@@ -55,6 +57,7 @@ class MainScreen(
             val row = inflater.inflate(R.layout.row_plan, list, false)
             row.findViewById<TextView>(R.id.planTitle).setText(plan.title)
             row.findViewById<TextView>(R.id.planText).setText(plan.text)
+            row.findViewById<ImageView>(R.id.planIcon).setImageResource(plan.icon)
             row.setOnClickListener { actions.choosePlan(plan.id) }
             list.addView(row)
             planRows[plan.id] = row
@@ -108,6 +111,9 @@ class MainScreen(
             val chosen = !status.rootKernel && status.base == id
             row.isSelected = chosen
             row.findViewById<RadioButton>(R.id.planRadio).isChecked = chosen
+            // The chosen plan's icon in the accent colour, like its frame.
+            row.findViewById<ImageView>(R.id.planIcon).imageTintList =
+                ColorStateList.valueOf(context.getColor(if (chosen) R.color.accent else R.color.text_muted))
             row.isEnabled = !status.rootKernel
             row.isClickable = !status.rootKernel
             row.alpha = if (status.rootKernel) DISABLED_ALPHA else 1f

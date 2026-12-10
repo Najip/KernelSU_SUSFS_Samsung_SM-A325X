@@ -136,8 +136,10 @@ class MainActivity : Activity() {
             return
         }
         val popup = PopupMenu(this, anchor)
+        // Each restart with its icon (a popup menu hides icons unless told).
+        popup.setForceShowIcon(true)
         targets.forEachIndexed { index, target ->
-            popup.menu.add(Menu.NONE, index, index, target.title)
+            popup.menu.add(Menu.NONE, index, index, target.title).setIcon(target.icon)
         }
         popup.setOnMenuItemClickListener { item ->
             confirmReboot(targets[item.itemId])
