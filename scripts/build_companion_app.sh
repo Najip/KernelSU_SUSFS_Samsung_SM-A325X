@@ -66,7 +66,12 @@ perms=$(sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" <<<"$badging" | LC_
   echo "The APK's permissions changed: $perms(expected only RECEIVE_BOOT_COMPLETED)" >&2; exit 1; }
 
 "${tools}apksigner" verify "$apk" >&2 || { echo "The APK's signature is not valid" >&2; exit 1; }
-signer=$("${tools}apksigner" verify --print-certs "$apk" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+# What stands before "certificate SHA-256 digest: <hex>" differs between
+# build tools ("Signer #1" up to 36, "V2 Signer:" from 37, and another form
+# for a rotated key): take the first such line, whatever it starts with.
+signer=$("${tools}apksigner" verify --print-certs "$apk" 2>/dev/null \
+  | awk -F'certificate SHA-256 digest: ' 'NF>1&&!seen{print $2; seen=1}')
+[[ "$signer" =~ ^[0-9a-f]{64}$ ]] || { echo "Could not read the APK's signing certificate (apksigner prints it another way?)" >&2; exit 1; }
 
 name=A325X-Companion-App-v${version}${suffix}.apk
 rm -f "$out"/A325X-Companion-App-*.apk
