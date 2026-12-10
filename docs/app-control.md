@@ -17,7 +17,17 @@ This page is for anyone who wants to check what the companion app and its kernel
 | --- | --- |
 | ![The app on a no-root kernel: status, ultra switch, power plan list](images/app-no-root.png) | ![The app on a root kernel: the plan list is greyed out](images/app-root.png) |
 
+| Ultra performance on | A kernel without the control |
+| --- | --- |
+| ![The app with ultra performance switched on](images/app-no-root-ultra.png) | ![The app on a kernel without the control: only a note and Report an issue](images/app-other-kernel.png) |
+
 Drawn on a PC from the app's own layout (see [companion-app/README.md](../companion-app/README.md)); the power menu opens from the symbol at the top right.
+
+On a root kernel the plans and the full restart menu are in the companion module's WebUI:
+
+| Home | Restart menu |
+| --- | --- |
+| <img src="images/webui-home.png" width="250" alt="The module's WebUI, Home: status and the power plan list"> | <img src="images/webui-restart.png" width="250" alt="The module's WebUI: the restart menu"> |
 
 ## Status
 

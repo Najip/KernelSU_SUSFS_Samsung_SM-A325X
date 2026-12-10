@@ -50,5 +50,6 @@
 | `configs/nomount-integrate.config` | Turns on NoMount built into the kernel (`integrate`) |
 | `configs/` | Config fragments merged after the tree's own fragments |
 | `docs/` | These pages (the README sources table is the only part updated automatically) |
+| `docs/images/` | Pictures for the README and these pages. `app-*.png`: the companion app, drawn by its screenshot task (see `companion-app/README.md`). `webui-*.png`: the companion module's WebUI page in Chrome on a PC (412 px wide, dark theme), with the module's own script working on a folder that stands in for the phone |
 
 My older builds (before BakaSU) and their files are in the [`xxksu` branch](../../../tree/xxksu). xxKSU itself is built on `main` again since 2026-11-26.

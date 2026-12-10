@@ -31,6 +31,22 @@ After writing the kernel, the ZIP also checks your modules (when `/data` is moun
 
 - **Companion app** (only kernel ZIPs built with the test fix `app-control`): the ZIP carries the app's APK and installs it where it can. Flashed in Android (root manager, kernel flasher app): at once. Flashed in recovery on a root kernel: at the next boot, by a one-time script in `/data/adb/service.d` that removes itself (the way Magisk installs its app). Flashed in recovery on the no-root kernel: nothing may install an app there, so the APK is copied to your **Download** folder; tap it in My Files and choose Install. To keep the ZIP from installing it, make the empty file `/data/adb/a325x_companion/no_app`. More: [The companion app and the kernel control](app-control.md).
 
+### What the companion module and the app look like
+
+The module's WebUI (root manager > the module > WebUI):
+
+| Home | Restart menu | Advanced |
+|---|---|---|
+| <img src="images/webui-home.png" width="250" alt="The module's WebUI, Home: status and the power plan list"> | <img src="images/webui-restart.png" width="250" alt="The module's WebUI: the restart menu"> | <img src="images/webui-advanced.png" width="250" alt="The module's WebUI, Advanced: charging and the Custom plan's values"> |
+
+The companion app (only with a kernel built with `app-control`):
+
+| No-root kernel | Root kernel |
+|---|---|
+| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out"> |
+
+Drawn on a PC from the real WebUI page and the app's own layout (dark theme), not photographed on a phone.
+
 ## The no-root kernel
 
 `A325X-Aigis-NoRoot-...zip` is flashed the same way, from a custom recovery. It has no root manager, so step 3 does not apply, and it installs none of the modules above: nothing on the phone could load them. Before it writes anything, a Valhall GPU build checks that the ROM has the r32p1 GPU drivers and stops if not (see [Kernel details](kernels.md#no-root)). Root modules of an earlier root kernel are left where they are and do nothing.

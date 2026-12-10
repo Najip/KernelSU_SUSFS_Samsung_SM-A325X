@@ -23,6 +23,22 @@ This repo stores no kernel source. The GitHub Actions workflows download every s
 
 Details: [Kernel details](docs/kernels.md).
 
+## Companion module and app
+
+Every root kernel ZIP installs the **companion module**: power plans with a heat guard, a Custom plan, a few kernel settings, a restart menu, logs and a pre-filled bug report. It has a WebUI that opens from the root manager and changes nothing until you pick a plan. More: [Flashing](docs/flashing.md).
+
+| Home | Restart menu | Advanced |
+|---|---|---|
+| <img src="docs/images/webui-home.png" width="250" alt="The module's WebUI, Home: status and the power plan list"> | <img src="docs/images/webui-restart.png" width="250" alt="The module's WebUI: the restart menu with restart, recovery, download mode, safe mode and power off"> | <img src="docs/images/webui-advanced.png" width="250" alt="The module's WebUI, Advanced: charging and the Custom plan's values"> |
+
+The **companion app** needs no root: power plans on the [no-root kernel](docs/kernels.md#no-root) (a third flavor without any root, built on request), an ultra performance switch with a quick settings tile, and a power menu. It is a test for now: only a kernel built with the test fix `app-control` has the part it talks to. Everything about it: [The companion app and the kernel control](docs/app-control.md).
+
+| No-root kernel | Root kernel |
+|---|---|
+| <img src="docs/images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="docs/images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out and points to the module"> |
+
+The pictures are drawn on a PC, in the dark theme, from the real WebUI page and the app's own layout; no phone was used for them.
+
 ## Why there are two root flavors
 
 This kernel started with xxKSU. On 2026-11-23 it moved to BakaSU only, and xxKSU was dropped after backslashxx's `backslashxx/KernelSU` repository was taken down. That was too quick: backslashxx kept improving xxKSU's kernel side inside the [ximi-mojito kernel tree (`personal` branch)](https://github.com/ximi-mojito/android_kernel_xiaomi_mojito/tree/personal).
@@ -77,6 +93,7 @@ Upstream repos and branches are set in `scripts/sources.conf`.
 | [Commit modes and releases](docs/commit-modes.md) | `Latest`, `Verified`, `Promoted`, pre-releases and full Releases |
 | [Upstream check](docs/upstream-check.md) | The automatic check for new upstream commits, and which commits it ignores |
 | [Flashing and logs](docs/flashing.md) | Flashing, the NoMount check in the flasher, collecting phone logs and shortening build logs |
+| [The companion app and the kernel control](docs/app-control.md) | The no-root app and its kernel part: what it can do, who may use it, how to check it |
 | [Repo layout](docs/repo-layout.md) | What each file and folder in this repo is |
 | [Licenses](docs/licenses.md) | This repo's license and the license of every upstream part |
 
