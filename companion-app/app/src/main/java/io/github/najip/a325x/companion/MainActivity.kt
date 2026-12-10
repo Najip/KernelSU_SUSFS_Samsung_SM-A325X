@@ -114,7 +114,9 @@ class MainActivity : Activity() {
 
     private fun choosePlan(id: String) {
         val now = status ?: return
-        if (!now.allowed || now.rootKernel) return
+        // On a root kernel only with the companion module attached: it
+        // carries the plan out (and keeps it over a restart itself).
+        if (!now.allowed || (now.rootKernel && !now.agent)) return
         ask("plan $id") { after ->
             if (!after.agent) Saved.setPlan(this, after.base)
         }

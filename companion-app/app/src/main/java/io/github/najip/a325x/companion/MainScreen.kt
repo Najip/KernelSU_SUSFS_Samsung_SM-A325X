@@ -18,8 +18,11 @@ import android.widget.TextView
  *
  * What is shown depends on the kernel:
  *  - no-root kernel: the plan list can be used; the kernel sets the plan.
- *  - root kernel: the plan list is greyed out (the companion module has
- *    it); the ultra switch and the power menu still work.
+ *  - root kernel with the companion module attached: the plan list can be
+ *    used too; the module carries the plan out and says which one is in
+ *    use, so the app and the module always show the same plan.
+ *  - root kernel without the module attached: the plan list is greyed out;
+ *    the ultra switch and the power menu still work.
  *  - a kernel without the control, or one that did not accept the app:
  *    one card that says so, and "Report an issue".
  */
@@ -105,18 +108,28 @@ class MainScreen(
             movingSwitch = false
         }
 
-        // On a root kernel the plan belongs to the companion module.
-        text(R.id.planNote).setText(if (status.rootKernel) R.string.plans_root_note else R.string.plans_noroot_note)
+        // On a root kernel the plan belongs to the companion module: with the
+        // module attached a tap here is handed to it, and the row that is
+        // marked is the plan the module says it has (none of them for its
+        // Custom plan or while ultra is on). Without the module: no plans.
+        val canChoose = !status.rootKernel || status.agent
+        text(R.id.planNote).setText(
+            when {
+                !status.rootKernel -> R.string.plans_noroot_note
+                status.agent -> R.string.plans_module_note
+                else -> R.string.plans_root_note
+            }
+        )
         for ((id, row) in planRows) {
-            val chosen = !status.rootKernel && status.base == id
+            val chosen = canChoose && status.base == id
             row.isSelected = chosen
             row.findViewById<RadioButton>(R.id.planRadio).isChecked = chosen
             // The chosen plan's icon in the accent colour, like its frame.
             row.findViewById<ImageView>(R.id.planIcon).imageTintList =
                 ColorStateList.valueOf(context.getColor(if (chosen) R.color.accent else R.color.text_muted))
-            row.isEnabled = !status.rootKernel
-            row.isClickable = !status.rootKernel
-            row.alpha = if (status.rootKernel) DISABLED_ALPHA else 1f
+            row.isEnabled = canChoose
+            row.isClickable = canChoose
+            row.alpha = if (canChoose) 1f else DISABLED_ALPHA
         }
     }
 

@@ -29,7 +29,8 @@
 
     <!-- Plans -->
     <string name="plans_title">Power plan</string>
-    <string name="plans_root_note">This kernel has root. Choose the power plan in the companion module (root manager &gt; A325X Aigis Najip Companion). The module has more plans and the heat guard.</string>
+    <string name="plans_root_note">This kernel has root, and the companion module is not running. Start it or choose the power plan there (root manager &gt; A325X Aigis Najip Companion).</string>
+    <string name="plans_module_note">The companion module sets the plan you choose here, with its heat guard. The app and the module always show the same plan. Custom is set in the module.</string>
     <string name="plans_noroot_note">Without root the kernel sets the limits itself. The module\'s quicker CPU ramp and heat guard need root and are not part of these plans.</string>
     <string name="plan_default">Default</string>
     <string name="plan_default_text">The kernel and the ROM as they come. Nothing is limited.</string>

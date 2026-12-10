@@ -78,7 +78,7 @@ class ScreenshotTest {
 
     private fun shot(name: String, present: Boolean, status: String?) {
         val view = paparazzi.inflate<View>(R.layout.activity_main)
-        MainScreen(view, paparazzi.layoutInflater, kernel, "0.1.0", nothing)
+        MainScreen(view, paparazzi.layoutInflater, kernel, "0.2.0", nothing)
             .render(present, status?.let(KernelStatus::parse))
         hideScrollBars(view)
         paparazzi.snapshot(view, name)
@@ -107,6 +107,14 @@ class ScreenshotTest {
         "version=1\nroot=1\nallowed=1\nagent=1\nplan=performance\nultra=0\nreq=0 \n" +
             "reboot=system recovery download fastboot safe soft ui off\n" +
             "plans=default battery balanced performance ultra\ncpu_temp=44900\ngpu_khz=663000\n",
+    )
+
+    @Test
+    fun rootKernelNoModule() = shot(
+        "root-no-module", true,
+        "version=1\nroot=1\nallowed=1\nagent=0\nplan=default\nbase=default\nultra=0\n" +
+            "reboot=system recovery download off\nplans=default battery balanced performance ultra\n" +
+            "cpu_temp=44900\ngpu_khz=663000\n",
     )
 
     @Test
