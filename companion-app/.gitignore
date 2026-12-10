@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.jks
+*.keystore
+# Pictures drawn by -Pscreenshots (kept in docs/images instead).
+app/src/test/snapshots/

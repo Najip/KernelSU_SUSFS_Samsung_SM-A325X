@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Power symbol: an open circle with a line through the gap. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3 L12,12"
+        android:strokeColor="@color/text"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M7.05,7.05 A7,7 0 1,0 16.95,7.05"
+        android:strokeColor="@color/text"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+</vector>

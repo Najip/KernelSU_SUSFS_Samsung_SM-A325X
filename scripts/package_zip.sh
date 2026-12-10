@@ -26,10 +26,21 @@ else
 fi
 
 read_json() { python3 -c "import json,sys; d=json.load(open('$INFO_DIR/sources.json')); print(d$1)"; }
-susfs=$(read_json '["susfs"]["version"]')
-ksu_tag=$(read_json '["ksu"].get("tag", "")')
-ksu_ver=$(read_json '["ksu"].get("ksu_version", "")')
-if [[ -n "$ksu_tag" && "$ksu_tag" != none && "$ksu_tag" != unknown ]]; then
+# The "No root" flavor (aigis-noroot): no root module and no SUSFS, so
+# sources.json has neither, and the ZIP installs no root modules.
+NOROOT=false
+[[ "$ROOT_FLAVOR" == noroot ]] && NOROOT=true
+if [[ "$NOROOT" == true ]]; then
+  [[ "$(read_json '.get("flavor", "")')" == noroot ]] || { echo "sources.json is not of a no-root build" >&2; exit 1; }
+  susfs= ksu_tag= ksu_ver=
+else
+  susfs=$(read_json '["susfs"]["version"]')
+  ksu_tag=$(read_json '["ksu"].get("tag", "")')
+  ksu_ver=$(read_json '["ksu"].get("ksu_version", "")')
+fi
+if [[ "$NOROOT" == true ]]; then
+  root_ver=
+elif [[ -n "$ksu_tag" && "$ksu_tag" != none && "$ksu_tag" != unknown ]]; then
   # v3.3.1-mojito-20261124-a6e6d9b6 -> v3.3.1-mojito, so the banner fits 42 columns.
   root_ver=$(sed -E 's/-[0-9]{8}-[0-9a-f]{7,}$//' <<<"$ksu_tag")
 elif [[ -n "$ksu_ver" ]]; then
@@ -40,8 +51,12 @@ fi
 kshort=$(read_json '["kernel"]["commit"][:8]')
 # Root module (BakaSU or xxKSU): its short commit, b<sha> / x<sha> in the name.
 # (The sources.json key "ksu" means the root module of the kernel.)
-xshort=$(read_json '["ksu"]["commit"][:8]')
-if [[ "$ROOT_FLAVOR" == xxksu ]]; then rletter=x; else rletter=b; fi
+if [[ "$NOROOT" == true ]]; then
+  xshort=; rletter=n
+else
+  xshort=$(read_json '["ksu"]["commit"][:8]')
+  if [[ "$ROOT_FLAVOR" == xxksu ]]; then rletter=x; else rletter=b; fi
+fi
 repo_sha=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
 release=$(cat "$OUT_DIR/include/config/kernel.release")
 # Kernel ID: the same for every build of this exact kernel; the NoMount module
@@ -52,7 +67,12 @@ suffix=
 [[ "${VALHALL_GPU:-false}" == true ]] && suffix=$suffix-vgpu
 [[ "${KERNEL_SOURCE%-*}" == aigis && "$KERNEL_TOOLCHAIN" == aosp ]] && suffix=$suffix-aospclang
 NOMOUNT_MODE=${NOMOUNT_MODE:-lkm}
+[[ "$NOROOT" == true ]] && NOMOUNT_MODE=no
 [[ "$NOMOUNT_MODE" == integrate ]] && suffix=$suffix-nm
+# A build with test fixes is another kernel than the normal build of the same
+# commits: its ZIP name says so.
+test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null || echo "${TEST_FIXES:-}")
+[[ -n "${test_names// /}" ]] && suffix=$suffix-test
 case "$NOMOUNT_MODE" in
   integrate)
     nomount_line="built into the kernel ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"]'))"
@@ -67,9 +87,16 @@ case "$NOMOUNT_MODE" in
     nomount_short="not included"
     ;;
 esac
-name="${KERNEL_LABEL}-${ROOT_NAME}-SUSFS-${susfs}-${date}-k${kshort}-${rletter}${xshort}${suffix}"
+if [[ "$NOROOT" == true ]]; then
+  # No SUSFS version and no root module commit to name.
+  name="${KERNEL_LABEL}-${ROOT_NAME}-${date}-k${kshort}${suffix}"
+  kernel_string="${KERNEL_LABEL} ${release} no-root${suffix}"
+else
+  name="${KERNEL_LABEL}-${ROOT_NAME}-SUSFS-${susfs}-${date}-k${kshort}-${rletter}${xshort}${suffix}"
+  kernel_string="${KERNEL_LABEL} ${release} ${ROOT_NAME} SUSFS ${susfs}${suffix}"
+fi
 
-sed -i "s|^kernel\.string=.*|kernel.string=${KERNEL_LABEL} ${release} ${ROOT_NAME} SUSFS ${susfs}${suffix}|" "$ak3/anykernel.sh"
+sed -i "s|^kernel\.string=.*|kernel.string=${kernel_string}|" "$ak3/anykernel.sh"
 # Banner. The ASCII phone art is only legible in a monospace log (recovery/TWRP).
 # The root manager's in-app log is not monospace, so the art breaks there and a
 # plain info box (banner-app) is shown instead. The switch goes into the kernel
@@ -78,14 +105,22 @@ sed -i "s|^kernel\.string=.*|kernel.string=${KERNEL_LABEL} ${release} ${ROOT_NAM
 # BOOTMODE is not set and ui_print only exists after ak3-core.sh is sourced.
 if [[ -f "$ROOT/anykernel/banner" ]]; then
   kver=${release%% *}
-  sed -e "s|@KVER@|${kver}|g" -e "s|@ROOT@|${ROOT_NAME}|g" -e "s|@ROOTVER@|${root_ver}|g" \
-    -e "s|@SUSFS@|${susfs}|g" -e "s|@NOMOUNT@|${nomount_short}|g" \
+  if [[ "$NOROOT" == true ]]; then
+    banner_root=" No root | no KernelSU, no SUSFS"
+    banner_nm=" Root modules: none (use the companion app)"
+  else
+    banner_root=" ${ROOT_NAME} ${root_ver} | SUSFS ${susfs}"
+    banner_nm=" NoMount: ${nomount_short}"
+  fi
+  sed -e "s|@KVER@|${kver}|g" -e "s#^ @ROOT@ @ROOTVER@ .*#${banner_root}#" \
+    -e "s#^ NoMount: @NOMOUNT@.*#${banner_nm}#" \
     "$ROOT/anykernel/banner" > "$ak3/banner"
+  if grep -q '@[A-Z]*@' "$ak3/banner"; then echo "banner: a placeholder was not filled in" >&2; exit 1; fi
   printf '%s\n' \
     "==========================================" \
     " A32 4G (SM-A325F/M/N) | MT6768 | ${kver}" \
-    " ${ROOT_NAME} ${root_ver} | SUSFS ${susfs}" \
-    " NoMount: ${nomount_short}" \
+    "$banner_root" \
+    "$banner_nm" \
     "==========================================" > "$ak3/banner-app"
   python3 - "$ak3/META-INF/com/google/android/update-binary" <<'PY2' || rm -f "$ak3/banner-app"
 import sys
@@ -133,9 +168,68 @@ else:
     sys.exit("anykernel.sh: no single '## end boot install' or '## end install' line")
 PY
 }
+# add_before_boot <file>: put a snippet right before the kernel is unpacked
+# and written (the one "dump_boot;" line that is not commented out), so it can
+# still stop the install with the boot partition untouched.
+add_before_boot() {
+  python3 - "$ak3/anykernel.sh" "$1" <<'PY'
+import re, sys
+p, add = sys.argv[1], open(sys.argv[2]).read()
+s = open(p).read()
+hits = re.findall(r"(?m)^dump_boot;.*$", s)
+if len(hits) != 1:
+    sys.exit("anykernel.sh: no single 'dump_boot;' line")
+open(p, "w").write(s.replace(hits[0], add.strip("\n") + "\n" + hits[0], 1))
+PY
+}
+# Each add_after_boot puts its snippet right after the marker, so the snippet
+# added first runs last. The companion app comes last of all: it is added
+# first (see "Companion app" below for what it does).
+app_line="not included"
+rm -rf "$PACKAGE_DIR/app"
+if [[ -n "${APP_APK:-}" ]]; then
+  [[ -s "$APP_APK" ]] || { echo "APP_APK=$APP_APK: no such file" >&2; exit 1; }
+  # Not "grep -q": it stops reading at the first match, unzip then dies while
+  # still writing, and with pipefail a good file is called bad now and then.
+  unzip -l "$APP_APK" | grep 'AndroidManifest.xml' >/dev/null || { echo "$APP_APK is not an Android app" >&2; exit 1; }
+  app_file=$(basename "$APP_APK")
+  [[ "$app_file" =~ ^[A-Za-z0-9._-]+\.apk$ ]] || { echo "APK name '$app_file': letters, digits and . _ - only" >&2; exit 1; }
+  mkdir "$ak3/app"
+  cp "$APP_APK" "$ak3/app/$app_file"
+  sed -e "s|@APP_FILE@|$app_file|g" -e "s|@APP_ROOT@|$([[ "$NOROOT" == true ]] && echo 0 || echo 1)|g" \
+    "$ROOT/anykernel/app-install.sh" > "$work/app-install.sh"
+  if grep -q '@[A-Z_]*@' "$work/app-install.sh"; then echo "app-install.sh: a placeholder was not filled in" >&2; exit 1; fi
+  add_after_boot "$work/app-install.sh"
+  grep -q '^app_install;' "$ak3/anykernel.sh"
+  mkdir -p "$PACKAGE_DIR/app"
+  cp "$APP_APK" "$PACKAGE_DIR/app/$app_file"
+  app_line="$app_file, installed while flashing when Android runs or a root manager is there; else copied to the Download folder"
+fi
+if [[ "$NOROOT" == true ]]; then
+  # No root: nothing could load a root module, so none is installed (no
+  # NoMount check, no JPEG + BBR fix module, no companion module). The ZIP
+  # tells the user so and what that means on this ROM.
+  sed -e "s|@VALHALL@|$([[ "${VALHALL_GPU:-false}" == true ]] && echo 1 || echo 0)|g" \
+    "$ROOT/anykernel/noroot-install.sh" > "$work/noroot-install.sh"
+  awk '/^## ---- before the kernel is written$/ {part = "pre"; next}
+       /^## ---- after the kernel is written$/ {part = "post"; next}
+       part == "pre" {print > pre} part == "post" {print > post}' \
+    pre="$work/noroot-pre.sh" post="$work/noroot-post.sh" "$work/noroot-install.sh"
+  [[ -s "$work/noroot-pre.sh" && -s "$work/noroot-post.sh" ]]
+  add_after_boot "$work/noroot-post.sh"
+  grep -q '^noroot_note;' "$ak3/anykernel.sh"
+else
 sed -e "s|@KERNEL_ID@|$kernel_id|" -e "s|@KERNEL_RELEASE@|$release|" -e "s|@NOMOUNT_MODE@|${NOMOUNT_MODE:-lkm}|" \
   "$ROOT/anykernel/nomount-check.sh" > "$work/nomount-check.sh"
 add_after_boot "$work/nomount-check.sh"
+fi
+if [[ "$NOROOT" == true ]]; then
+  # The ROM check and the no-root check that uses it run before the kernel
+  # is written (snippets added with add_before_boot run in the order added).
+  add_before_boot "$ROOT/anykernel/rom-check.sh"
+  add_before_boot "$work/noroot-pre.sh"
+  grep -q '^noroot_precheck;' "$ak3/anykernel.sh"
+else
 # ROM check used by the module installers below. Put before the
 # "## end boot install" line, so it comes before every installer added after it.
 python3 - "$ak3/anykernel.sh" "$ROOT/anykernel/rom-check.sh" <<'PY'
@@ -149,20 +243,22 @@ for marker in ("## end boot install", "## end install"):
 else:
     sys.exit("anykernel.sh: no single '## end boot install' or '## end install' line")
 PY
-grep -q '^rom_check() {' "$ak3/anykernel.sh"
 grep -q '^nomount_check;' "$ak3/anykernel.sh"
-# Every zip: the JPEG + BBR fix module (mtk_mm access for apps; BBR by Juan, LumiROM).
+# Every root zip: the JPEG + BBR fix module (mtk_mm access for apps; BBR by Juan, LumiROM).
 cp -r "$ROOT/anykernel/jpeg-bbr" "$ak3/jpeg-bbr"
 add_after_boot "$ROOT/anykernel/jpeg-bbr-install.sh"
 grep -q '^jpeg_bbr_install;' "$ak3/anykernel.sh"
+fi
+grep -q '^rom_check() {' "$ak3/anykernel.sh"
 # Companion module (power plans, settings, logs; WebUI in the root manager):
 # inside every kernel ZIP unless COMPANION=false, and next to it as a module
 # ZIP of its own for the root manager. The copy in the kernel ZIP has no
 # installer files (META-INF, customize.sh): anykernel/companion-install.sh
 # puts it into /data/adb/modules itself.
 companion_line="not included"
+[[ "$NOROOT" == true ]] && companion_line="not included (a root module; this kernel has no root)"
 rm -rf "$PACKAGE_DIR/companion"
-if [[ "${COMPANION:-true}" == true ]]; then
+if [[ "${COMPANION:-true}" == true && "$NOROOT" != true ]]; then
   cver=$(sed -n 's/^version=//p' "$ROOT/anykernel/companion/module.prop")
   [[ -n "$cver" ]]
   mkdir "$ak3/companion"
@@ -198,12 +294,19 @@ fi
 [[ -z "${AK3_FROM_TREE:-}" ]] && gzip -n -9 -c "$IMAGE" > "$ak3/Image.gz"
 
 {
-  echo "${KERNEL_LABEL} ${ROOT_NAME} + SUSFS kernel"
+  if [[ "$NOROOT" == true ]]; then
+    echo "${KERNEL_LABEL} no-root kernel (no KernelSU, no SUSFS, no NoMount)"
+  else
+    echo "${KERNEL_LABEL} ${ROOT_NAME} + SUSFS kernel"
+  fi
   echo "Built: $(date -u '+%Y-%m-%d %H:%M UTC')"
   echo "Kernel release: $release"
   echo "Kernel ID (NoMount match): $kernel_id"
   echo "uname tag: ${KERNEL_TAG:-none}"
   echo "Kernel source: $(read_json '["kernel"]["repo"]') @ $(read_json '["kernel"]["commit"]') ($(read_json '["kernel"]["ref"]'))"
+  if [[ "$NOROOT" == true ]]; then
+    echo "Root: none. No KernelSU, SUSFS or NoMount option is in the config and none of their symbols is in the kernel (checked by scripts/build_kernel.sh)"
+  else
   echo "$ROOT_NAME: $(read_json '["ksu"]["repo"]') @ $(read_json '["ksu"]["commit"]') (KSU_VERSION $(read_json '["ksu"]["ksu_version"]'), latest tag $(read_json '["ksu"]["tag"]'))"
   fb=$(read_json '["ksu"].get("fallback_from", {}).get("commit", "")')
   if [[ -n "$fb" ]]; then
@@ -211,6 +314,7 @@ fi
     echo "$ROOT_NAME fallback: the newest $ROOT_NAME ${fbtag:-$fb} did not build, this kernel uses the last good $ROOT_NAME (above)"
   fi
   echo "SUSFS: $susfs from $(read_json '["susfs"]["repo"]') @ $(read_json '["susfs"]["commit"]') ($(read_json '["susfs"]["path"]'))"
+  fi
   echo "Build repo commit: $repo_sha"
   if [[ "${KERNEL_TOOLCHAIN:-aosp}" == zyc ]]; then
     echo "Toolchain: $(grep -m1 "clang version" "$OUT_DIR/toolchain-source.txt") (ZyC, Aigis CI setup: gcc wrappers, no LLVM=1, -w -pipe -O3, linker: ${KERNEL_LINKER:-lld})"
@@ -220,14 +324,19 @@ fi
   echo "AnyKernel3: $ak3_line"
   echo "GPU: $([[ "${VALHALL_GPU:-false}" == true ]] && echo 'Aigis Valhall r32p1 with Aigis GPU tuning' || echo 'stock A32 Bifrost r25p0')"
   echo "dtb: $dtb_line"
+  if [[ "$NOROOT" == true ]]; then
+    [[ "${VALHALL_GPU:-false}" != true ]] || echo "Valhall GPU drivers: must be in the ROM already (LumiROM 9.0.4 and newer); without root this ZIP cannot add them and stops before flashing when the ROM lacks them"
+    echo "Root modules: none installed (no root). The JPEG fix and BBR work only when the ROM has them itself"
+  else
   [[ -n "${VALHALL_DRIVERS_URL:-}" ]] && echo "Valhall GPU drivers module (only if your vendor lacks them): $VALHALL_DRIVERS_URL"
   echo "JPEG + BBR fix module $(sed -n 's/^version=//p' "$ROOT/anykernel/jpeg-bbr/module.prop") (apps get access to /dev/dma_heap/mtk_mm; BBR by Juan, LumiROM): installed to /data/adb/modules/a32-jpeg-bbr"
+  fi
   echo "Network fix (UDP GSO): $([[ "${NETWORK_FIX:-true}" == true ]] && echo applied || echo 'not applied')"
-  test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null || echo "${TEST_FIXES:-}")
   if [[ -n "${test_names// /}" ]]; then echo "TEST BUILD, fixes not yet proven on a phone: $test_names"; fi
-  echo "BakaSU hook style: SUSFS inline hooks (compile-time calls inside the kernel functions)"
+  [[ "$NOROOT" == true ]] || echo "BakaSU hook style: SUSFS inline hooks (compile-time calls inside the kernel functions)"
   echo "NoMount: $nomount_line"
   echo "Companion module: $companion_line"
+  echo "Companion app: $app_line"
   echo "Patches applied:"
   sed 's/^/  - /' "$INFO_DIR/applied-patches.txt"
   [[ -n "${GITHUB_RUN_ID:-}" ]] && echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -248,16 +357,30 @@ unzip -l "$zip_path" | grep 'META-INF/com/google/android/update-binary' >/dev/nu
 unzip -l "$zip_path" | grep 'tools/ak3-core.sh' >/dev/null
 unzip -p "$zip_path" anykernel.sh | sed -n 1p | grep -q '## module.prop restore$'
 if unzip -Z1 "$zip_path" | grep 'module\.prop$'; then echo "$zip_path has a module.prop: it would open as a module" >&2; exit 1; fi
-unzip -l "$zip_path" | grep 'jpeg-bbr/module.prop.in' >/dev/null
 [[ ! -f "$ak3/banner" ]] || unzip -l "$zip_path" | grep ' banner$' >/dev/null
-unzip -l "$zip_path" | grep 'jpeg-bbr/service.sh' >/dev/null
-[[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep 'companion/webroot/index.html' >/dev/null
+if [[ "$NOROOT" == true ]]; then
+  # No root module of any kind in the no-root ZIP.
+  if unzip -Z1 "$zip_path" | grep -E '^(jpeg-bbr|companion|nomount|valhall)/|module\.prop'; then
+    echo "$zip_path: a no-root ZIP must not carry a root module (above)" >&2; exit 1
+  fi
+  unzip -p "$zip_path" anykernel.sh | grep '^noroot_precheck;' >/dev/null
+  unzip -p "$zip_path" anykernel.sh | grep '^noroot_note;' >/dev/null
+else
+  unzip -l "$zip_path" | grep 'jpeg-bbr/module.prop.in' >/dev/null
+  unzip -l "$zip_path" | grep 'jpeg-bbr/service.sh' >/dev/null
+  [[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep 'companion/webroot/index.html' >/dev/null
+fi
+[[ -z "${APP_APK:-}" ]] || unzip -p "$zip_path" "app/$app_file" | cmp - "$APP_APK"
+# The install script must still be a valid shell script after all additions.
+unzip -p "$zip_path" anykernel.sh > "$work/anykernel-final.sh"
+sh -n "$work/anykernel-final.sh" || { echo "anykernel.sh in the ZIP has a syntax error" >&2; exit 1; }
 
 # Valhall GPU: the ZIP is replaced by the bundle, the same kernel + the Valhall
 # GPU drivers module installed into /data/adb/modules by the zip itself (one
 # flash). There is no kernel-only ZIP for Valhall builds.
 rm -f "$PACKAGE_DIR"/*-valhall.zip "$PACKAGE_DIR/zip-name-valhall.txt"
-if [[ -n "${VALHALL_DRIVERS_URL:-}" ]]; then
+# (Not for the no-root flavor: the drivers come as a root module.)
+if [[ -n "${VALHALL_DRIVERS_URL:-}" && "$NOROOT" != true ]]; then
   vzip="$work/valhall-module.zip"
   curl -fsSL --retry 3 -o "$vzip" "$VALHALL_DRIVERS_URL"
   echo "$VALHALL_DRIVERS_SHA256  $vzip" | sha256sum -c --quiet - \
@@ -299,5 +422,5 @@ cp "$INFO_DIR/sources.json" "$PACKAGE_DIR/sources.json"
 grep -q " $name.zip$" "$PACKAGE_DIR/SHA256SUMS.txt"
 echo "$name" > "$PACKAGE_DIR/zip-name.txt"
 cat "$PACKAGE_DIR/build-info.txt"
-echo "Created flashable ZIP: $zip_path$([[ -n "${VALHALL_DRIVERS_URL:-}" ]] && echo ' (kernel + Valhall GPU drivers module)')"
+echo "Created flashable ZIP: $zip_path$([[ -n "${VALHALL_DRIVERS_URL:-}" && "$NOROOT" != true ]] && echo ' (kernel + Valhall GPU drivers module)')"
 exit 0

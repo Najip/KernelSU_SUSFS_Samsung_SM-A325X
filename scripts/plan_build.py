@@ -4,7 +4,9 @@
   plan_build.py
 
 Environment (set by the workflow's pick job):
-  Only one kernel: Aigis with BakaSU (source aigis-bakasu).
+  ROOT_FLAVOR    the "Root flavor" choice: "Both (BakaSU + xxKSU)", BakaSU,
+                 xxKSU, or "No root" (source aigis-noroot: the plain kernel,
+                 no root module, no SUSFS, no NoMount; release type CI only)
   COMMIT_MODE    Latest, Verified or Promoted
   NM_ONLY        true = NoMount module only
   REUSE          (Upstream check) JSON, per kernel {"mode": kernel|nomount|reuse,
@@ -22,6 +24,8 @@ Environment (set by the workflow's pick job):
   VALHALL_GPU, AIGIS_COMPILER, BRANCH
 
 Writes to $GITHUB_OUTPUT:
+  app           true when the companion app is built and bundled: a kernel
+                built now has the control it talks to (test fix app-control)
   matrix        JSON list for the build job, one entry per kernel that has
                 work to do (source, commits, hook "inline", network fix,
                 kit_id, kernel_release, build_nomount, first)
@@ -138,7 +142,18 @@ def parse_reuse(text, sources, repo):
 def main():
     e = os.environ
     flavor = e.get("ROOT_FLAVOR", "Both (BakaSU + xxKSU)")
-    if e.get("RELEASE_TYPE") == "Release" or flavor.startswith("Both"):
+    noroot = flavor == "No root"
+    if noroot:
+        # The plain kernel. Not published yet and never mixed with the root
+        # kernels: its files stay on the run page until it is proven.
+        if e.get("RELEASE_TYPE", "CI") != "CI":
+            fail("No root is a new flavor: use release type CI (its files stay on the run page).")
+        if e.get("COMMIT_MODE", "Latest") != "Latest":
+            fail("No root has no verified commits yet: use commit mode Latest.")
+        if e.get("NM_ONLY") == "true" or e.get("REUSE", "").strip():
+            fail("No root has no NoMount module and keeps no earlier files: untick NoMount only and leave the reuse box empty.")
+        sources = ["aigis-noroot"]
+    elif e.get("RELEASE_TYPE") == "Release" or flavor.startswith("Both"):
         sources = ["aigis-bakasu", "aigis-xxksu"]
     elif flavor == "xxKSU":
         sources = ["aigis-xxksu"]
@@ -165,7 +180,7 @@ def main():
         summary(f"- {note}")
     nomount_mode = e.get("NOMOUNT_MODE", "lkm")
     nomount_ref = e.get("NOMOUNT_REF", "master")
-    out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "",
+    out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "", "app": "false",
            "checkout_sha": e.get("GITHUB_SHA", ""), "build_kernel": "false",
            "collect_sources": "", "collect_runs": "{}"}
     entries = []
@@ -264,7 +279,8 @@ def main():
                 "network_fix": e.get("NETWORK_FIX", "true"), "kernel_release": "",
                 "valhall_gpu": e.get("VALHALL_GPU", "false"),
                 "kernel_tag": e.get("KERNEL_TAG", ""),
-                "kit_id": kit, "build_nomount": str(nomount_mode == "lkm").lower(),
+                # No root: nothing could load a NoMount module.
+                "kit_id": kit, "build_nomount": str(nomount_mode == "lkm" and src != "aigis-noroot").lower(),
                 "build_kernel": str(kernel).lower(),
                 "test_fixes": " ".join(test),
             })
@@ -272,7 +288,7 @@ def main():
             out.update(collect_sources=" ".join(kept), collect_runs=json.dumps(kept, separators=(",", ":")))
 
     for x in entries:
-        x["ksu_hook"] = "inline" if x["source"] == "aigis-bakasu" else "manual"
+        x["ksu_hook"] = {"aigis-bakasu": "inline", "aigis-noroot": "none"}.get(x["source"], "manual")
         # Kept kernels: the test fixes that kernel was built with (its kit key).
         x.setdefault("test_fixes", "")
     matrix = [x for x in entries if x["build_kernel"] == "true" or x["build_nomount"] == "true"]
@@ -289,6 +305,10 @@ def main():
     xx = next((x for x in entries if x["source"] == "aigis-xxksu"), {})
     out["xxksu_ref"] = xx.get("ksu_ref", "") if xx.get("build_kernel") == "true" else ""
     out["xxksu_fallback_ref"] = xx.get("ksu_fallback_ref", "") if out["xxksu_ref"] else ""
+    # The companion app is built and put into the kernel ZIPs when a kernel
+    # built now has the control it talks to (test fix "app-control").
+    out["app"] = str(any(x["build_kernel"] == "true" and "app-control" in x.get("test_fixes", "").split()
+                         for x in entries)).lower()
     out["matrix"] = json.dumps(matrix, separators=(",", ":"))
     out["build_any"] = str(bool(matrix)).lower()
     emit(out)

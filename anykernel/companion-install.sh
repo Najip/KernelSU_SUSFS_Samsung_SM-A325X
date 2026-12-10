@@ -42,7 +42,14 @@ companion_install() {
   chcon -R u:object_r:system_file:s0 $mod 2>/dev/null;
   ui_print "Companion module $(sed -n 's/^version=//p' $mod/module.prop) installed$([ $off = 1 ] && echo ' (still turned off, as before)').";
   if [ $hot = 1 ]; then
-    [ $off = 1 ] || sh $mod/companion.sh scrub boot >/dev/null 2>&1;
+    if [ $off != 1 ]; then
+      sh $mod/companion.sh scrub boot >/dev/null 2>&1;
+      # Loops of the version before end, this version's start: the heat guard
+      # (if the plan in use has one) and the loop for the companion app's
+      # requests (only on a kernel with the app control).
+      sh $mod/companion.sh heatguard restart >/dev/null 2>&1;
+      sh $mod/companion.sh ctl restart >/dev/null 2>&1;
+    fi;
     ui_print " " "How to open it: in your root manager, find this module" "(A325X Aigis Najip Companion) and tap its WebUI (globe / Open)." "There you pick a power plan and turn the zygote heap scrub on/off" "(it is on by default). Ready now, no reboot needed for the module.";
   else
     ui_print " " "How to open it: reboot, then in your root manager find this" "module (A325X Aigis Najip Companion) and tap its WebUI (globe / Open)." "There you pick a power plan and manage the zygote heap scrub.";

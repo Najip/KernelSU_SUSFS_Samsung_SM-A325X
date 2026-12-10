@@ -31,6 +31,30 @@
       --radius: 16px;
       --top-inset: var(--window-inset-top, env(safe-area-inset-top, 0px));
       --bottom-inset: var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));
+      /* The icons: line drawings on a 24 x 24 grid, two units thick, made for
+         this page. Each is used as a mask, so it takes the colour of the text
+         beside it (.ic and the ic-<name> classes below). */
+      --i-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M7.05 7.05A7 7 0 1 0 16.95 7.05'/%3E%3C/svg%3E");
+      --i-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.27 9.93A8 8 0 0 1 18.93 8'/%3E%3Cpath d='M19.5 3.5v5h-5'/%3E%3Cpath d='M19.73 14.07A8 8 0 0 1 5.07 16'/%3E%3Cpath d='M4.5 20.5v-5h5'/%3E%3C/svg%3E");
+      --i-restart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-.75-3.38'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E");
+      --i-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 3 8l9 5 9-5z'/%3E%3Cpath d='m3 13 9 5 9-5'/%3E%3C/svg%3E");
+      --i-ui: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E");
+      --i-recovery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M9 7V4.5h6V7'/%3E%3Cpath d='M12 10.5v6'/%3E%3Cpath d='M9 13.5h6'/%3E%3C/svg%3E");
+      --i-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v8.5'/%3E%3Cpath d='m8.5 12.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+      --i-fastboot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='m7 9 3.5 3L7 15'/%3E%3Cpath d='M13 15h4'/%3E%3C/svg%3E");
+      --i-safe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 6v6c0 4.4 3 7.9 8 9 5-1.1 8-4.6 8-9V6z'/%3E%3C/svg%3E");
+      --i-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2.5' width='12' height='19' rx='2.5'/%3E%3Cpath d='M10.5 18h3'/%3E%3C/svg%3E");
+      --i-battery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='7.5' width='16' height='9' rx='2'/%3E%3Cpath d='M21.5 10.5v3'/%3E%3Cpath d='M6 10.5v3'/%3E%3C/svg%3E");
+      --i-balanced: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16'/%3E%3Cpath d='M8 20h8'/%3E%3Cpath d='M5 7h14'/%3E%3Cpath d='M2.5 14 5 7l2.5 7a2.6 2.6 0 0 1-5 0z'/%3E%3Cpath d='M16.5 14 19 7l2.5 7a2.6 2.6 0 0 1-5 0z'/%3E%3C/svg%3E");
+      --i-performance: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18a9 9 0 0 1 18 0'/%3E%3Cpath d='m12 18 4.5-6.5'/%3E%3Cpath d='M12 18v.01'/%3E%3C/svg%3E");
+      --i-ultra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7z'/%3E%3C/svg%3E");
+      --i-custom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10'/%3E%3Cpath d='M18 6h2'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Cpath d='M4 12h2'/%3E%3Cpath d='M10 12h10'/%3E%3Ccircle cx='8' cy='12' r='2'/%3E%3Cpath d='M4 18h10'/%3E%3Cpath d='M18 18h2'/%3E%3Ccircle cx='16' cy='18' r='2'/%3E%3C/svg%3E");
+      --i-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 3 3 5-6'/%3E%3C/svg%3E");
+      --i-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.5 20h19z'/%3E%3Cpath d='M12 10v4.5'/%3E%3Cpath d='M12 17.2v.01'/%3E%3C/svg%3E");
+      --i-flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h12l-2.5 4 2.5 4H5'/%3E%3C/svg%3E");
+      --i-code: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5'/%3E%3Cpath d='m16 7 5 5-5 5'/%3E%3C/svg%3E");
+      --i-user: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
+      --i-save: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='m7 11 5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E");
     }
     @media (prefers-color-scheme: dark) {
       html[data-theme="system"] {
@@ -128,34 +152,70 @@
       gap: 8px;
       padding: 8px 2px 16px;
     }
+    /* The name and the version get the room the two buttons leave, one line
+       each on a phone (checked at the Galaxy A32's 411 px). */
+    header .header-text {
+      min-width: 0;
+      flex: 1;
+    }
     header h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: clamp(17px, 4.9vw, 20px);
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1.25;
     }
     header .subtitle {
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .header-actions {
       display: flex;
       gap: 8px;
+      flex: none;
     }
+    /* Everything that is tapped is at least 44 px high (and wide). */
     .icon-btn {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 12px;
-      padding: 8px 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 11px;
       font-size: 13px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       cursor: pointer;
     }
+    /* An icon: <span class="ic ic-NAME"> or, on a button, the class ic-NAME
+       alone (the icon is then drawn before the button's text, and stays when
+       the script changes that text). */
+    .ic, .icon-btn[class*="ic-"]::before, .btn-chip[class*="ic-"]::before, .sb-card .sb-title:not(.plain)::before {
+      content: "";
+      display: inline-block;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      background-color: currentColor;
+      -webkit-mask: var(--ic) center / contain no-repeat;
+      mask: var(--ic) center / contain no-repeat;
+    }
+    .btn-chip[class*="ic-"]::before { width: 16px; height: 16px; }
+    .ic-power { --ic: var(--i-power); } .ic-refresh { --ic: var(--i-refresh); } .ic-restart { --ic: var(--i-restart); }
+    .ic-soft { --ic: var(--i-soft); } .ic-ui { --ic: var(--i-ui); } .ic-recovery { --ic: var(--i-recovery); }
+    .ic-download { --ic: var(--i-download); } .ic-fastboot { --ic: var(--i-fastboot); } .ic-safe { --ic: var(--i-safe); }
+    .ic-default { --ic: var(--i-default); } .ic-battery { --ic: var(--i-battery); } .ic-balanced { --ic: var(--i-balanced); }
+    .ic-performance { --ic: var(--i-performance); } .ic-ultra { --ic: var(--i-ultra); } .ic-custom { --ic: var(--i-custom); }
+    .ic-ok { --ic: var(--i-ok); } .ic-warn { --ic: var(--i-warn); } .ic-flag { --ic: var(--i-flag); }
+    .ic-code { --ic: var(--i-code); } .ic-user { --ic: var(--i-user); } .ic-save { --ic: var(--i-save); }
     .icon-btn.primary {
       background: var(--accent-soft);
       border-color: transparent;
@@ -171,7 +231,8 @@
       border: 1px solid var(--btn-border, var(--border));
       color: var(--text);
       border-radius: 10px;
-      padding: 8px 12px;
+      min-height: 44px;
+      padding: 8px 14px;
       font-size: 13px;
       font-weight: 600;
       display: inline-flex;
@@ -188,6 +249,7 @@
       opacity: 0.75;
     }
     .btn-chip.locked { opacity: 0.45; }
+    .btn-chip.danger { border-color: var(--bad); color: var(--bad); }
     @media (prefers-reduced-motion: reduce) { .prog-cli { scroll-behavior: auto; } }
     .link-quiet { background: transparent; border: none; color: var(--text-muted); text-decoration: underline; font-size: 12px; padding: 6px 0 0; cursor: pointer; text-align: left; }
     .btn-chip:disabled {
@@ -218,9 +280,11 @@
       margin-bottom: 12px;
       color: var(--text);
     }
-    .sb-card .sb-title { color: var(--bad); font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+    .sb-card .sb-title { color: var(--bad); font-weight: 700; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .sb-card .sb-title:not(.plain) { --ic: var(--i-warn); }
+    .sb-card .sb-title:not(.plain)::before { width: 18px; height: 18px; }
     .sb-card .sb-body { font-size: 13px; line-height: 1.5; }
-    .sb-card .sb-ack { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+    .sb-card .sb-ack { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; font-size: 14px; font-weight: 600; }
     .sb-card .sb-ack input { width: 20px; height: 20px; accent-color: var(--bad); flex: none; }
     .sb-card .sb-dismiss { margin-top: 10px; }
     .sb-card .btn-chip.danger { border-color: var(--bad); color: var(--bad); }
@@ -249,6 +313,8 @@
       border-color: var(--border);
       color: var(--text);
     }
+    .status-banner > .ic { margin-top: 1px; }
+    .status-banner > .ic:not([class*="ic-"]) { display: none; }
     .status-title {
       font-weight: 700;
       font-size: 15px;
@@ -307,7 +373,7 @@
     }
     .pill {
       display: inline-block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
@@ -368,7 +434,8 @@
       line-height: 1.45;
     }
     /* custom plan and LumiROM tab */
-    .cus-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .cus-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+    .cus-row .setting-desc { flex: 0 0 100%; }
     .cus-row:first-child { border-top: none; }
     .cus-row .setting-title { font-size: 14px; }
     .cus-row .kup-sel { flex: 0 0 150px; max-width: 150px; }
@@ -379,12 +446,12 @@
     .app-name { font-size: 14px; font-weight: 600; }
     .app-pkg { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, monospace; word-break: break-all; }
     .app-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
-    .nav-btn span { font-size: 11px; }
+    .nav-btn span { font-size: 12px; }
     /* update: channel select, progress bar, live log, modal window */
     .kup-sel {
       background: var(--surface-alt); color: var(--text);
       border: 1px solid var(--btn-border, var(--border)); border-radius: 10px;
-      padding: 8px 12px; font-size: 13px; flex: 0 1 190px;
+      min-height: 44px; padding: 8px 12px; font-size: 13px; flex: 0 1 190px;
     }
     .kup-field {
       width: 100%; box-sizing: border-box; background: var(--surface-alt); color: var(--text);
@@ -628,7 +695,10 @@
       border: 2px solid var(--btn-border); background: transparent;
     }
     .plan-opt.active .plan-dot { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
-    .plan-name { font-weight: 600; font-size: 14px; }
+    .plan-box { flex: 1; min-width: 0; }
+    .plan-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .plan-name .ic { width: 18px; height: 18px; color: var(--text-muted); }
+    .plan-opt.active .plan-name .ic { color: var(--accent); }
     .plan-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .adv-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
@@ -646,26 +716,88 @@
     .overlay .sb-card ul { margin: 8px 0 0; padding-left: 18px; }
     .overlay .sb-card li { margin-bottom: 4px; }
     .dialog-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    /* Restart menu */
+    .sb-card .sb-title.plain { color: var(--text); }
+    /* A dialog that is a menu, not a warning: no red frame. */
+    .overlay .sb-card.calm { border-color: var(--border); }
+    .power-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .power-item {
+      -webkit-appearance: none; appearance: none; text-align: left; width: 100%;
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit;
+    }
+    .power-item .ic { color: var(--text-muted); }
+    .power-item .pi-text { flex: 1; min-width: 0; }
+    .power-item:active { opacity: 0.75; }
+    .power-item .pi-name { display: block; font-weight: 700; font-size: 14px; }
+    .power-item .pi-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    .bench-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    .bench-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 12px; padding: 4px 4px 6px; border-bottom: 1px solid var(--border); }
+    .bench-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+    .bench-table td small { display: block; color: var(--text-muted); font-size: 11.5px; }
     .dev-only { display: none; }
     body.dev-on .dev-only { display: block; }
+    /* Heat guard check: a picture of the test; the terminal is behind "Show details".
+       Nothing on this card moves by itself (no animation, no transition): the
+       test measures what the phone draws, and a page that redraws many times a
+       second is a load of its own. */
+    .hc-now { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 12px; }
+    .hc-now-title { font-size: 15px; font-weight: 700; }
+    .hc-now-pct { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 600; font-size: 13px; }
+    .hc-live { font-size: 12.5px; color: var(--text-muted); margin-top: 7px; font-variant-numeric: tabular-nums; min-height: 18px; }
+    .hc-steps { list-style: none; margin: 10px 0 0; padding: 0; }
+    .hc-step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
+    .hc-step:first-child { border-top: none; }
+    .hc-dot { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-muted); box-sizing: border-box; }
+    .hc-step.done .hc-dot { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+    .hc-step.skip .hc-dot { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+    .hc-step.now .hc-dot { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .hc-step-name { font-weight: 600; }
+    .hc-step.wait .hc-step-name { color: var(--text-muted); font-weight: 500; }
+    .hc-step-res { display: block; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-top: 1px; }
+    #heatFill { transition: none; }
+    .hc-note { font-size: 13px; line-height: 1.4; margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--warn-soft); color: var(--text); border: 1px solid var(--border); }
+    .hc-more { margin-top: 8px; }
+    .hc-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+    .hc-more > summary::-webkit-details-marker { display: none; }
+    .hc-more > summary::before { content: "\25B8"; display: inline-block; }
+    .hc-more[open] > summary::before { transform: rotate(90deg); }
+    .hc-more .prog-cli { margin-top: 2px; }
+    .hc-verdict { font-size: 15px; font-weight: 700; margin-top: 12px; line-height: 1.35; }
+    .hc-cmp { margin-top: 6px; }
+    .hc-cmp-row { padding: 9px 0; border-top: 1px solid var(--border); }
+    .hc-cmp-row:first-child { border-top: none; }
+    .hc-cmp-name { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    .hc-bar { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .hc-bar-label { flex: 0 0 76px; color: var(--text-muted); }
+    .hc-bar-track { flex: 1 1 auto; height: 10px; border-radius: 5px; background: var(--surface-alt); overflow: hidden; }
+    .hc-bar-fill { height: 100%; border-radius: 5px; background: var(--info); min-width: 3px; }
+    .hc-bar.guard .hc-bar-fill { background: var(--accent); }
+    .hc-bar-val { flex: 0 0 92px; text-align: right; font-weight: 600; }
+    .hc-file { font-size: 12px; color: var(--text-muted); margin-top: 10px; overflow-wrap: anywhere; }
     .kv-val { font-variant-numeric: tabular-nums; }
+    .kv-val.kv-prose { font-family: inherit; word-break: normal; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
+      <div class="header-text">
         <h1>A325X Aigis Companion</h1>
         <div class="subtitle" id="subtitle">a325x_aigis_najip_companion</div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="refreshBtn" type="button">Refresh</button>
+        <!-- The power symbol is the one of the companion app. -->
+        <button class="icon-btn ic-power" id="powerBtn" type="button" aria-haspopup="dialog" aria-label="Restart menu" title="Restart menu"></button>
+        <button class="icon-btn ic-refresh" id="refreshBtn" type="button" aria-label="Refresh" title="Refresh"></button>
       </div>
     </header>
 
     <!-- HOME -->
     <section id="tab-home" class="tab-panel active">
       <div id="statusBanner" class="status-banner info">
+        <span class="ic" id="statusIc" aria-hidden="true"></span>
         <div>
           <div class="status-title" id="statusTitle">Checking the kernel…</div>
           <div class="status-desc" id="statusDesc"></div>
@@ -681,6 +813,25 @@
         <div class="card-title">Power plan</div>
         <div class="setting-desc">Sets CPU and GPU limits. It is applied now and again at every boot.</div>
         <div class="plan-list" id="planList"></div>
+        <div class="setting-desc" style="margin-top:10px;">Heat guard: with every plan except Default, the CPU's top speed is lowered a little while the chip is within 3.5 °C of the kernel's heat limit (80 °C), so that limit, which drops all cores to 850 MHz, is not hit. Measured on LumiROM 9 with all cores busy for a minute: the limit was on 1% of the time instead of 31%, and about 5% more work got done on about 5% less current. The speed is steadier; the phone does not get cooler. Not measured in games yet. Custom has a switch for it.</div>
+      </div>
+
+      <!-- Plan test: shown on ROMs the plans were not tuned on (or in developer mode). -->
+      <div class="card" id="benchCard" style="display:none;">
+        <div class="card-title">Test the plans on your ROM</div>
+        <div class="setting-desc" id="benchIntro">The plans were tuned on LumiROM 9. This test measures them on your ROM in about 10 minutes, so they can be checked and adjusted for it. Then send the result as a GitHub issue: nothing is sent until you submit it there yourself.</div>
+        <div id="benchProg" class="prog" style="display:none;">
+          <div class="prog-head"><span id="benchProgLabel"></span><span id="benchProgPct" class="prog-pct"></span></div>
+          <div class="prog-bar"><div id="benchProgFill" class="prog-fill"></div></div>
+          <pre id="benchLog" class="prog-cli"></pre>
+        </div>
+        <div id="benchResult" style="display:none;margin-top:10px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button type="button" class="btn-chip primary" id="benchStartBtn">Start the test</button>
+          <button type="button" class="btn-chip primary" id="benchSendBtn" style="display:none;">Send results</button>
+          <button type="button" class="btn-chip" id="benchSaveBtn" style="display:none;">Save as file</button>
+          <button type="button" class="btn-chip danger" id="benchStopBtn" style="display:none;">Stop</button>
+        </div>
       </div>
 
       <div class="card">
@@ -771,7 +922,7 @@
         <div class="card-title">Report a problem</div>
         <div class="setting-desc" style="margin-bottom:10px;">Opens a GitHub issue with your kernel, ROM, plan and a short log already filled in. Nothing is sent until you submit it yourself.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip primary" id="reportBtn">Report Issue</button>
+          <button type="button" class="btn-chip primary ic-flag" id="reportBtn">Report Issue</button>
         </div>
       </div>
 
@@ -779,17 +930,47 @@
         <div class="card-title">Developer</div>
         <div class="setting-desc" style="margin-bottom:10px;">Saves the full log (status, module log, kernel log) as a text file in Download.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip" id="saveLogBtn">Save log to Download</button>
+          <button type="button" class="btn-chip ic-save" id="saveLogBtn">Save log to Download</button>
         </div>
         <div class="log-box" id="saveLogOut" style="display:none;margin-top:10px;"></div>
+      </div>
+
+      <!-- Heat guard check (developer options): a built-in test of the heat guard. -->
+      <div class="card dev-only" id="heatCard">
+        <div class="card-title">Heat guard check</div>
+        <div class="setting-desc" id="heatIntro"></div>
+        <div class="hc-note" id="heatHint" style="display:none;"></div>
+        <div id="heatProg" style="display:none;">
+          <div class="hc-now"><span class="hc-now-title" id="heatNowTitle"></span><span class="hc-now-pct" id="heatNowPct"></span></div>
+          <div class="prog-bar" style="margin-top:8px;"><div id="heatFill" class="prog-fill"></div></div>
+          <div class="hc-live" id="heatLive"></div>
+        </div>
+        <div id="heatRes" style="display:none;">
+          <div class="hc-verdict" id="heatVerdict"></div>
+          <div class="hc-note" id="heatNote" style="display:none;"></div>
+          <div class="setting-desc" id="heatWhen"></div>
+          <div class="hc-cmp" id="heatCmp"></div>
+        </div>
+        <ol class="hc-steps" id="heatSteps" style="display:none;"></ol>
+        <div class="hc-file" id="heatFile" style="display:none;"></div>
+        <details class="hc-more" id="heatMore" style="display:none;">
+          <summary id="heatMoreSum">Show details</summary>
+          <pre id="heatCli" class="prog-cli"></pre>
+        </details>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+          <button type="button" class="btn-chip primary" id="heatStartBtn">Start the check</button>
+          <button type="button" class="btn-chip primary" id="heatSendBtn" style="display:none;">Send result</button>
+          <button type="button" class="btn-chip" id="heatSaveBtn" style="display:none;">Save as file</button>
+          <button type="button" class="btn-chip danger" id="heatStopBtn" style="display:none;">Stop</button>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-title">Links</div>
         <div class="setting-desc" style="margin-bottom:10px;">Open the kernel's source or the author profile in your browser.</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn-chip primary" id="openRepoBtn">Kernel repository</button>
-          <button type="button" class="btn-chip" id="openUserBtn">GitHub Profile (@Najip)</button>
+          <button type="button" class="btn-chip primary ic-code" id="openRepoBtn">Kernel repository</button>
+          <button type="button" class="btn-chip ic-user" id="openUserBtn">GitHub Profile (@Najip)</button>
         </div>
       </div>
     </section>
@@ -837,6 +1018,7 @@
     <!-- LUMIROM 9 (the nav button only shows on LumiROM) -->
     <section id="tab-lumi" class="tab-panel">
       <div id="lumiBanner" class="status-banner info">
+        <span class="ic" id="lumiIc" aria-hidden="true"></span>
         <div>
           <div class="status-title" id="lumiTitle">LumiROM 9 tuning</div>
           <div class="status-desc" id="lumiDesc">Checking…</div>
@@ -915,7 +1097,7 @@
         </div>
         <div id="updLatestRows"></div>
         <div class="upd-win-actions">
-          <button type="button" class="btn-chip" id="updCheckBtn">Check for update</button>
+          <button type="button" class="btn-chip ic-refresh" id="updCheckBtn">Check for update</button>
           <button type="button" class="btn-chip primary" id="updDoBtn" style="display:none;"></button>
         </div>
       </div>
@@ -975,7 +1157,44 @@
     </div>
   </div>
 
+  <!-- Restart menu: pick a restart, then confirm it. -->
+  <div id="powerOverlay" class="overlay">
+    <div class="sb-card calm" role="dialog" aria-modal="true" aria-labelledby="powerTitle">
+      <div class="sb-title plain"><span class="ic ic-power" id="powerIc" aria-hidden="true"></span><span id="powerTitle">Restart menu</span></div>
+      <div class="sb-body" id="powerPick">
+        <div class="power-list" id="powerList"></div>
+      </div>
+      <div class="sb-body" id="powerConfirm" style="display:none">
+        <div id="powerConfirmText"></div>
+        <div class="setting-desc" id="powerConfirmHint" style="margin-top:8px">A running plan test or heat guard check is stopped first, so your plan and screen timeout are put back.</div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip danger" id="powerOkBtn" style="display:none">Restart now</button>
+        <button type="button" class="btn-chip" id="powerBackBtn" style="display:none">Back</button>
+        <button type="button" class="btn-chip" id="powerCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm before apps are turned off. -->
+  <div id="benchOverlay" class="overlay">
+    <div class="sb-card" role="dialog" aria-modal="true">
+      <div class="sb-title">Before you start</div>
+      <div class="sb-body">
+        <ul>
+          <li>Unplug the charger.</li>
+          <li>Put the phone down, screen up, and do not touch it for about 10 minutes.</li>
+          <li>The test switches plans by itself, opens Settings and scrolls it, and waits between the runs so the phone cools. A touch spoils that run, so it is done again.</li>
+          <li>At the end your plan and screen timeout come back, and a notification says the test is done. Open this page again to send the result.</li>
+        </ul>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-chip primary" id="benchOkBtn">Start</button>
+        <button type="button" class="btn-chip" id="benchCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="lumiOffOverlay" class="overlay">
     <div class="sb-card" role="dialog" aria-modal="true">
       <div class="sb-title">Turn these apps off?</div>
@@ -1022,10 +1241,10 @@
 
   var PLANS = [
     { id: "default", name: "Default", desc: "The kernel and the ROM as they come. The module changes nothing." },
-    { id: "battery", name: "Battery saver", desc: "The fastest CPU and GPU speeds are off and the CPU speeds up a little later. Apps open about 7% slower and scrolling is a little less smooth; under load the phone runs about 10 °C cooler." },
-    { id: "balanced", name: "Balanced", desc: "Full CPU speed, GPU at stock speeds (no overclock). As smooth as Default and a little cooler: a good everyday choice." },
-    { id: "performance", name: "Performance", desc: "A boost on every touch, more GPU headroom and a quicker CPU speed-up: a little smoother and quicker than Default, without extra heat. No higher minimum speeds." },
-    { id: "ultra", name: "Ultra performance", desc: "Everything held high, the strongest touch boost. Hot and hungry: for short bursts only." },
+    { id: "battery", name: "Battery saver", desc: "The fastest CPU and GPU speeds are off. Measured on LumiROM 9: apps open about 7% slower and scrolling is less smooth, and the chip stays about 10 °C cooler. In long heavy work (all cores busy) it stays under the chip's heat limit, so a little more gets done than with Default, on less battery." },
+    { id: "balanced", name: "Balanced", desc: "Big cores just below full speed (1.9 of 2.0 GHz) and the GPU without its overclock. Measured on LumiROM 9: no clear difference from Default in everyday use." },
+    { id: "performance", name: "Performance", desc: "The CPU speeds up quicker and stays fast a little longer, and the GPU gets more headroom. Measured on LumiROM 9: short tasks finish about 9% faster; opening apps and scrolling measured the same as Default. In long heavy work heat decides, not these settings: that is what the heat guard is for." },
+    { id: "ultra", name: "Ultra performance", desc: "Performance, plus minimum CPU and GPU speeds held high. Hot and hungry: for short bursts only." },
     { id: "custom", name: "Custom", desc: "Your own values, set in Advanced → Custom plan." }
   ];
 
@@ -1048,8 +1267,11 @@
     { key: "gpu_ceil", title: "GPU: top speed", opts: function () { return gpuOpts(["0", "Fastest"]); } },
     { key: "gpu_floor", title: "GPU: lowest speed", opts: function () { return gpuOpts(["rom", "Kernel's own"]); }, needFloor: true },
     { key: "gpu_margin", title: "GPU headroom", opts: function () { return [["rom", "ROM's own"], ["5", "5 % (saves power)"], ["10", "10 %"], ["20", "20 %"], ["30", "30 %"], ["50", "50 % (smoothest)"]]; } },
-    { key: "touch", title: "Touch boost", opts: function () { return [["rom", "ROM's own"], ["light", "Light"], ["strong", "Strong, every touch"], ["max", "Max, every touch"]]; } },
-    { key: "ramp", title: "CPU speed-up", opts: function () { return [["rom", "ROM's own"], ["relaxed", "Relaxed (saves power)"], ["quick", "Quick"], ["fastest", "Fastest"]]; } }
+    { key: "touch", title: "Touch boost (MediaTek)", opts: function () { return [["rom", "ROM's own"], ["light", "Light"], ["strong", "Strong, every touch"], ["max", "Max, every touch"]]; },
+      note: function () { return st.LUMI_STATE === "supported" ? "LumiROM 9 never triggers this boost (checked with a real finger and with every value), so it changes nothing here. It only works on ROMs that tell the kernel about touches." : "Only works on ROMs that tell the kernel about touches; LumiROM 9, for one, does not."; } },
+    { key: "ramp", title: "CPU speed-up", opts: function () { return [["rom", "ROM's own"], ["relaxed", "Relaxed (saves power)"], ["quick", "Quick"], ["fastest", "Fastest"]]; } },
+    { key: "guard", title: "Heat guard", opts: function () { return [["on", "On"], ["off", "Off"]]; },
+      note: function () { return "Lowers the CPU's top speed a little while the chip is within 3.5 °C of the kernel's heat limit, so that limit (all cores down to 850 MHz) is not triggered. It never goes under your lowest speeds. Off: the kernel's limit alone, as with Default."; } }
   ];
   // Advanced settings drawn as a row of choices. "default" = the kernel's own value.
   var ADV = [
@@ -1120,10 +1342,14 @@
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2800);
   }
 
+  // The command line is run by a root shell: every part that is not fixed text
+  // goes through shq(), so no character in it can end the argument.
+  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function openUrl(url) {
+    url = String(url);
+    if (!/^https:\/\/[A-Za-z0-9.-]+\//.test(url)) return;   // only web links are opened
     if (!hasBridge()) { window.open(url, "_blank"); return; }
-    // The URL is percent-encoded and has no single quote, so single quotes are safe.
-    ksuExec("am start -a android.intent.action.VIEW -d '" + url + "' >/dev/null 2>&1");
+    ksuExec("am start -a android.intent.action.VIEW -d " + shq(url) + " >/dev/null 2>&1");
   }
 
   // ---- status ---------------------------------------------------------------
@@ -1151,7 +1377,9 @@
       CPU_B_FREQS: "2000000 1950000 1900000 1850000 1800000 1710000 1621000 1532000 1443000 1354000 1295000 1176000 1087000 998000 909000 850000",
       GPU_FREQS: "1170000 1125000 1100000 1075000 1050000 1025000 1000000 975000 950000 925000 900000 875000 850000 823000 796000 769000 743000 716000 690000 663000",
       CUSTOM_l_max: "-1", CUSTOM_b_max: "-1", CUSTOM_l_min: "-1", CUSTOM_b_min: "998000", CUSTOM_gpu_ceil: "0", CUSTOM_gpu_floor: "rom",
-      CUSTOM_gpu_margin: "20", CUSTOM_touch: "strong", CUSTOM_ramp: "rom", LUMI_STATE: "supported", LUMI_VERSION: "9.0.4" };
+      CUSTOM_gpu_margin: "20", CUSTOM_touch: "strong", CUSTOM_ramp: "rom", CUSTOM_guard: "on", LUMI_STATE: "supported", LUMI_VERSION: "9.0.4",
+      GUARD: "on", GUARD_RUNNING: "1", GUARD_IDLE: "", GUARD_TRIP: "80000", GUARD_ACT: "76500", GUARD_STEP: "0", GUARD_CAP_L: "1800000", GUARD_CAP_B: "1900000",
+      GUARD_PEAK: "78100", GUARD_ACTS: "2", GUARD_HELD: "64", GUARD_CUTS: "0" };
   }
 
   function mhz(khz) {
@@ -1174,11 +1402,13 @@
     var ok = kernelOk();
     var banner = document.getElementById("statusBanner");
     banner.className = "status-banner " + (ok ? "ok" : "bad");
+    document.getElementById("statusIc").className = "ic " + (ok ? "ic-ok" : "ic-warn");
     document.getElementById("statusTitle").textContent = ok ? "Kernel recognised" : "This is not the A325X Aigis kernel by Najip";
     document.getElementById("statusDesc").textContent = ok
       ? (st.KERNEL || "") + (st.ROM ? " · " + st.ROM : "")
       : "The module only works on that kernel and changes nothing here (" + (st.KERNEL_REASON || "kernel not recognised") + "). Get the kernel from " + REPO_URL;
-    document.getElementById("subtitle").textContent = MODID + (st.VERSION ? " · " + st.VERSION : "") + (st.DEMO ? " · demo" : "");
+    // The version first: on a narrow screen the end of the line is cut off.
+    document.getElementById("subtitle").textContent = (st.VERSION ? st.VERSION + " · " : "") + (st.DEMO ? "demo · " : "") + MODID;
 
     // Two SUSFS modules at once fight over the same settings.
     var mods = st.SUSFS_MODULES ? st.SUSFS_MODULES.split("|") : [];
@@ -1194,8 +1424,12 @@
       b.type = "button";
       b.disabled = !ok;
       b.appendChild(el("span", "plan-dot"));
-      var box = el("span");
-      box.appendChild(el("div", "plan-name", p.name));
+      var box = el("span", "plan-box");
+      // The plan's icon (ic-<plan id>) at the end of the name's line.
+      var name = el("div", "plan-name");
+      name.appendChild(el("span", null, p.name));
+      name.appendChild(el("span", "ic ic-" + p.id));
+      box.appendChild(name);
       box.appendChild(el("div", "plan-desc", p.desc));
       b.appendChild(box);
       b.addEventListener("click", function () { choosePlan(p.id); });
@@ -1209,17 +1443,19 @@
       ["GPU now", mhz(st.GPU_NOW)],
       ["GPU range", (st.GPU_FLOOR === "unsupported" ? "no floor" : mhz(st.GPU_FLOOR)) + " – " + mhz(st.GPU_CEIL)],
       ["GPU headroom", st.NOW_gpu_margin ? st.NOW_gpu_margin + " %" : "–"],
-      ["Touch boost", touchText(st.NOW_touch)],
+      ["Touch boost (MediaTek)", st.LUMI_STATE === "supported" ? "never triggered by this ROM" : touchText(st.NOW_touch)],
       ["CPU speed-up wait", rampText(st.NOW_ramp)],
       ["CPU temperature", degC(st.TEMP_CPU)],
-      ["Battery temperature", degC(st.TEMP_BATT)]
+      ["Battery temperature", degC(st.TEMP_BATT)],
+      ["Heat guard", guardText(), "prose"]
     ];
+    if (st.GUARD === "on" && (Number(st.GUARD_ACTS) > 0 || Number(st.GUARD_CUTS) > 0)) rows.push(["Heat guard so far", guardSoFar(), "prose"]);
     var now = document.getElementById("nowRows");
     now.textContent = "";
     rows.forEach(function (r) {
       var row = el("div", "kv-row");
       row.appendChild(el("span", "kv-key", r[0]));
-      row.appendChild(el("span", "kv-val", r[1]));
+      row.appendChild(el("span", "kv-val" + (r[2] ? " kv-" + r[2] : ""), r[1]));
       now.appendChild(row);
     });
 
@@ -1271,6 +1507,7 @@
       });
       sel.addEventListener("change", function () { setCustom(c.key, sel.value, sel, cur); });
       row.appendChild(sel);
+      if (c.note) row.appendChild(el("div", "setting-desc", c.note()));
       cl.appendChild(row);
     });
 
@@ -1285,6 +1522,26 @@
       : "Install a SUSFS manager (for example BRENE) to change SUSFS settings.";
   }
 
+  // What the heat guard is doing (the GUARD_ lines of "status").
+  function capText(l, b) {
+    return "little " + (l === "-1" ? "no limit" : mhz(l)) + ", big " + (b === "-1" ? "no limit" : mhz(b));
+  }
+  function guardText() {
+    if (st.GUARD === undefined) return "–";
+    if (st.GUARD !== "on") return st.PLAN === "custom" ? "off (switched off in Custom)" : "off with the Default plan";
+    if (st.GUARD_IDLE === "noroom") return "not needed with these limits";
+    if (st.GUARD_IDLE === "nozone") return "no CPU temperature found";
+    if (st.GUARD_RUNNING !== "1") return "not running";
+    if (st.GUARD_IDLE === "notrip") return "waiting: the kernel has no heat limit set";
+    if (Number(st.GUARD_STEP) > 0) return "holding: " + capText(st.GUARD_CAP_L, st.GUARD_CAP_B);
+    return "watching" + (Number(st.GUARD_ACT) ? ", steps in at " + degC(st.GUARD_ACT) : "");
+  }
+  function guardSoFar() {
+    var n = Number(st.GUARD_ACTS) || 0, c = Number(st.GUARD_CUTS) || 0;
+    return "stepped in " + n + (n === 1 ? " time" : " times") + ", " + (st.GUARD_HELD || 0) + " s in all; hottest " + degC(st.GUARD_PEAK) +
+      (c > 0 ? "; kernel's limit still hit " + c + (c === 1 ? " time" : " times") : "");
+  }
+
   function touchText(v) {
     var p = String(v || "").split("/");
     if (p.length < 4 || p[0] === "") return "–";
@@ -1297,12 +1554,21 @@
     return "up " + p[0] + " µs · down " + p[1] + " µs";
   }
 
+  var guardHealed = false;
   function load() {
-    if (!hasBridge()) { st = demoStatus(); render(); return Promise.resolve(); }
+    if (!hasBridge()) { st = demoStatus(); render(); loadBench(); loadHeat(); return Promise.resolve(); }
     return ksuExec(SCRIPT + "status").then(function (res) {
       st = parseStatus(res.stdout);
       if (!st.KERNEL_OK) { st.KERNEL_OK = "0"; st.KERNEL_REASON = res.stderr || "the module's script did not answer"; }
       render();
+      loadBench();
+      loadHeat();
+      // A heat guard that the plan wants but that is not running (it was
+      // killed): started again, once per visit.
+      if (st.KERNEL_OK === "1" && st.GUARD === "on" && st.GUARD_RUNNING === "0" && !st.GUARD_IDLE && !guardHealed) {
+        guardHealed = true;
+        ksuSpawn(SCRIPT + "heatguard restart").then(function (r) { if (r.errno === 0) load(); });
+      }
     });
   }
 
@@ -1332,19 +1598,19 @@
     }
     var name = PLANS.filter(function (p) { return p.id === id; })[0].name;
     if (!hasBridge()) { st.PLAN = id; render(); showToast("Demo: " + name); return; }
-    run("plan " + id, name + " applied. No reboot required.");
+    run("plan " + shq(id), name + " applied. No reboot required.");
   }
 
   function setCustom(key, value, sel, before) {
     if (!hasBridge()) { st["CUSTOM_" + key] = value; render(); return; }
-    run("custom " + key + " " + value, st.PLAN === "custom" ? "Custom plan updated. No reboot required." : "Saved. Pick Custom on Home to use it.")
+    run("custom " + shq(key) + " " + shq(value), st.PLAN === "custom" ? "Custom plan updated. No reboot required." : "Saved. Pick Custom on Home to use it.")
       .then(function (ok) { if (!ok && sel) sel.value = before; });
   }
 
   function setAdv(key, value) {
     if (st["ADV_" + key] === value) return;
     if (!hasBridge()) { st["ADV_" + key] = value; render(); return; }
-    run("set " + key + " " + value, "Setting applied. No reboot required.");
+    run("set " + shq(key) + " " + shq(value), "Setting applied. No reboot required.");
   }
 
   function buildIssueUrl(raw) {
@@ -1392,8 +1658,397 @@
     if (notify) showToast("Theme updated. No reboot required.");
   }
 
+  // ---- plan test ------------------------------------------------------------
+  // Shown where the plans were not tuned (not LumiROM 9), or in developer
+  // mode. The test runs detached in the module (companion.sh bench), so this
+  // page only starts it, polls it, and builds the issue link from its result.
+  // A test sets the screen timeout to 30 minutes and puts yours back at its
+  // end. If that write did not take (Android did not answer), the module
+  // keeps your value and tries again at every look at the test's state.
+  var TOBACK_TEXT = "Your screen timeout could not be put back after the last test yet. It is tried again each time this page is opened.";
+  var benchTimer = null, benchDemo = null;
+  var BENCH_INTRO = "The plans were tuned on LumiROM 9. This test measures them on your ROM in about 10 minutes, so they can be checked and adjusted for it. Then send the result as a GitHub issue: nothing is sent until you submit it there yourself.";
+  function benchVisible() {
+    return kernelOk() && (st.LUMI_STATE !== "supported" || document.body.classList.contains("dev-on"));
+  }
+  function benchSections(text) {
+    var o = { fields: {}, results: [], values: [] }, part = "head";
+    String(text || "").split("\n").forEach(function (line) {
+      if (line === "RESULTS_BEGIN") { part = "results"; return; }
+      if (line === "VALUES_BEGIN") { part = "values"; return; }
+      if (part === "head") { var eq = line.indexOf("="); if (eq > 0) o.fields[line.slice(0, eq)] = line.slice(eq + 1).trim(); }
+      else o[part].push(line);
+    });
+    o.results = o.results.join("\n").trim(); o.values = o.values.join("\n").trim();
+    return o;
+  }
+  function renderBench(b, logText, resultText) {
+    var running = b.BENCH_STATE === "running";
+    var pct = Math.max(0, Math.min(100, Number(b.BENCH_PCT) || 0));
+    document.getElementById("benchProg").style.display = running ? "block" : "none";
+    document.getElementById("benchProgLabel").textContent = b.BENCH_STEP || "Starting…";
+    document.getElementById("benchProgPct").textContent = pct + " %";
+    document.getElementById("benchProgFill").style.width = pct + "%";
+    var lg = document.getElementById("benchLog");
+    lg.textContent = logText || "";
+    lg.scrollTop = lg.scrollHeight;
+    var res = document.getElementById("benchResult");
+    var hasResult = !running && b.BENCH_RESULT === "1" && resultText;
+    res.style.display = hasResult ? "block" : "none";
+    if (hasResult) renderBenchTable(res, b.BENCH_WHEN, benchSections(resultText).results);
+    var intro = document.getElementById("benchIntro");
+    intro.style.display = running ? "none" : "block";
+    intro.textContent = (b.BENCH_TOBACK === "1" ? TOBACK_TEXT + " " : "") +
+      (b.BENCH_STATE === "stopped" && !hasResult ? "The last test stopped before the end; your plan" + (b.BENCH_TOBACK === "1" ? " is back. " : " and screen timeout are back. ") : "") + BENCH_INTRO;
+    document.getElementById("benchStartBtn").style.display = running ? "none" : "";
+    document.getElementById("benchStartBtn").textContent = hasResult ? "Test again" : "Start the test";
+    document.getElementById("benchStopBtn").style.display = running ? "" : "none";
+    document.getElementById("benchSendBtn").style.display = hasResult ? "" : "none";
+    document.getElementById("benchSaveBtn").style.display = hasResult ? "" : "none";
+  }
+  // The averages as a table (the issue gets the full text). A plan line is
+  // "plan 1954ms 23.5/30.5ms 1185ms 75.0C 55.5C 922 0% 612mA 6.71mAh ...":
+  // app, scroll, work, peak and start temperature, frames, heat limit,
+  // current, charge. The charge is missing in results of older versions.
+  function renderBenchTable(box, when, text) {
+    var rows = {}, order = [];
+    String(text).split("\n").forEach(function (line) {
+      var m = line.match(/^(default|battery|balanced|performance|custom) +(-?\d+)ms +(-?[\d.]+)\/(-?[\d.]+)ms +(-?\d+)ms +(-?[\d.]+)C/);
+      if (!m) return;
+      var q = line.match(/ (-?[\d.]+)mAh/);
+      rows[m[1]] = { app: +m[2], p50: +m[3], cpu: +m[6], mah: q ? +q[1] : -1 };
+      order.push(m[1]);
+    });
+    var left = String(text).split("\n").filter(function (l) { return /left out of the averages/.test(l); });
+    var d = rows["default"];
+    var power = order.length && order.every(function (k) { return rows[k].mah > 0; });
+    box.textContent = "";
+    box.appendChild(el("div", "setting-desc", "Result of " + (when || "the last test") + ", both runs averaged. Lower is better." + (power ? " Battery is the charge one run used; heat is the hottest the CPU got in a run." : " Heat is the hottest the CPU got in a run.")));
+    if (!order.length) { box.appendChild(el("pre", "log-box pre", text)); return; }
+    var t = el("table", "bench-table"), hr = el("tr");
+    ["Plan", "Apps", "Scroll"].concat(power ? ["Battery"] : []).concat(["Heat"]).forEach(function (h) { hr.appendChild(el("th", null, h)); });
+    t.appendChild(hr);
+    function cell(v, base, unit, pct) {
+      var td = el("td", null, v + unit);
+      if (base !== undefined && base > 0) {
+        var diff = pct ? Math.round((v / base - 1) * 100) : Math.round((v - base) * 10) / 10;
+        td.appendChild(el("small", null, (diff > 0 ? "+" : "") + diff + (pct ? " %" : " °C")));
+      }
+      return td;
+    }
+    order.forEach(function (k) {
+      var r = rows[k], isD = k === "default", tr = el("tr");
+      var base = function (key) { return isD || !d ? undefined : d[key]; };
+      tr.appendChild(el("td", null, PLANS.filter(function (p) { return p.id === k; })[0].name));
+      tr.appendChild(cell((r.app / 1000).toFixed(2), base("app") === undefined ? undefined : d.app / 1000, " s", true));
+      tr.appendChild(cell(r.p50, base("p50"), " ms", true));
+      if (power) tr.appendChild(cell(r.mah.toFixed(2), base("mah"), " mAh", true));
+      tr.appendChild(cell(Math.round(r.cpu), base("cpu") === undefined ? undefined : Math.round(d.cpu), " °C", false));
+      t.appendChild(tr);
+    });
+    box.appendChild(t);
+    box.appendChild(el("div", "setting-desc", "Differences of a few percent between plans are inside what two runs with the same settings differ by."));
+    if (left.length) box.appendChild(el("div", "setting-desc", left.join(" ") + " Test again without touching the phone for a full result."));
+  }
+
+  function loadBench() {
+    var card = document.getElementById("benchCard");
+    var show = benchVisible();
+    card.style.display = show ? "block" : "none";
+    clearTimeout(benchTimer);
+    if (!show) return Promise.resolve();
+    if (!hasBridge()) { benchDemo = benchDemo || demoBench(); renderBench(benchDemo.st, benchDemo.log, benchDemo.result); return Promise.resolve(); }
+    return ksuExec(SCRIPT + "bench status").then(function (r) {
+      var b = parseStatus(r.stdout);
+      var running = b.BENCH_STATE === "running";
+      return Promise.all([
+        running ? ksuExec(SCRIPT + "bench log | tail -n 40") : Promise.resolve({ stdout: "" }),
+        !running && b.BENCH_RESULT === "1" ? ksuExec(SCRIPT + "bench result") : Promise.resolve({ stdout: "" })
+      ]).then(function (out) {
+        renderBench(b, out[0].stdout, out[1].stdout);
+        benchTimer = running ? setTimeout(loadBench, 3000) : null;
+      });
+    });
+  }
+  function buildBenchIssueUrl(text) {
+    var r = benchSections(text), f = r.fields;
+    var params = [["template", "plan_test.yml"], ["title", f.TITLE || "Plan test"], ["kernel", f.KERNEL], ["rom", f.ROM],
+      ["companion", f.COMPANION], ["results", r.results], ["values", r.values]];
+    var qs = [];
+    params.forEach(function (p) {
+      if (p[1]) qs.push(encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]).replace(/'/g, "%27"));
+    });
+    return REPO_URL + "/issues/new?" + qs.join("&");
+  }
+  // Browser preview: a finished test with numbers like LumiROM's.
+  function demoBench() {
+    var result = "TITLE=Plan test: (demo ROM)\nKERNEL=4.14.357 Aigis - DEATH-forkby-gh.Najip\nROM=Demo ROM (Android 16, model SM-A325F)\nCOMPANION=v0.3.0\nRESULTS_BEGIN\n" +
+      "Both runs of each plan averaged. Lower is better, except frames. peak, start = CPU temperature; limit = part of a run with the kernel's heat limit on; mA = average battery current, mAh = charge one run used.\n" +
+      "plan             app      scroll    work   peak  start frames limit     mA      mAh\n" +
+      "default       1954ms 23.5/30.5ms  1185ms  75.0C  55.5C    922    2%  612mA  6.71mAh\n" +
+      "battery       2088ms 27.0/35.0ms  1310ms  65.5C  55.5C    800    0%  571mA  6.40mAh  app +7%, scroll +15%, work +11%, peak -9.5C, charge -5%\n" +
+      "balanced      1841ms 23.0/30.5ms  1245ms  73.0C  58.0C    905    0%  604mA  6.60mAh  app -6%, scroll -2%, work +5%, peak -2.0C, charge -2%\n" +
+      "performance   1930ms 22.0/30.0ms  1075ms  75.5C  57.5C    930    1%  629mA  6.85mAh  app -1%, scroll -6%, work -9%, peak +0.5C, charge +2%\nVALUES_BEGIN\n(demo)";
+    return { st: { BENCH_STATE: "done", BENCH_PCT: "100", BENCH_RESULT: "1", BENCH_WHEN: "2026-12-08 22:51" }, log: "", result: result };
+  }
+
+  // ---- Heat guard check (developer options) ----------------------------------
+  // The test runs detached in the module (companion.sh heatcheck). This page
+  // starts it, polls it and draws it: the step it is at, what the finished
+  // steps gave, and at the end both kinds of run side by side. The terminal
+  // output is behind "Show details", for whoever wants it.
+  var heatTimer = null, heatDemo = null, heatOutFor = "";
+  var HEAT_INTRO = "Runs all CPU cores at full load four times for a minute, twice with the heat guard and twice without, and compares them. It uses the Default plan's settings; your plan comes back at the end. 8 to 10 minutes. The phone gets warm: unplug the charger, close other apps, put it down and do not touch it. The result is also saved as a text file in Download.";
+  var HEAT_AGAIN = "To check again: 8 to 10 minutes at full load. Unplug the charger, close other apps, put the phone down and do not touch it.";
+  // The page asks every 5 s where the test is. Each question starts a root
+  // shell, and the test measures what the phone draws: so not more often.
+  var HEAT_POLL = 5000;
+  // What stands in the way of a clear result right now (HC_NOW = battery
+  // percent|charging state|chip temperature, from "heatcheck status").
+  function heatHints(h) {
+    var p = String(h.HC_NOW || "").split("|"), out = [];
+    if (h.HC_TOBACK === "1") out.push(TOBACK_TEXT);
+    if (p.length < 3) return out.join(" ");
+    if (p[1] === "Charging" || p[1] === "Full") out.push("The phone is on the charger: unplug it first, the current is measured.");
+    if (p[0] !== "" && Number(p[0]) <= 20) out.push("Battery at " + p[0] + " %: charge it first. With a low battery the phone may hold itself back, and the result says little.");
+    if (p[2] !== "" && Number(p[2]) >= 60) out.push("The chip is at " + p[2] + " °C: the phone has just been busy. Let it rest a few minutes first.");
+    return out.join(" ");
+  }
+  function heatVisible() { return kernelOk() && document.body.classList.contains("dev-on"); }
+  function heatLiveText(h) {
+    var p = String(h.HC_LIVE || "").split("|");
+    if (p.length < 7) return "";
+    var chip = " · chip " + p[4] + " °C";
+    if (p[1] === "idle") return "Phone idle: " + p[2] + " of " + p[3] + " s" + chip;
+    if (p[1] === "cool") return "Cooling to 56 °C: " + p[2] + " s of at most " + p[3] + chip;
+    if (p[1] === "after") return "After the load" + chip;
+    var t = "Full load: " + p[2] + " of " + p[3] + " s" + chip + " · kernel's limit hit " + p[5] + (p[5] === "1" ? " time" : " times");
+    if (/^[1-9a-e]$/.test(p[6])) t += " · guard step " + parseInt(p[6], 16);
+    return t;
+  }
+  function heatStepList(h, running) {
+    var labels = h.HC_LABELS ? h.HC_LABELS.split("|") : [], done = h.HC_DONE ? h.HC_DONE.split("|") : [];
+    var n = Number(h.HC_N) || 0, box = document.getElementById("heatSteps");
+    box.textContent = "";
+    box.style.display = labels.length ? "block" : "none";
+    labels.forEach(function (name, i) {
+      var res = done[i], bad = res && /^(not counted|skipped)/.test(res);
+      var cls = res !== undefined ? (bad ? "skip" : "done") : (running && i === n - 1 ? "now" : "wait");
+      var li = el("li", "hc-step " + cls);
+      li.appendChild(el("span", "hc-dot", cls === "done" ? "\u2713" : cls === "skip" ? "!" : String(i + 1)));
+      var txt = el("span");
+      txt.appendChild(el("span", "hc-step-name", name));
+      if (res !== undefined) txt.appendChild(el("span", "hc-step-res", res));
+      else if (cls === "now") txt.appendChild(el("span", "hc-step-res", "running"));
+      li.appendChild(txt);
+      box.appendChild(li);
+    });
+  }
+  // Both kinds of run side by side. HC_SUM_* = work|mA|limit (tenths of a
+  // percent)|limit seen per run|peak (tenths of a degree)|runs.
+  function heatCompare(h) {
+    var box = document.getElementById("heatCmp");
+    box.textContent = "";
+    if (!h.HC_SUM_NONE || !h.HC_SUM_GUARD) return;
+    var a = h.HC_SUM_NONE.split("|"), b = h.HC_SUM_GUARD.split("|");
+    function row(title, va, vb, fmt) {
+      if (va === "" || vb === "" || isNaN(va) || isNaN(vb)) return;
+      var max = Math.max(Number(va), Number(vb), 0.0001), r = el("div", "hc-cmp-row");
+      r.appendChild(el("div", "hc-cmp-name", title));
+      [["No guard", va, ""], ["Heat guard", vb, " guard"]].forEach(function (x) {
+        var line = el("div", "hc-bar" + x[2]), track = el("div", "hc-bar-track"), fill = el("div", "hc-bar-fill");
+        fill.style.width = Math.round(Number(x[1]) / max * 100) + "%";
+        track.appendChild(fill);
+        line.appendChild(el("span", "hc-bar-label", x[0]));
+        line.appendChild(track);
+        line.appendChild(el("span", "hc-bar-val", fmt(Number(x[1]))));
+        r.appendChild(line);
+      });
+      box.appendChild(r);
+    }
+    row("Work done (blocks per 10 s, more is better)", a[0], b[0], function (v) { return String(v); });
+    row("Battery current", a[1], b[1], function (v) { return v + " mA"; });
+    row("Kernel's heat limit on (share of the time)", a[2], b[2], function (v) { return (v / 10).toFixed(1) + " %"; });
+    row("Hottest", a[4], b[4], function (v) { return (v / 10).toFixed(1) + " °C"; });
+  }
+  function renderHeat(h, logText) {
+    var running = h.HC_STATE === "running";
+    var hasResult = !running && h.HC_RESULT === "1";
+    var partial = !running && h.HC_PARTIAL === "1";
+    var live = String(h.HC_LIVE || "").split("|");
+    var pct = Math.max(0, Math.min(100, Number(live.length >= 7 ? live[0] : h.HC_PCT) || 0));
+    var labels = h.HC_LABELS ? h.HC_LABELS.split("|") : [], n = Number(h.HC_N) || 0;
+    var intro = document.getElementById("heatIntro");
+    intro.style.display = running ? "none" : "block";
+    intro.textContent = (h.HC_STATE === "stopped" ? "The last check stopped before the end; your plan" + (h.HC_TOBACK === "1" ? " is back. " : " and screen timeout are back. ") : "") + (hasResult ? HEAT_AGAIN : HEAT_INTRO);
+    var hint = document.getElementById("heatHint"), hints = running ? "" : heatHints(h);
+    hint.style.display = hints ? "block" : "none";
+    hint.textContent = hints;
+    document.getElementById("heatProg").style.display = running ? "block" : "none";
+    document.getElementById("heatNowTitle").textContent = n > 0 && labels[n - 1] ? "Step " + n + " of " + labels.length + " · " + labels[n - 1] : "Starting…";
+    document.getElementById("heatNowPct").textContent = pct + " %";
+    document.getElementById("heatFill").style.width = pct + "%";
+    document.getElementById("heatLive").textContent = heatLiveText(h) || h.HC_STEP || "";
+    document.getElementById("heatRes").style.display = hasResult ? "block" : "none";
+    if (hasResult) {
+      document.getElementById("heatVerdict").textContent = h.HC_VERDICT || "Finished.";
+      var note = document.getElementById("heatNote");
+      note.style.display = h.HC_NOTE ? "block" : "none";
+      note.textContent = h.HC_NOTE || "";
+      var ra = String(h.HC_SUM_NONE || "").split("|")[5], rb = String(h.HC_SUM_GUARD || "").split("|")[5];
+      document.getElementById("heatWhen").textContent = "Result of " + (h.HC_WHEN || "the last check") +
+        (ra && rb ? ": " + ra + (ra === "1" ? " run" : " runs") + " without and " + rb + " with the heat guard." : ".");
+      heatCompare(h);
+    }
+    if (running || hasResult || partial) heatStepList(h, running); else document.getElementById("heatSteps").style.display = "none";
+    var file = document.getElementById("heatFile");
+    file.style.display = !running && h.HC_FILE ? "block" : "none";
+    file.textContent = h.HC_FILE ? "Saved: " + h.HC_FILE + (hasResult ? ". Send result opens a GitHub issue with the summary filled in; attach this file there for the details. Nothing is sent until you submit it yourself." : "") : "";
+    var more = document.getElementById("heatMore"), cli = document.getElementById("heatCli");
+    more.style.display = running || hasResult || partial ? "block" : "none";
+    document.getElementById("heatMoreSum").textContent = running ? "Show details" : "Show the full output";
+    if (running) { cli.textContent = logText || ""; cli.scrollTop = cli.scrollHeight; heatOutFor = ""; }
+    else if (logText !== undefined && logText !== null) cli.textContent = logText;
+    document.getElementById("heatStartBtn").style.display = running ? "none" : "";
+    document.getElementById("heatStartBtn").textContent = hasResult || partial ? "Check again" : "Start the check";
+    document.getElementById("heatStopBtn").style.display = running ? "" : "none";
+    document.getElementById("heatSaveBtn").style.display = hasResult || partial ? "" : "none";
+    document.getElementById("heatSendBtn").style.display = hasResult ? "" : "none";
+  }
+  // The link to a GitHub issue with the result filled in ("heatcheck issue":
+  // KEY=value lines, then the short result after RESULT_BEGIN). A link has a
+  // size limit, so the issue gets the summary and asks for the saved file.
+  function buildHeatIssueUrl(raw) {
+    var parts = String(raw || "").split("RESULT_BEGIN\n"), f = parseStatus(parts[0]), text = (parts[1] || "").trim();
+    if (text.length > 3600) text = text.slice(0, 3500) + "\n[cut to fit the link: the attached file has the rest]";
+    var params = [["template", "heat_guard_check.yml"], ["title", f.TITLE || "Heat guard check"], ["kernel", f.KERNEL], ["rom", f.ROM],
+      ["companion", f.COMPANION], ["result", text]];
+    var qs = [];
+    params.forEach(function (p) {
+      if (p[1]) qs.push(encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]).replace(/'/g, "%27"));
+    });
+    return REPO_URL + "/issues/new?" + qs.join("&");
+  }
+  // The full output is only fetched when it is asked for (it is long).
+  function heatLoadOut(h) {
+    var key = (h.HC_WHEN || "") + (h.HC_STATE || "");
+    if (!document.getElementById("heatMore").open || heatOutFor === key) return;
+    heatOutFor = key;
+    ksuSpawn(SCRIPT + "heatcheck result").then(function (r) { document.getElementById("heatCli").textContent = r.stdout || "(nothing yet)"; });
+  }
+  var heatLast = {};
+  function loadHeat() {
+    var card = document.getElementById("heatCard");
+    clearTimeout(heatTimer);
+    if (!heatVisible()) return Promise.resolve();
+    if (!hasBridge()) { heatDemo = heatDemo || demoHeat("idle"); heatLast = heatDemo.st; renderHeat(heatDemo.st, heatDemo.log); return Promise.resolve(); }
+    var open = document.getElementById("heatMore").open;
+    // spawn, not exec: the page must not stand still while the phone is at full load
+    return ksuSpawn(SCRIPT + "heatcheck status" + (open ? " log" : "")).then(function (r) {
+      var parts = String(r.stdout || "").split("HC_LOG_BEGIN\n");
+      var h = parseStatus(parts[0]);
+      var running = h.HC_STATE === "running";
+      heatLast = h;
+      renderHeat(h, running ? (parts[1] || "") : undefined);
+      if (running) heatTimer = setTimeout(loadHeat, HEAT_POLL); else { heatTimer = null; heatLoadOut(h); }
+    });
+  }
+  // Browser preview: the check before, during and after.
+  function demoHeat(which) {
+    var labels = "Guard loop alone|No guard|Heat guard|Heat guard|No guard";
+    if (which === "running") {
+      return { st: { HC_STATE: "running", HC_PCT: "40", HC_N: "3", HC_TOTAL: "5", HC_LABELS: labels,
+        HC_DONE: "0.062% of one core|261 blocks/10 s, kernel's limit on 13.0% of the time", HC_LIVE: "51|load|34|60|77|0|4" },
+        log: "08:40:01 Starting.\n08:40:03 [0%] guard loop alone, phone idle, 30 s  (0:02)\n08:40:33     guard loop used 16.8 ms of CPU in 27 s (0.062% of one core); idle: 580 mA, CPU 55 C\n08:40:33 [20%] no guard  (0:32)\n08:41:38     cooled to 56 C in 0 s, load for 60 s: 100% work, 1224 mA, peak 80.8 C, kernel limit 37 times\n08:41:39 [40%] heat guard  (1:38)" };
+    }
+    if (which === "done") {
+      // the check on the phone of 2026-12-09 13:32 (a rested phone), as it came out
+      return { st: { HC_STATE: "done", HC_PCT: "100", HC_N: "5", HC_TOTAL: "5", HC_LABELS: labels, HC_RESULT: "1", HC_WHEN: "2026-12-09 13:32",
+        HC_DONE: "0.072% of one core|307 blocks/10 s, kernel's limit on 26.7% of the time|325 blocks/10 s, kernel's limit on 1.4% of the time|318 blocks/10 s, kernel's limit on 0.9% of the time|303 blocks/10 s, kernel's limit on 34.5% of the time",
+        HC_SUM_NONE: "305|964|306|88|808|2", HC_SUM_GUARD: "321|913|11|0|782|2",
+        HC_VERDICT: "With the heat guard: +5% work, -5% current; the kernel's limit was on 1.1% of the time instead of 30.6%.",
+        HC_NOW: "57|Discharging|52",
+        HC_FILE: "/sdcard/Download/heat_guard_check_20261209_133250.txt" },
+        issue: "KERNEL=4.14.357 Aigis - DEATH-forkby-gh.Najip\nCOMPANION=v0.3.0\nROM=Demo ROM (Android 16, model SM-A325F)\nTITLE=Heat guard check: Demo ROM\nRESULT_BEGIN\nheat_guard_check (companion v0.3.0)  Wed Dec  9 13:27:43 WIB 2026\nbattery: Discharging 57% | CPU 50 C, PCB 45.0 C, battery 34.8 C\n\nSummary (work in % of the first run):\nno guard    307 blocks/10 s (100%) |  994 mA\nheat guard  325 blocks/10 s (106%) |  921 mA\n\nWith the heat guard: +5% work, -5% current; the kernel's limit was on 1.1% of the time instead of 30.6%.",
+        log: "heat_guard_check (companion v0.3.0-pre.6)  Wed Dec  9 13:27:43 WIB 2026\nROM: Demo ROM | kernel: 4.14.357 | battery: Discharging 57% | CPU 50 C, PCB 45.0 C, battery 34.8 C\n\n===== 1 of 5: the guard's own loop while the phone is idle, 30 s =====\nphone idle: 230 mA, CPU 43 C, PCB 41.0 C, battery 34.9 C; all programs together used 13% of the CPU time, GPU load 0%\nguard loop: 21.8 ms of CPU time in 30 s = 0.072% of one core, 41 wake-ups; it waits by shell\n\n===== 2 of 5: no guard =====\nno guard    307 blocks/10 s (100%) |  994 mA, 16.59 mAh,  111 blocks/mAh | start 44 C, peak 80.6 C, avg 74 C | kernel limit seen 80 times, in 20% of the samples\n(demo: the rest is left out)" };
+    }
+    return { st: { HC_STATE: "idle", HC_NOW: "9|Discharging|65" }, log: "" };
+  }
+
   // ---- wiring ---------------------------------------------------------------
   document.getElementById("refreshBtn").addEventListener("click", function () { load().then(function () { showToast("Refreshed"); }); });
+
+  // ---- restart menu -----------------------------------------------------------
+  // The script decides which restarts this phone has ("reboot list") and does
+  // them through Android's own shutdown. Two steps: pick one, then confirm.
+  var REBOOTS = [
+    { id: "system", icon: "restart", name: "Restart", desc: "A normal restart.", ask: "Restart the phone now?" },
+    { id: "soft", icon: "soft", name: "Restart Android only", desc: "Android starts again, the kernel keeps running. Quicker than a full restart.", ask: "Restart Android now? Open apps are closed." },
+    { id: "ui", icon: "ui", name: "Restart SystemUI", desc: "Only the status bar, quick settings and lock screen start again.", ask: "Restart SystemUI now? The screen flickers for a moment." },
+    { id: "recovery", icon: "recovery", name: "Recovery", desc: "Restarts into the recovery (TWRP or Samsung's), to flash or wipe.", ask: "Restart into the recovery now?" },
+    { id: "download", icon: "download", name: "Download mode", desc: "Samsung's download mode, for Odin on a PC.", ask: "Restart into download mode now? To leave it again, hold Volume down and Power for about 7 seconds." },
+    { id: "fastboot", icon: "fastboot", name: "Fastboot", desc: "Fastboot inside the recovery (fastbootd), for a PC.", ask: "Restart into fastboot now?" },
+    { id: "safe", icon: "safe", name: "Safe mode", desc: "One start with the apps you installed turned off. The restart after that is normal again.", ask: "Restart into safe mode now?" },
+    { id: "off", icon: "power", name: "Power off", desc: "Turns the phone off.", ask: "Turn the phone off now?" }
+  ];
+  var powerPicked = null;
+  function powerStep(target) {
+    powerPicked = target;
+    document.getElementById("powerPick").style.display = target ? "none" : "";
+    document.getElementById("powerConfirm").style.display = target ? "" : "none";
+    document.getElementById("powerOkBtn").style.display = target ? "" : "none";
+    document.getElementById("powerBackBtn").style.display = target ? "" : "none";
+    document.getElementById("powerTitle").textContent = target ? target.name : "Restart menu";
+    document.getElementById("powerIc").className = "ic ic-" + (target ? target.icon : "power");
+    if (!target) return;
+    document.getElementById("powerConfirmText").textContent = target.ask;
+    // SystemUI alone does not end a running test.
+    document.getElementById("powerConfirmHint").style.display = target.id === "ui" ? "none" : "";
+    document.getElementById("powerOkBtn").textContent = target.id === "off" ? "Power off now" : target.name + " now";
+  }
+  function powerShow(ids) {
+    var list = document.getElementById("powerList");
+    list.textContent = "";
+    REBOOTS.filter(function (t) { return ids.indexOf(t.id) !== -1; }).forEach(function (t) {
+      var b = el("button", "power-item");
+      b.type = "button";
+      b.setAttribute("data-target", t.id);
+      b.appendChild(el("span", "ic ic-" + t.icon));
+      var text = el("span", "pi-text");
+      text.appendChild(el("span", "pi-name", t.name));
+      text.appendChild(el("span", "pi-desc", t.desc));
+      b.appendChild(text);
+      b.addEventListener("click", function () { powerStep(t); });
+      list.appendChild(b);
+    });
+    powerStep(null);
+    document.getElementById("powerOverlay").classList.add("show");
+  }
+  function powerClose() { document.getElementById("powerOverlay").classList.remove("show"); }
+  document.getElementById("powerBtn").addEventListener("click", function () {
+    // In a browser (no phone) every entry is shown, and none does anything.
+    if (!hasBridge()) { powerShow(REBOOTS.map(function (t) { return t.id; })); return; }
+    ksuExec(SCRIPT + "reboot list").then(function (res) {
+      var ids = res.stdout.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (res.errno !== 0 || !ids.length) { showToast("Failed: " + (res.stderr || "the restart list could not be read"), 5000); return; }
+      powerShow(ids);
+    });
+  });
+  document.getElementById("powerCancelBtn").addEventListener("click", powerClose);
+  document.getElementById("powerBackBtn").addEventListener("click", function () { powerStep(null); });
+  document.getElementById("powerOkBtn").addEventListener("click", function () {
+    var t = powerPicked;
+    if (!t) return;
+    powerClose();
+    if (!hasBridge()) { showToast("Demo: nothing restarts in a browser."); return; }
+    ksuSpawn(SCRIPT + "reboot " + shq(t.id)).then(function (res) {
+      if (res.errno !== 0) {
+        // The script's reason, without its "refused: " in front.
+        var why = (res.stderr || "Failed: error " + res.errno).replace(/^refused: /, "");
+        showToast(why.charAt(0).toUpperCase() + why.slice(1), 6000);
+      } else showToast(t.id === "off" ? "Turning off…" : t.name + "…", 4000);
+    });
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function (n) {
     n.addEventListener("click", function () { switchTab(n.getAttribute("data-tab")); });
@@ -1455,6 +2110,8 @@
       devTaps = 0;
       var on = document.body.classList.toggle("dev-on");
       showToast(on ? "Developer options shown in Settings" : "Developer options hidden");
+      loadBench();
+      loadHeat();
     }
   });
 
@@ -1547,7 +2204,7 @@
   document.getElementById("scrubSaveExtra").addEventListener("click", function () {
     var text = document.getElementById("scrubExtra").value;
     var b64 = btoa(unescape(encodeURIComponent(text)));
-    scrubRun("scrub setextra " + b64, "Saved.");
+    scrubRun("scrub setextra " + shq(b64), "Saved.");
   });
   document.getElementById("scrubLogBtn").addEventListener("click", function () { loadScrubLog(); });
 
@@ -1556,7 +2213,6 @@
   var GH_API = "https://api.github.com/repos/Najip/KernelSU_SUSFS_Samsung_SM-A325X";
   var FLAV = { bakasu: "BakaSU", xxksu: "xxKSU" };
   var updVars = {}, updLatest = null, updPoll = null;
-  function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function updChannelGet() { try { return localStorage.getItem("a325x_update_channel") || "release"; } catch (e) { return "release"; } }
   function updChannelSet(c) { try { localStorage.setItem("a325x_update_channel", c); } catch (e) {} }
   function assetKey(name) { var m = /-(\d{8})-k([0-9a-f]+)-[bx]([0-9a-f]+)/.exec(name || ""); return m ? { date: m[1], kernel: m[2], ksu: m[3] } : null; }
@@ -1648,7 +2304,9 @@
     if (!hasBridge()) { showToast("Demo: nothing is downloaded in a browser."); return; }
     if (!updLatest) return;
     var flavor = updVars.KU_FLAVOR || updVars.KU_VARIANT || "bakasu";
-    var canFlash = updVars.KU_FLASH === "1" && flavor !== "xxksu";
+    // Flashed from here only when GitHub lists a SHA-256 for the file: the
+    // download is checked against it before it goes to the boot partition.
+    var canFlash = updVars.KU_FLASH === "1" && flavor !== "xxksu" && !!updLatest.sha;
     var dest = canFlash ? "/data/adb/a325x_companion/update/kernel.zip" : "/sdcard/Download/A325X-Aigis-Kernel/" + updLatest.name;
     updWin(true); updSetProg("Downloading…"); document.getElementById("updProgFill").style.width = "20%";
     document.getElementById("updRebootBox").style.display = "none"; document.getElementById("updCloseBtn").style.display = "none"; document.getElementById("updProgCli").textContent = "";
@@ -1656,11 +2314,17 @@
     ksuSpawn(KUP + "fetch " + shq(updLatest.url) + " " + shq(updLatest.sha || "-") + " " + shq(dest)).then(function (res) {
       var out = parseStatus(res.stdout);
       if (out.KU_RESULT !== "ok") { updEnd("Download failed", "bad", out.KU_DETAIL ? "(" + out.KU_DETAIL + ")" : ""); return; }
-      if (!canFlash) { updEnd("Saved", "ok", "Saved to Download/A325X-Aigis-Kernel — flash it in recovery or your kernel flasher."); return; }
+      if (!canFlash) {
+        var why = updVars.KU_FLASH === "1" && flavor !== "xxksu" && !updLatest.sha
+          ? "\nNot flashed from here: GitHub lists no SHA-256 for this file to check the download against." : "";
+        updEnd("Saved", "ok", "Saved to Download/A325X-Aigis-Kernel — flash it in recovery or your kernel flasher." + why);
+        return;
+      }
       document.getElementById("updProgFill").style.width = "60%"; updSetProg("Flashing…");
       ksuSpawn(KUP + "flash " + shq(dest)).then(function (r2) {
         var o2 = parseStatus(r2.stdout); updPollStop();
         if (o2.KU_RESULT === "ok") { document.getElementById("updProgFill").style.width = "100%"; updSetProg("Done", "ok"); document.getElementById("updRebootBox").style.display = "block"; document.getElementById("updCloseBtn").style.display = ""; }
+        else if (o2.KU_RESULT === "unchecked") updEnd("Not flashed", "bad", "The download could not be checked against GitHub's SHA-256, so it was not written to the phone.");
         else updEnd("Flash failed", "bad", o2.KU_DETAIL ? "(" + o2.KU_DETAIL + ")" : "");
       });
     });
@@ -1733,6 +2397,7 @@
     var okAll = okRom && kernelOk();
     var banner = document.getElementById("lumiBanner");
     banner.className = "status-banner " + (okAll ? "ok" : "bad");
+    document.getElementById("lumiIc").className = "ic " + (okAll ? "ic-ok" : "ic-warn");
     document.getElementById("lumiTitle").textContent = okRom ? "LumiROM " + (lu.LUMI_VERSION || "") + " — supported" : "LumiROM " + (lu.LUMI_VERSION || st.LUMI_VERSION || "") + " is not supported";
     document.getElementById("lumiDesc").textContent = !okRom
       ? "This tab is made for LumiROM 9.x only: its settings come from tests on LumiROM 9 and may not fit older or newer releases. Nothing here is applied."
@@ -1803,7 +2468,7 @@
         if (a.state === "off") {
           var on = el("button", "btn-chip", "Turn on");
           on.type = "button";
-          on.addEventListener("click", function () { lumiRun("lumi on " + a.pkg, a.name + " is on again."); });
+          on.addEventListener("click", function () { lumiRun("lumi on " + shq(a.pkg), a.name + " is on again."); });
           row.appendChild(on);
         }
         box.appendChild(row);
@@ -1824,7 +2489,7 @@
       return true;
     }).then(function (ok) { return loadLumi().then(function () { return ok; }); });
   }
-  function lumiSet(key, value) { lumiRun("lumi set " + key + " " + value, "Applied. No reboot required."); }
+  function lumiSet(key, value) { lumiRun("lumi set " + shq(key) + " " + shq(value), "Applied. No reboot required."); }
 
   function lumiCompile(undo) {
     if (busy) return;
@@ -1866,9 +2531,96 @@
     document.getElementById("lumiOffOverlay").classList.remove("show");
     var pk = Object.keys(luSel);
     luSel = {};
-    lumiRun("lumi off " + pk.join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
+    lumiRun("lumi off " + pk.map(shq).join(" "), pk.length + " app" + (pk.length === 1 ? "" : "s") + " turned off. No reboot required.", true);
   });
   document.getElementById("lumiOnAllBtn").addEventListener("click", function () { lumiRun("lumi on all", "Apps are on again.", true); });
+
+  document.getElementById("benchStartBtn").addEventListener("click", function () {
+    document.getElementById("benchOverlay").classList.add("show");
+  });
+  document.getElementById("benchCancelBtn").addEventListener("click", function () { document.getElementById("benchOverlay").classList.remove("show"); });
+  document.getElementById("benchOkBtn").addEventListener("click", function () {
+    document.getElementById("benchOverlay").classList.remove("show");
+    if (!hasBridge()) {
+      benchDemo = { st: { BENCH_STATE: "running", BENCH_PCT: "21", BENCH_STEP: "Run 2 of 8: Battery saver" },
+        log: "23:10:01 Starting.\n23:10:02 Waiting for the CPU to cool below 60 C (at most 2 minutes).\n23:10:15 Warm-up run (not counted).\n23:10:52 Warm-up done: apps 2169/1869/1985 ms, scrolling 25/32 ms (900 frames), CPU work 1180 ms, CPU 53 to 73 C\n23:11:10 Run 1 of 8: Default\n23:11:47 Run 1 done: apps 1924/1866/1901 ms, scrolling 22/29 ms (944 frames), CPU work 1150 ms, CPU 55 to 72 C\n23:11:48 Cooling before run 2 (CPU 72 C).\n23:12:06 Run 2 of 8: Battery saver", result: "" };
+      loadBench(); return;
+    }
+    ksuExec(SCRIPT + "bench start").then(function (r) {
+      if (r.errno !== 0) { showToast("Could not start: " + (r.stderr || "error " + r.errno), 5000); return; }
+      showToast("Plan test started. Put the phone down.", 4000);
+      loadBench();
+    });
+  });
+  document.getElementById("benchStopBtn").addEventListener("click", function () {
+    if (!hasBridge()) { benchDemo = demoBench(); loadBench(); return; }
+    showToast("Stopping…");
+    ksuSpawn(SCRIPT + "bench stop").then(function () { load(); });
+  });
+  document.getElementById("benchSendBtn").addEventListener("click", function () {
+    if (!hasBridge()) { openUrl(buildBenchIssueUrl(benchDemo ? benchDemo.result : "")); return; }
+    ksuExec(SCRIPT + "bench result").then(function (r) { openUrl(buildBenchIssueUrl(r.stdout)); });
+  });
+  document.getElementById("benchSaveBtn").addEventListener("click", function () {
+    if (!hasBridge()) { showToast("Demo: nothing is saved in a browser."); return; }
+    ksuExec(SCRIPT + "bench save").then(function (r) {
+      showToast(r.errno === 0 && r.stdout ? "Saved: " + r.stdout.trim() : "Could not save: " + (r.stderr || "error " + r.errno), 6000);
+    });
+  });
+  // Back from Settings or the notification: show where the test is.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadBench(); loadHeat(); planSync(); } });
+
+  // The companion app can set the plan too (the module carries it out, see
+  // app_ctl.sh). So that this page shows the same plan as the app: when the
+  // page is looked at, it asks every few seconds which plan is in use, and
+  // loads everything again only when that changed. Only on a kernel where
+  // the app's requests reach the module, and not during a plan test or heat
+  // guard check (those set plans of their own and measure the phone).
+  var planSyncBusy = false;
+  function planSync() {
+    if (planSyncBusy || document.hidden || !hasBridge() || st.APPCTL !== "on" || benchTimer || heatTimer) return;
+    if (document.querySelector(".overlay.show")) return;
+    planSyncBusy = true;
+    ksuExec(SCRIPT + "planis").then(function (res) {
+      planSyncBusy = false;
+      var now = res.stdout.trim();
+      if (res.errno === 0 && now && st.PLAN && now !== st.PLAN) load();
+    });
+  }
+  setInterval(planSync, 4000);
+
+  document.getElementById("heatStartBtn").addEventListener("click", function () {
+    if (!hasBridge()) { heatDemo = demoHeat("running"); loadHeat(); return; }
+    ksuExec(SCRIPT + "heatcheck start").then(function (r) {
+      if (r.errno !== 0) { showToast("Could not start: " + (r.stderr || "error " + r.errno), 5000); return; }
+      showToast("Heat guard check started. Put the phone down.", 4000);
+      loadHeat();
+    });
+  });
+  document.getElementById("heatStopBtn").addEventListener("click", function () {
+    if (!hasBridge()) { heatDemo = demoHeat("done"); loadHeat(); return; }
+    showToast("Stopping…");
+    ksuSpawn(SCRIPT + "heatcheck stop").then(function () { load(); });
+  });
+  document.getElementById("heatSendBtn").addEventListener("click", function () {
+    if (!hasBridge()) { openUrl(buildHeatIssueUrl(heatDemo && heatDemo.issue ? heatDemo.issue : "")); return; }
+    ksuExec(SCRIPT + "heatcheck issue").then(function (r) {
+      if (r.errno !== 0 || !r.stdout) { showToast("No result to send: " + (r.stderr || "error " + r.errno), 5000); return; }
+      openUrl(buildHeatIssueUrl(r.stdout));
+    });
+  });
+  document.getElementById("heatSaveBtn").addEventListener("click", function () {
+    if (!hasBridge()) { showToast("Demo: nothing is saved in a browser."); return; }
+    ksuExec(SCRIPT + "heatcheck save").then(function (r) {
+      showToast(r.errno === 0 && r.stdout ? "Saved: " + r.stdout.trim() : "Could not save: " + (r.stderr || "error " + r.errno), 6000);
+      loadHeat();
+    });
+  });
+  // The terminal output is only fetched while it is open.
+  document.getElementById("heatMore").addEventListener("toggle", function () {
+    if (!hasBridge()) return;
+    if (heatLast.HC_STATE === "running") loadHeat(); else heatLoadOut(heatLast);
+  });
 
   (function init() {
     var theme = "system";

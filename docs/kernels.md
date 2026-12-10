@@ -4,12 +4,15 @@
 
 One kernel, Aigis, is built in two root flavors: **BakaSU** and **xxKSU**. The **Root flavor** option of Build Kernel picks one or both (default: both); a full Release always has both. Each flavor gets its own kernel ZIP, NoMount module and manager app.
 
+A third choice, **No root**, builds the same kernel with no root at all (see [No root](#no-root)). It is new and only built on request, with release type `CI`.
+
 ## Aigis kernel
 
 - The [Aigis kernel by SlamZDank](https://github.com/SlamZDank/Aigis-Kernel-A32) from its default branch `bpf-5.15-legion` (BPF backports and the Android 15+ `netbpfload` workaround), with the SUSFS hooks of its `bpf-5.15-legion-susfs` branch.
 - Aigis keeps its own CPU/GPU tuning.
 - Fixes on top of Aigis, in every build (each one booted on a real phone first): WiFi packets held for GRO are delivered when the throughput drops (`patches/kernel/0003`), the IPv4 list receive path delivers each packet once (`0004`), the GPU floor is a frequency and adjustable (`0005`, Valhall build), four SUSFS hooks that were not ported correctly to 4.14 are fixed (`patches/susfs/0002`), and the config has nl80211 testmode on and nf_tables off (both as in the stock A32 config) and slab freelist hardening (`configs/a325x-*.config`).
 - **Test fixes** (empty by default): a fix that has not booted on a real phone yet is in the repo but left out of normal builds. Name it in the **Test fixes** box, or give the commit that added it (SHA, short SHA or commit link), to build a kernel with it (release type `CI` only). Once it is proven on a phone it moves into every build. `scripts/test_fixes.py --list` shows them. Right now there is one:
+  - `app-control`: the kernel control the companion app talks to (`/proc/<pid>/a325x_ctl`, `patches/kernel/0006`, `configs/test-app-control.config`). The app, which needs no root, can then ask the kernel for a power plan, the ultra switch or a restart; the kernel ZIP carries the app and installs it. Everything about it, written for checking: [The companion app and the kernel control](app-control.md). Not booted on a phone yet. It runs nothing at boot.
   - `kpti` (by name only; its commit and `all` leave it out): KPTI on, Meltdown protection for the two Cortex-A75 cores (`configs/test-kpti.config`). **It hangs at boot** (6 Dec 2026): the build that had it hung when the kernel started `init`, the first program; CPU 0 stopped answering at that moment and the watchdog restarted the phone about every 50 seconds. The same build without it boots. Samsung's own config for this phone has KPTI off as well.
 - **Valhall GPU** (ticked by default, allowed with every release type): ticked = the Aigis Valhall r32p1 setup with their GPU tuning. There is one ZIP, which writes the r32p1 dtb and also installs their [Valhall drivers module](https://github.com/SlamZDank/Aigis-Kernel-A32/releases/download/GPU-Update/A32-Mali-Valhall-Drivers-KSU-Module.zip) (no kernel-only ZIP). ZIP names get `-vgpu`. Unticked = stock A32 GPU (`patches/base/0002-aigis-stock-gpu.patch`).
 - **Compiler**: `aigis` (default) = ZyC Clang 14.0.6 the way the Aigis CI builds it; `main` = AOSP Clang 14 (ZIP names get `-aospclang`).
@@ -32,3 +35,14 @@ One kernel, Aigis, is built in two root flavors: **BakaSU** and **xxKSU**. The *
 - Updates: each new Najip/xxKSU release starts a pre-release build of this kernel (both flavors) through the `KERNEL_DISPATCH_TOKEN` secret; the upstream check also watches `sync-mojito`.
 - NoMount: the module `NoMount-...-aigis-xxksu-...zip` is built for the xxKSU kernel and travels inside its ZIP.
 - Why it is here again: the kernel started with xxKSU, moved to BakaSU only on 2026-11-23 and dropped xxKSU when `backslashxx/KernelSU` was taken down. Since backslashxx kept working on it in the mojito tree, it was added back on 2026-11-26. See the README.
+
+## No root
+
+- **Root flavor: No root** builds the Aigis kernel as a plain kernel: no KernelSU, no SUSFS, no NoMount. Kernel `aigis-noroot` in `scripts/sources.conf`.
+- How: `patches/base/0001-aigis-legion-to-noroot.patch` takes the KernelSU and NoMount lines out of the kernel's build files and its config. The hooks they used in the kernel code are behind `#ifdef` and are not compiled. Nothing is downloaded for a root manager or SUSFS.
+- Checked in every build (`scripts/prepare_sources.sh`, `scripts/build_kernel.sh`): the tree has no KernelSU, NoMount or SUSFS file; the config has none of their options; the finished kernel has none of their symbols. The build fails otherwise.
+- The same fixes as the root kernels (network, flashlight, WiFi, IPv4, GPU floor) and the same config additions (`configs/a325x-noroot.config`).
+- The ZIP (`A325X-Aigis-NoRoot-<date>-k<kernel commit>....zip`) installs **no root module**: nothing on such a phone could load one. So no companion module, no JPEG + BBR fix module (the JPEG fix and BBR then work only if the ROM has them itself; the ZIP says so), no Valhall drivers module.
+- **Valhall GPU** builds need the r32p1 GPU drivers in the ROM (LumiROM 9.0.4 and newer). The ZIP checks the ROM before it writes anything and stops if they are missing. Rename the ZIP to end in `-force.zip` to flash anyway, or build with Valhall GPU unticked.
+- Power plans without root: the [companion app](app-control.md), on a kernel built with the test fix `app-control`.
+- For now: release type `CI` and commit mode `Latest` only; it is not part of `Both`, of releases or of the upstream check.

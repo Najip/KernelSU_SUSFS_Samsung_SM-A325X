@@ -8,7 +8,7 @@ repo, but a build only has it when it is asked for (TEST_FIXES).
   test_fixes.py --list                           prints the table
 
 The box takes, separated by spaces or commas, any mix of:
-  - a fix name:        kpti
+  - a fix name:        app-control
   - all:               every fix that may be picked that way (see BY_NAME_ONLY)
   - a commit of this repo that added a fix, as
       full SHA         7c9d5223a09653192d1c00e7fdb5c7dd223d2ee0
@@ -27,6 +27,9 @@ import sys
 FIXES = {
     "kpti": ("KPTI on (Meltdown protection); hangs at boot",
              ["7c9d5223a09653192d1c00e7fdb5c7dd223d2ee0"]),
+    "app-control": ("the kernel control the companion app talks to (/proc/<pid>/a325x_ctl)",
+                    ["5241be28f92ccd3795230489e978a1a1ec536a83",
+                     "cf87e8633abd8aa931119882efc0d474b05f8632"]),
 }
 # Fixes that have booted on a phone and are part of every build now. Their
 # names and commits are still understood, so an old habit gives a note

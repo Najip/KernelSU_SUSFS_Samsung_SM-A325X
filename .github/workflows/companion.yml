@@ -1,5 +1,5 @@
 name: Build Companion ZIP
-run-name: A325X companion module ZIP only${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
+run-name: A325X companion module ZIP and app only${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
 
 # Makes only the companion module ZIP (A325X-Aigis-Najip-Companion-<version>.zip),
 # without building a kernel: a few seconds instead of a quarter of an hour.
@@ -7,6 +7,10 @@ run-name: A325X companion module ZIP only${{ github.ref_name != 'main' && format
 # (scripts/package_companion.sh makes both), from anykernel/companion of the
 # branch picked under "Use workflow from". Nothing is published: the ZIP is
 # under Artifacts of the run. Install it from the root manager.
+#
+# The second job builds the companion app (companion-app/, an APK that needs
+# no root) the same way Build Kernel does, and runs the tests of the kernel
+# ZIP's installer snippets.
 
 on:
   workflow_dispatch:
@@ -63,6 +67,65 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: ${{ env.ZIP_PATH }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+  app:
+    name: Companion app (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            companion-app
+            anykernel
+            scripts/build_companion_app.sh
+            scripts/test_installers.sh
+            patches/kernel/0006-a325x-app-control.patch
+          sparse-checkout-cone-mode: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The repo has no Gradle wrapper (no program file checked in): Gradle
+      # itself comes from here, in a fixed version.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Test the installer snippets of the kernel ZIP
+        run: bash scripts/test_installers.sh
+
+      - name: Build and check the app
+        env:
+          # The release signing key. Without these secrets the APK is a
+          # test build signed with this runner's debug key (...-testkey.apk).
+          APP_KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          APP_KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=$(bash scripts/build_companion_app.sh "$RUNNER_TEMP/companion-app")
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+          {
+            echo "### Companion app: \`$(basename "$apk")\`"
+            echo '```'
+            cat "$RUNNER_TEMP/companion-app/app-info.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK_PATH }}
           archive: false
           if-no-files-found: error
           retention-days: 30

@@ -1,5 +1,5 @@
 name: Build Kernel
-run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.nomount_only && format('A325X NoMount {0} LKM only', inputs.nomount_branch) || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU'))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ format(' NoMount {0}-{1}', inputs.nomount, inputs.nomount_branch) }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
+run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.nomount_only && format('A325X NoMount {0} LKM only', inputs.nomount_branch) || (inputs.root_flavor == 'No root' && inputs.release_type != 'Release' && 'A325X no-root kernel' || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU')))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ format(' NoMount {0}-{1}', inputs.nomount, inputs.nomount_branch) }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
 
 # Run it: Actions -> Build Kernel -> Run workflow.
 # Every source (Aigis kernel, BakaSU, xxKSU, SUSFS patch, NoMount) is downloaded fresh during the run.
@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       root_flavor:
-        description: 'Root flavor to build. Full Release always builds both BakaSU and xxKSU'
+        description: 'Root flavor to build. Full Release always builds both BakaSU and xxKSU. No root = the plain kernel (no KernelSU, no SUSFS, no NoMount, no root modules); release type CI only for now'
         type: choice
         options:
           - 'Both (BakaSU + xxKSU)'
           - BakaSU
           - xxKSU
+          - 'No root'
         default: 'Both (BakaSU + xxKSU)'
       bakasu_branch:
         description: 'BakaSU branch. main = default'
@@ -31,7 +32,7 @@ on:
         type: boolean
         default: true
       test_fixes:
-        description: 'Fixes not yet proven on a phone: a name (now only kpti, which hangs at boot), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
+        description: 'Fixes not yet proven on a phone: names (app-control = the kernel control the companion app talks to; kpti, which hangs at boot), all (= all but kpti), or the commit that added one (SHA, short SHA or commit link). Empty = none. Release type CI only'
         type: string
         default: ''
       uname_tag:
@@ -138,9 +139,17 @@ jobs:
           NM_ONLY: ${{ inputs.nomount_only }}
           REUSE: ${{ inputs.reuse }}
           PRE_RELEASE: ${{ inputs.pre_release }}
+          FLAVOR: ${{ inputs.root_flavor }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$*"; exit 1; }
+          if [[ "$FLAVOR" == 'No root' ]]; then
+            # A new flavor: nothing of it is published, pinned or reused yet.
+            [[ "$TYPE" == CI ]] || fail "No root: choose release type CI (its files stay on the run page)."
+            [[ "$MODE" == Latest ]] || fail "No root: choose commit mode Latest (it has no verified commits yet)."
+            [[ "$NM_ONLY" != true && -z "$REUSE" ]] || fail "No root: untick NoMount only and leave the reuse box empty (it has no NoMount module)."
+            echo "No root: the NoMount and companion module options are ignored (root modules)."
+          fi
           if [[ -n "$REUSE" ]]; then
             [[ "$MODE" == Latest && "$NM_ONLY" != true && "$NOMOUNT_MODE" == lkm ]] \
               || fail "reuse needs commit mode Latest, NoMount lkm and NoMount only unticked."
@@ -199,6 +208,82 @@ jobs:
       xxksu_manager: ${{ steps.plan.outputs.xxksu_manager }}
       xxksu_ref: ${{ steps.plan.outputs.xxksu_ref }}
       xxksu_fallback_ref: ${{ steps.plan.outputs.xxksu_fallback_ref }}
+      app: ${{ steps.plan.outputs.app }}
+
+  # The companion app (companion-app/, needs no root). Built only when a
+  # kernel of this run has the control it talks to (test fix app-control);
+  # the build job then puts the APK into the kernel ZIP, which installs it.
+  app:
+    name: Companion app (APK)
+    needs: pick
+    if: needs.pick.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            companion-app
+            anykernel
+            scripts/build_companion_app.sh
+            scripts/test_installers.sh
+            patches/kernel/0006-a325x-app-control.patch
+          sparse-checkout-cone-mode: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The repo has no Gradle wrapper (no program file checked in): Gradle
+      # itself comes from here, in a fixed version.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Test the installer snippets of the kernel ZIP
+        run: bash scripts/test_installers.sh
+
+      - name: Build and check the app
+        env:
+          # The release signing key. Without these secrets the APK is a
+          # test build signed with this runner's debug key (...-testkey.apk).
+          APP_KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          APP_KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=$(bash scripts/build_companion_app.sh "$RUNNER_TEMP/companion-app")
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
+          {
+            echo "### Companion app: \`$(basename "$apk")\`"
+            echo '```'
+            cat "$RUNNER_TEMP/companion-app/app-info.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK_PATH }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Keep the APK for the kernel ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: companion-app
+          path: ${{ runner.temp }}/companion-app/
+          if-no-files-found: error
+          retention-days: 30
 
   manager:
     name: List manager APKs
@@ -267,7 +352,7 @@ jobs:
             [[ -n "$apk" ]] || { echo "::error::The xxKSU release $tag has no .apk."; exit 1; }
             mkdir -p "$dir"
             gh release download "$tag" --repo "$MANAGER_REPO" --pattern "$apk" --dir "$dir" --clobber
-            unzip -l "$dir/$apk" | grep -q AndroidManifest.xml || { echo "::error::$apk is not an Android app."; exit 1; }
+            unzip -l "$dir/$apk" | grep AndroidManifest.xml >/dev/null || { echo "::error::$apk is not an Android app."; exit 1; }
             sha=$(sha256sum "$dir/$apk" | cut -d' ' -f1)
             jq --arg repo "https://github.com/$MANAGER_REPO" --arg sha "$sha" \
               '{repo: $repo, tag, commit, url, date, apk, sha256: $sha}' <<<"$rel" > "$dir/$info"
@@ -314,8 +399,10 @@ jobs:
 
   build:
     name: ${{ matrix.source }} - ${{ matrix.build_kernel == 'true' && 'Build kernel' || 'Build the NoMount module' }}
-    needs: pick
-    if: needs.pick.outputs.build_any == 'true'
+    needs: [pick, app]
+    # The app job is skipped in most runs: that must not skip this job, a
+    # failed or cancelled one must.
+    if: ${{ !cancelled() && needs.pick.result == 'success' && needs.pick.outputs.build_any == 'true' && (needs.app.result == 'success' || needs.app.result == 'skipped') }}
     runs-on: ${{ needs.pick.outputs.runner }}
     strategy:
       fail-fast: false
@@ -465,13 +552,13 @@ jobs:
           fi
 
       - name: Set up Zig (companion scrubber binary)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         uses: mlugg/setup-zig@v2
         with:
           version: 0.14.1
 
       - name: Set up JDK (companion dl.jar)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         continue-on-error: true
         uses: actions/setup-java@v4
         with:
@@ -479,14 +566,24 @@ jobs:
           java-version: '17'
 
       - name: Build the companion binaries (scrubber + dl.jar)
-        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true'
+        if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         run: bash scripts/build_companion_bin.sh
+
+      - name: Download the companion app
+        if: env.BUILD_KERNEL == 'true' && needs.app.result == 'success' && contains(format(' {0} ', matrix.test_fixes), ' app-control ')
+        uses: actions/download-artifact@v8
+        with:
+          name: companion-app
+          path: ${{ env.BUILD_WORK }}/companion-app
 
       - name: Make flashable ZIP
         id: package
         if: env.BUILD_KERNEL == 'true'
         run: |
           set -euo pipefail
+          # The companion app, when this run built one for this kernel.
+          apk=$(ls "$BUILD_WORK"/companion-app/A325X-Companion-App-*.apk 2>/dev/null | head -n1 || true)
+          [[ -z "$apk" ]] || export APP_APK=$apk
           bash scripts/package_zip.sh 2>&1 | tee -a "$BUILD_LOG"
           name=$(cat "$PACKAGE_DIR/zip-name.txt")
           echo "ZIP_PATH=$PACKAGE_DIR/$name.zip" >> "$GITHUB_ENV"
@@ -508,7 +605,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save the kernel kit (for NoMount builds without a kernel compile)
-        if: env.BUILD_KERNEL == 'true'
+        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
         run: |
           set -euo pipefail
           kit="$BUILD_WORK/kit-out"
@@ -640,7 +737,7 @@ jobs:
           retention-days: 30
 
       - name: Upload the kernel kit
-        if: env.BUILD_KERNEL == 'true'
+        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.KIT_NAME }}
@@ -662,6 +759,7 @@ jobs:
             ${{ env.PACKAGE_DIR }}/SHA256SUMS.txt
             ${{ env.PACKAGE_DIR }}/nomount/
             ${{ env.PACKAGE_DIR }}/companion/
+            ${{ env.PACKAGE_DIR }}/app/
           retention-days: 30
 
       - name: Keep the NoMount files for the promoted build
@@ -772,8 +870,9 @@ jobs:
     needs: [pick, manager, build, collect]
     # CI builds publish only the rolling "canary" pre-release, and only from the
     # default branch: never a test build (those stay on the run page, they may
-    # not boot) and never a NoMount-only run (no kernel in it).
-    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
+    # not boot), never a NoMount-only run (no kernel in it) and never the
+    # no-root flavor (new; its files stay on the run page).
+    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && inputs.root_flavor != 'No root' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

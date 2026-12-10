@@ -6,12 +6,16 @@
 #   NETWORK_FIX  true = apply the UDP GSO network fix (default true)
 #   TEST_FIXES   fixes not yet proven on a phone (default none): fix names,
 #                "all", or a commit that added one; see scripts/test_fixes.py.
-#                (The only one left, kpti, is a config fragment: build_kernel.sh)
+#                (kpti is only a config fragment, app-control a patch and a
+#                config fragment: the fragments are merged by build_kernel.sh)
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
 #   NOMOUNT_MODE lkm (default, separate module), no, or integrate (built into
 #                the kernel from NOMOUNT_REPO at NOMOUNT_REF, default master)
+#   KERNEL_SOURCE aigis-bakasu (default), aigis-xxksu, or aigis-noroot: the
+#                plain kernel with no root module, no SUSFS and no NoMount
+#                (KSU_REF, SUSFS_REF and NOMOUNT_MODE are not used then)
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
 # shellcheck source=sources.conf
@@ -24,6 +28,11 @@ case "$NOMOUNT_MODE" in
   no|lkm|integrate) ;;
   *) echo "Unknown NOMOUNT_MODE '$NOMOUNT_MODE' (use no, lkm or integrate)" >&2; exit 1 ;;
 esac
+# The "No root" flavor (KERNEL_SOURCE=aigis-noroot) is the plain kernel: no
+# root module, no SUSFS, and NoMount neither built in nor as a module (it is
+# loaded by a root manager, which this kernel does not have).
+NOROOT=false
+if [[ "$ROOT_FLAVOR" == noroot ]]; then NOROOT=true; NOMOUNT_MODE=no; fi
 mkdir -p "$INFO_DIR"
 INFO_DIR=$(cd -- "$INFO_DIR" && pwd)
 
@@ -101,11 +110,16 @@ kernel_sha=$(git rev-parse HEAD)
 kernel_date=$(git show -s --format=%cI HEAD)
 kernel_subject=$(git show -s --format=%s HEAD)
 # The tree ships its own KernelSU submodule and an in-tree NoMount; this build
-# uses BakaSU (fetched below) and the separate NoMount LKM instead.
+# uses BakaSU (fetched below) and the separate NoMount LKM instead. The
+# no-root flavor uses neither: both stay removed.
 rm -rf -- out KernelSU NoMount fs/nomount .gitmodules drivers/kernelsu
 
 applied=()
-log "Converting the tree to the BakaSU + SUSFS layout"
+if [[ "$NOROOT" == true ]]; then
+  log "Converting the tree to the no-root layout (no KernelSU, no SUSFS, no NoMount)"
+else
+  log "Converting the tree to the BakaSU + SUSFS layout"
+fi
 git apply --whitespace=nowarn "$ROOT/patches/$KERNEL_BASE_PATCH"
 applied+=("$KERNEL_BASE_PATCH")
 if [[ -n "${KERNEL_GPU_PATCH:-}" ]]; then
@@ -114,6 +128,12 @@ if [[ -n "${KERNEL_GPU_PATCH:-}" ]]; then
   applied+=("$KERNEL_GPU_PATCH")
 fi
 
+# Filled in below for the root flavors; they stay empty for the no-root one.
+susfs_sha= susfs_patch_date= susfs_patch= susfs_version=
+ksu_sha= ksu_date= ksu_subject= ksu_version= ksu_tag=
+# ---- Root flavors only (BakaSU, xxKSU): SUSFS and the root module. The
+# ---- matching "fi" is just before "Applying kernel patches".
+if [[ "$NOROOT" != true ]]; then
 log "SUSFS core: $SUSFS_REPO ($SUSFS_REF)"
 susfs_sha=$(git ls-remote "$SUSFS_REPO" "refs/heads/$SUSFS_REF" | cut -f1)
 [[ -n "$susfs_sha" ]] || susfs_sha=$SUSFS_REF   # allow a commit hash as ref
@@ -220,6 +240,7 @@ else
   log "Hook style: xxKSU manual hooks"
   applied+=("hook style: xxKSU manual (kernel calls xxKSU directly, next to the SUSFS hooks)")
 fi
+fi  # ---- end of "Root flavors only"
 
 log "Applying kernel patches"
 netfix="$ROOT/patches/kernel/0001-network-udp-gso.patch"
@@ -268,11 +289,17 @@ apply_fix proven "$ROOT/patches/kernel/0004-ipv4-list-rcv-single-delivery.patch"
 if [[ -z "${KERNEL_GPU_PATCH:-}" ]]; then
   apply_fix proven "$ROOT/patches/kernel/0005-gpu-floor-by-frequency.patch"
 fi
+# Companion app control (/proc/<pid>/a325x_ctl, see docs/app-control.md).
+# Only code behind CONFIG_A325X_CTL, which configs/test-app-control.config
+# turns on. Not booted on a phone yet: test fix "app-control".
+apply_fix app-control "$ROOT/patches/kernel/0006-a325x-app-control.patch"
 # Jack's patch also carries the hooks for the rest of the kernel, but this
 # tree keeps its own copy of them (base patch). Warn when his patch gains or
 # changes a hook that the tree does not have (never fails the build).
-python3 "$ROOT/scripts/susfs_hook_drift.py" "$susfs_patch" . \
-  "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" || true
+if [[ "$NOROOT" != true ]]; then
+  python3 "$ROOT/scripts/susfs_hook_drift.py" "$susfs_patch" . \
+    "$ROOT/configs/susfs-hook-baseline.txt" "$INFO_DIR/susfs-hook-drift.txt" || true
+fi
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
   log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"
@@ -306,7 +333,18 @@ if find . -name '*.rej' -print -quit | grep -q .; then
   echo "Patch rejects found:" >&2; find . -name '*.rej' >&2; exit 1
 fi
 
-susfs_version=$(sed -n 's/^#define SUSFS_VERSION "\([^"]*\)".*/\1/p' include/linux/susfs.h | head -n1)
+if [[ "$NOROOT" == true ]]; then
+  # The plain kernel must not carry any of these (the base patch and the
+  # removal above took them out): stop here if a tree change brings one back.
+  for f in KernelSU drivers/kernelsu NoMount fs/nomount fs/susfs.c include/linux/susfs.h; do
+    [[ ! -e "$f" && ! -L "$f" ]] || { echo "No-root tree still has $f" >&2; exit 1; }
+  done
+  if grep -n 'kernelsu\|nomount\|susfs' drivers/Kconfig drivers/Makefile fs/Kconfig fs/Makefile; then
+    echo "No-root tree still wires in KernelSU, NoMount or SUSFS (lines above)" >&2; exit 1
+  fi
+else
+  susfs_version=$(sed -n 's/^#define SUSFS_VERSION "\([^"]*\)".*/\1/p' include/linux/susfs.h | head -n1)
+fi
 kernel_version=$(make -s kernelversion 2>/dev/null || true)
 # When a ref is a pinned commit, record the branch it came from instead.
 branch_of() { [[ -n "${2:-}" ]] && printf '%s' "$2" || printf '%s' "$1"; }
@@ -317,7 +355,7 @@ printf '%s\n' "${applied[@]}" > "$INFO_DIR/applied-patches.txt"
 
 export kernel_sha kernel_date kernel_subject kernel_version kernel_branch ksu_branch susfs_branch susfs_sha susfs_patch_date susfs_version
 export ksu_sha ksu_date ksu_subject ksu_version ksu_tag nomount_sha NOMOUNT_MODE NOMOUNT_REF NOMOUNT_REPO
-export KERNEL_SOURCE ROOT_NAME KERNEL_REPO KERNEL_REF KSU_REPO KSU_REF SUSFS_REPO SUSFS_REF SUSFS_PATCH
+export KERNEL_SOURCE ROOT_NAME KERNEL_REPO KERNEL_REF KSU_REPO KSU_REF SUSFS_REPO SUSFS_REF SUSFS_PATCH NOROOT
 python3 - "$INFO_DIR/sources.json" <<'EOF'
 import json, os, sys
 e = os.environ
@@ -327,14 +365,19 @@ data = {
                "version": e["kernel_version"], "branch": e["kernel_branch"]},
     "source": e["KERNEL_SOURCE"],
     "root": e["ROOT_NAME"],
-    # "ksu" = the root module of this kernel (BakaSU, see "root").
-    "ksu": {"name": e["ROOT_NAME"], "repo": e["KSU_REPO"], "ref": e["KSU_REF"], "commit": e["ksu_sha"],
-            "date": e["ksu_date"], "subject": e["ksu_subject"],
-            "ksu_version": e["ksu_version"], "tag": e["ksu_tag"], "branch": e["ksu_branch"]},
-    "susfs": {"repo": e["SUSFS_REPO"], "ref": e["SUSFS_REF"], "commit": e["susfs_sha"],
-              "path": e["SUSFS_PATCH"], "patch_date": e["susfs_patch_date"], "branch": e["susfs_branch"],
-              "version": e["susfs_version"]},
 }
+if e["NOROOT"] == "true":
+    # The no-root flavor: no root module and no SUSFS, so no "ksu" and no
+    # "susfs" entry. Scripts that read them check "flavor" first.
+    data["flavor"] = "noroot"
+else:
+    # "ksu" = the root module of this kernel (BakaSU, see "root").
+    data["ksu"] = {"name": e["ROOT_NAME"], "repo": e["KSU_REPO"], "ref": e["KSU_REF"], "commit": e["ksu_sha"],
+                   "date": e["ksu_date"], "subject": e["ksu_subject"],
+                   "ksu_version": e["ksu_version"], "tag": e["ksu_tag"], "branch": e["ksu_branch"]}
+    data["susfs"] = {"repo": e["SUSFS_REPO"], "ref": e["SUSFS_REF"], "commit": e["susfs_sha"],
+                     "path": e["SUSFS_PATCH"], "patch_date": e["susfs_patch_date"], "branch": e["susfs_branch"],
+                     "version": e["susfs_version"]}
 if e.get("nomount_sha"):
     # Only when NoMount is built into the kernel (it is then part of the kernel itself).
     data["nomount"] = {"repo": e["NOMOUNT_REPO"], "ref": e["NOMOUNT_REF"], "commit": e["nomount_sha"],
