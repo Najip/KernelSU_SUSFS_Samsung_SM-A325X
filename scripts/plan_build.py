@@ -8,16 +8,14 @@ Environment (set by the workflow's pick job):
                  xxKSU, or "No root" (source aigis-noroot: the plain kernel,
                  no root module, no SUSFS, no NoMount; release type CI only)
   COMMIT_MODE    Latest, Verified or Promoted
-  NM_ONLY        true = NoMount module only
-  REUSE          (Upstream check) JSON, per kernel {"mode": kernel|nomount|reuse,
-                 "run": <run id or run link>}: kernel = build it; nomount = keep
-                 the kernel files of that run and build only NoMount (from its
-                 kernel kit); reuse = keep all its files.
-                 By hand also just a run link or number (= auto: keep the
-                 kernel, and keep its NoMount module too when it has one from
-                 the chosen NoMount branch, else build one), "nomount <run link>"
-                 (always build a new NoMount) or "all <run link>" (= auto).
-  NOMOUNT_MODE, NOMOUNT_REF, NETWORK_FIX,
+  REUSE          (Upstream check) JSON, per kernel {"mode": kernel|reuse,
+                 "run": <run id or run link>}: kernel = build it; reuse = keep
+                 all files of that run (the kernel ZIP carries its NoMount
+                 module). By hand also just a run link or number (= the same
+                 for every kernel of this run). NoMount is built into the
+                 kernel, so a NoMount update is a kernel build: there is no
+                 "NoMount only" any more.
+  NOMOUNT_REF, NETWORK_FIX,
   TEST_FIXES     fixes not yet proven on a phone: fix names, "all", or a
                  commit (SHA, short SHA or link) that added one, see
                  test_fixes.py; only with release type CI
@@ -26,11 +24,11 @@ Environment (set by the workflow's pick job):
 Writes to $GITHUB_OUTPUT:
   app           true when the companion app is built and bundled: a kernel
                 built now has the control it talks to (test fix app-control)
-  matrix        JSON list for the build job, one entry per kernel that has
-                work to do (source, commits, hook "inline", network fix,
-                kit_id, kernel_release, build_nomount, first)
+  matrix        JSON list for the build job, one entry per kernel that is
+                built now (source, commits incl. NoMount, hook, network fix,
+                kernel_release, first)
   build_any     true when the build job has anything to do
-  build_kernel  true when kernel ZIPs are built (not Promoted / NoMount only)
+  build_kernel  true when kernel ZIPs are built (not Promoted)
   promote_ok    true for a Promoted run that found a Latest build
   sources       the kernels of this run: "aigis-bakasu"
   bakasu_ref, bakasu_branch  BakaSU commit / branch of Aigis BakaSU (empty
@@ -67,7 +65,8 @@ def bad(rid):
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "kernel_branch", "ksu_branch", "susfs_branch")
+REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "nomount_ref",
+            "kernel_branch", "ksu_branch", "susfs_branch", "nomount_branch")
 
 
 def fail(message):
@@ -124,19 +123,23 @@ def parse_reuse(text, sources, repo):
         return {}
     if text.startswith("{"):
         plan = json.loads(text)
-        for v in plan.values():
+        for src, v in plan.items():
             if v.get("run"):
                 v["run"] = run_of(v["run"], repo)
+            if v.get("mode") == "nomount":
+                # An older Upstream check: a NoMount update is a kernel build now.
+                print(f"{src}: NoMount update, the kernel is built (NoMount is built into it).")
+                v["mode"] = "kernel"
         return plan
-    mode = "auto"
     word = text.split()[0].lower()
-    if word in ("all", "reuse", "auto", "nomount"):
-        mode = "nomount" if word == "nomount" else "auto"
+    if word == "nomount":
+        fail("reuse: NoMount is built into the kernel now, so a new NoMount needs a new kernel build. "
+             "Leave the reuse box empty to build it.")
+    if word in ("all", "reuse", "auto"):
         text = text[len(word):]
     rid = run_of(text, repo)
-    summary(f"reuse: keep the kernel of run {rid}, " + ("build a new NoMount module" if mode == "nomount"
-            else "and its NoMount module when it fits (else build one)"))
-    return {src: {"mode": mode, "run": rid} for src in sources}
+    summary(f"reuse: keep all files of run {rid} (the kernel ZIP with its NoMount module)")
+    return {src: {"mode": "reuse", "run": rid} for src in sources}
 
 
 def main():
@@ -150,8 +153,8 @@ def main():
             fail("No root is a new flavor: use release type CI (its files stay on the run page).")
         if e.get("COMMIT_MODE", "Latest") != "Latest":
             fail("No root has no verified commits yet: use commit mode Latest.")
-        if e.get("NM_ONLY") == "true" or e.get("REUSE", "").strip():
-            fail("No root has no NoMount module and keeps no earlier files: untick NoMount only and leave the reuse box empty.")
+        if e.get("REUSE", "").strip():
+            fail("No root keeps no earlier files: leave the reuse box empty.")
         sources = ["aigis-noroot"]
     elif e.get("RELEASE_TYPE") == "Release" or flavor.startswith("Both"):
         sources = ["aigis-bakasu", "aigis-xxksu"]
@@ -160,7 +163,6 @@ def main():
     else:
         sources = ["aigis-bakasu"]
     mode = e.get("COMMIT_MODE", "Latest")
-    nm_only = e.get("NM_ONLY") == "true"
     # Names, "all" or commits are turned into fix names here, once; the build
     # job gets the names (matrix test_fixes). A typing mistake stops the run:
     # it would otherwise give a normal kernel that looks tested.
@@ -178,8 +180,6 @@ def main():
     for note in test_notes:
         print(f"test_fixes: {note}")
         summary(f"- {note}")
-    nomount_mode = e.get("NOMOUNT_MODE", "lkm")
-    nomount_ref = e.get("NOMOUNT_REF", "master")
     out = {"sources": " ".join(sources), "promote_ok": "false", "source_run": "", "source_url": "", "app": "false",
            "checkout_sha": e.get("GITHUB_SHA", ""), "build_kernel": "false",
            "collect_sources": "", "collect_runs": "{}"}
@@ -199,13 +199,10 @@ def main():
         subprocess.check_call([sys.executable, str(SCRIPTS / "promoted_source.py"), "download",
                                found["source_run"], "source"])
         for src in sources:
+            # Its kernel ZIP has NoMount built in and carries the module made
+            # for it (inspect stops otherwise): nothing is built here.
             info = run(["promoted_source.py", "inspect", f"source/{src}"])
             out["checkout_sha"] = info.get("build_sha") or out["checkout_sha"]
-            # Reuse the module of the Latest run when it was built from the chosen branch.
-            build_nm = nomount_mode == "lkm" and info.get("nomount_branch") != nomount_ref
-            kit = ""
-            if build_nm:
-                kit = run(["kernel_kit.py", "in-run", found["source_run"]], KERNEL_SOURCE=src).get("kit_id", "")
             entries.append({
                 "source": src, **{k: info.get(k, "") for k in REF_KEYS},
                 "ksu_hook": info.get("hook", "manual"), "perf_tuning": info.get("tuning", "false"),
@@ -213,19 +210,15 @@ def main():
                 "test_fixes": info.get("test_fixes", ""),
                 "valhall_gpu": info.get("valhall_gpu", "false"),
                 "kernel_tag": info.get("kernel_tag", ""),
-                "kit_id": kit, "build_nomount": str(build_nm).lower(), "build_kernel": "false",
+                "build_kernel": "false",
             })
-            summary(f"{src}: NoMount {'built now' + (' from the saved kernel kit' if kit else '') if build_nm else ('not included' if nomount_mode == 'no' else 'taken from that run')}")
+            summary(f"{src}: kernel ZIP (NoMount built in, its module inside) taken from that run")
     else:
-        kernel = not nm_only
-        out["build_kernel"] = str(kernel).lower()
-        if nm_only:
-            # Tree ids for the kit key.
-            subprocess.call(["git", "-C", str(ROOT), "fetch", "-q", "--depth=1", "origin", e.get("GITHUB_SHA", "HEAD")])
+        out["build_kernel"] = "true"
         kept = {}
         for src in sources:
             want = reuse.get(src, {"mode": "kernel"})
-            if want["mode"] in ("nomount", "reuse", "auto"):
+            if want["mode"] in ("reuse", "auto"):
                 # Upstream check: this kernel had no update; keep its files.
                 rid = str(want["run"])
                 if bad(rid):
@@ -237,14 +230,6 @@ def main():
                     fail(f"Run {rid} has no {src} kernel files left; build it instead.")
                 if info.get("test_fixes") and e.get("RELEASE_TYPE", "CI") != "CI":
                     fail(f"Run {rid} is a test build ({info['test_fixes']}): it is not published.")
-                build_nm = want["mode"] == "nomount"
-                if want["mode"] == "auto":
-                    # Keep the run's NoMount module when it has one from the chosen branch.
-                    has = info.get("has_nomount") == "true" and info.get("nomount_branch") == nomount_ref
-                    build_nm = nomount_mode == "lkm" and not has
-                    summary(f"{src}: run {rid} " + (f"has a NoMount {nomount_ref} module, kept" if has else
-                            f"has no NoMount {nomount_ref} module (it has: {info.get('nomount_branch') or 'none'}), building one"))
-                kit = run(["kernel_kit.py", "in-run", rid], KERNEL_SOURCE=src).get("kit_id", "") if build_nm else ""
                 kept[src] = rid
                 entries.append({
                     "source": src, **{k: info.get(k, "") for k in REF_KEYS},
@@ -252,25 +237,13 @@ def main():
                     "network_fix": info.get("network_fix", "true"), "kernel_release": info.get("kernel_release", ""),
                 "test_fixes": info.get("test_fixes", ""),
                     "valhall_gpu": info.get("valhall_gpu", "false"), "kernel_tag": info.get("kernel_tag", ""),
-                    "kit_id": kit, "build_nomount": str(build_nm).lower(), "build_kernel": "false",
+                    "build_kernel": "false",
                     "checkout_sha": info.get("build_sha", ""),
                 })
-                summary(f"{src}: no update, kernel files kept from run {rid}; NoMount "
-                        + ("built now" + (" from its kernel kit" if kit else "") if build_nm else "kept too"))
+                summary(f"{src}: no update, kernel files (with its NoMount module) kept from run {rid}")
                 continue
             refs = run(["resolve_commits.py", "resolve"], KERNEL_SOURCE=src)
-            kit = ""
             hook = "inline" if src == "aigis-bakasu" else "manual"
-            if nm_only:
-                key_env = dict(KERNEL_SOURCE=src, NOMOUNT_PART="separate", KSU_HOOK=hook,
-                               KERNEL_REF=refs["kernel_ref"], KSU_REF=refs["ksu_ref"], SUSFS_REF=refs["susfs_ref"])
-                full = dict(os.environ, **key_env)
-                k = subprocess.check_output([sys.executable, str(SCRIPTS / "kernel_kit.py"), "key"],
-                                            env=full, text=True).strip()
-                print(f"{src} kit key: {k}")
-                kit = run(["kernel_kit.py", "find", k]).get("kit_id", "")
-                summary(f"{src}: NoMount " + ("built from the saved kernel kit (no kernel compile)." if kit
-                                              else "no kernel kit found, the kernel is compiled once to match it."))
             entries.append({
                 "source": src, **{k: refs.get(k, "") for k in REF_KEYS},
                 # xxKSU: its last good (stable) release, used when the newest does not build.
@@ -279,9 +252,7 @@ def main():
                 "network_fix": e.get("NETWORK_FIX", "true"), "kernel_release": "",
                 "valhall_gpu": e.get("VALHALL_GPU", "false"),
                 "kernel_tag": e.get("KERNEL_TAG", ""),
-                # No root: nothing could load a NoMount module.
-                "kit_id": kit, "build_nomount": str(nomount_mode == "lkm" and src != "aigis-noroot").lower(),
-                "build_kernel": str(kernel).lower(),
+                "build_kernel": "true",
                 "test_fixes": " ".join(test),
             })
         if kept:
@@ -289,13 +260,13 @@ def main():
 
     for x in entries:
         x["ksu_hook"] = {"aigis-bakasu": "inline", "aigis-noroot": "none"}.get(x["source"], "manual")
-        # Kept kernels: the test fixes that kernel was built with (its kit key).
+        # Kept kernels: the test fixes that kernel was built with.
         x.setdefault("test_fixes", "")
-    matrix = [x for x in entries if x["build_kernel"] == "true" or x["build_nomount"] == "true"]
+    matrix = [x for x in entries if x["build_kernel"] == "true"]
     for i, x in enumerate(matrix):
         x["first"] = "true" if i == 0 else "false"
-        print(f"{x['source']}: kernel ZIP {x['build_kernel']}, NoMount LKM build {x['build_nomount']}, "
-              f"kernel kit {x['kit_id'] or 'none'}")
+        nm = f"NoMount {x.get('nomount_branch')} @ {x.get('nomount_ref', '')[:12]} built in" if x.get("nomount_ref") else "no NoMount"
+        print(f"{x['source']}: kernel ZIP, {nm}")
     # Manager apps of this run: BakaSU (from same commit) and/or xxKSU (from Najip/xxKSU latest release).
     out["bakasu_ref"] = next((x["ksu_ref"] for x in entries if x["source"] == "aigis-bakasu"), "")
     out["bakasu_branch"] = next((x["ksu_branch"] for x in entries if x["source"] == "aigis-bakasu"), "")

@@ -11,8 +11,10 @@
 #   KERNEL_REF / KSU_REF / SUSFS_REF override scripts/sources.conf
 #   KERNEL_BRANCH / KSU_BRANCH / SUSFS_BRANCH  branch name recorded in sources.json
 #                when the ref above is a pinned commit (Verified mode)
-#   NOMOUNT_MODE lkm (default, separate module), no, or integrate (built into
-#                the kernel from NOMOUNT_REPO at NOMOUNT_REF, default master)
+#   NOMOUNT_MODE integrate (default: NoMount built into the kernel from
+#                NOMOUNT_REPO) or no. The separate NoMount LKM is no longer made.
+#   NOMOUNT_REF  NoMount branch (default master); NOMOUNT_COMMIT = the exact
+#                commit to build (resolve_commits.py), default the branch tip
 #   KERNEL_SOURCE aigis-bakasu (default), aigis-xxksu, or aigis-noroot: the
 #                plain kernel with no root module, no SUSFS and no NoMount
 #                (KSU_REF, SUSFS_REF and NOMOUNT_MODE are not used then)
@@ -22,15 +24,16 @@ ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT/scripts/sources.conf"
 : "${KERNEL_DIR:?KERNEL_DIR is required}"
 : "${INFO_DIR:?INFO_DIR is required}"
-NOMOUNT_MODE=${NOMOUNT_MODE:-lkm}
+NOMOUNT_MODE=${NOMOUNT_MODE:-integrate}
 NOMOUNT_REF=${NOMOUNT_REF:-master}
 case "$NOMOUNT_MODE" in
-  no|lkm|integrate) ;;
-  *) echo "Unknown NOMOUNT_MODE '$NOMOUNT_MODE' (use no, lkm or integrate)" >&2; exit 1 ;;
+  no|integrate) ;;
+  lkm) echo "NOMOUNT_MODE=lkm: NoMount is built into the kernel now (integrate); the separate LKM is no longer made" >&2; exit 1 ;;
+  *) echo "Unknown NOMOUNT_MODE '$NOMOUNT_MODE' (use integrate or no)" >&2; exit 1 ;;
 esac
 # The "No root" flavor (KERNEL_SOURCE=aigis-noroot) is the plain kernel: no
-# root module, no SUSFS, and NoMount neither built in nor as a module (it is
-# loaded by a root manager, which this kernel does not have).
+# root module, no SUSFS, and no NoMount (its module needs a root manager,
+# which this kernel does not have).
 NOROOT=false
 if [[ "$ROOT_FLAVOR" == noroot ]]; then NOROOT=true; NOMOUNT_MODE=no; fi
 mkdir -p "$INFO_DIR"
@@ -110,8 +113,9 @@ kernel_sha=$(git rev-parse HEAD)
 kernel_date=$(git show -s --format=%cI HEAD)
 kernel_subject=$(git show -s --format=%s HEAD)
 # The tree ships its own KernelSU submodule and an in-tree NoMount; this build
-# uses BakaSU (fetched below) and the separate NoMount LKM instead. The
-# no-root flavor uses neither: both stay removed.
+# uses BakaSU (fetched below) and NoMount from its own repository at a known
+# commit (added below, built in). The no-root flavor uses neither: both stay
+# removed.
 rm -rf -- out KernelSU NoMount fs/nomount .gitmodules drivers/kernelsu
 
 applied=()
@@ -302,10 +306,18 @@ if [[ "$NOROOT" != true ]]; then
 fi
 nomount_sha=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
-  log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF)"
+  log "NoMount built into the kernel: $NOMOUNT_REPO ($NOMOUNT_REF${NOMOUNT_COMMIT:+ @ $NOMOUNT_COMMIT})"
   nm_up=$(mktemp -d)
-  git clone -q --branch "$NOMOUNT_REF" "$NOMOUNT_REPO" "$nm_up"
+  git clone -q "$NOMOUNT_REPO" "$nm_up"
+  if [[ -n "${NOMOUNT_COMMIT:-}" ]]; then
+    # The commit chosen for this build (also when the branch has moved on).
+    git -C "$nm_up" cat-file -e "$NOMOUNT_COMMIT^{commit}" 2>/dev/null || git -C "$nm_up" fetch -q origin "$NOMOUNT_COMMIT"
+    git -C "$nm_up" checkout -q "$NOMOUNT_COMMIT"
+  else
+    git -C "$nm_up" checkout -q "origin/$NOMOUNT_REF"
+  fi
   nomount_sha=$(git -C "$nm_up" rev-parse HEAD)
+  [[ -z "${NOMOUNT_COMMIT:-}" || "$nomount_sha" == "$NOMOUNT_COMMIT"* ]] || { echo "NoMount: got $nomount_sha, wanted $NOMOUNT_COMMIT" >&2; exit 1; }
   nm_count=$(git -C "$nm_up" rev-list --count HEAD)
   nm_src=$nm_up/kernel/src
   for f in Kconfig Makefile nomount.c nomount.h; do

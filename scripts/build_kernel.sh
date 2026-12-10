@@ -4,13 +4,8 @@
 #   KERNEL_DIR   kernel tree (required)
 #   OUT_DIR      build output folder (required)
 #   TOOLCHAIN    AOSP Clang 14 folder (made by fetch_aosp_clang.sh if missing)
-#   EXTRA_MODULE_DIR  optional out-of-tree module folder to build afterwards
-#                     (used for NoMount-only builds)
-#   NOMOUNT_MODE      integrate = also merge configs/nomount-integrate.config
-#   KERNEL_KIT        folder with .config, Module.symvers and kernel.release
-#                     from an earlier full build of this exact kernel. Then the
-#                     kernel is not compiled again; only modules_prepare runs,
-#                     which is enough to build EXTRA_MODULE_DIR for it.
+#   NOMOUNT_MODE      integrate (default for the root kernels) = NoMount built
+#                     in (configs/nomount-integrate.config); no = without it
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT/scripts/sources.conf"
@@ -122,7 +117,7 @@ elif [[ "$ROOT_FLAVOR" == noroot ]]; then
 else
   fragments=("$ROOT/configs/a325x-bakasu-susfs.config")
 fi
-[[ "${NOMOUNT_MODE:-lkm}" == integrate ]] && fragments+=("$ROOT/configs/nomount-integrate.config")
+[[ "${NOMOUNT_MODE:-integrate}" == integrate ]] && fragments+=("$ROOT/configs/nomount-integrate.config")
 # Config changes not yet proven on a phone: only on request (TEST_FIXES,
 # see want_fix in prepare_sources.sh).
 # The value is turned into fix names first ("all" or a commit may be given).
@@ -130,31 +125,6 @@ TEST_FIXES=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}")
 export TEST_FIXES
 case " $TEST_FIXES " in *" kpti "*) fragments+=("$ROOT/configs/test-kpti.config") ;; esac
 case " $TEST_FIXES " in *" app-control "*) fragments+=("$ROOT/configs/test-app-control.config") ;; esac
-
-if [[ -n "${KERNEL_KIT:-}" ]]; then
-  [[ -n "${EXTRA_MODULE_DIR:-}" ]] || { echo "KERNEL_KIT is only for building a module" >&2; exit 1; }
-  for f in .config Module.symvers kernel.release; do
-    [[ -s "$KERNEL_KIT/$f" ]] || { echo "Kernel kit has no $f" >&2; exit 1; }
-  done
-  echo "Using the kernel kit of $(cat "$KERNEL_KIT/kernel.release"): no kernel compile"
-  cp -f "$KERNEL_KIT/.config" "$OUT_DIR/.config"
-  kmake O="$OUT_DIR" olddefconfig
-  # The kit must describe this tree exactly; olddefconfig changes nothing then.
-  if ! diff -q <(grep '^CONFIG_' "$KERNEL_KIT/.config" | sort) <(grep '^CONFIG_' "$OUT_DIR/.config" | sort) >/dev/null; then
-    diff <(grep '^CONFIG_' "$KERNEL_KIT/.config" | sort) <(grep '^CONFIG_' "$OUT_DIR/.config" | sort) >&2 || true
-    echo "The kernel kit .config does not match this tree." >&2; exit 1
-  fi
-  kmake O="$OUT_DIR" -j"$JOBS" modules_prepare
-  release=$(cat "$OUT_DIR/include/config/kernel.release")
-  [[ "$release" == "$(cat "$KERNEL_KIT/kernel.release")" ]] || {
-    echo "Kernel release $release differs from the kit" >&2; exit 1; }
-  # Symbol versions (CONFIG_MODVERSIONS) of the kernel that was really built.
-  cp -f "$KERNEL_KIT/Module.symvers" "$OUT_DIR/Module.symvers"
-  echo "Building out-of-tree module in $EXTRA_MODULE_DIR"
-  kmake O="$OUT_DIR" M="$EXTRA_MODULE_DIR" CONFIG_NOMOUNT=m -j"$JOBS" modules
-  echo "Module built for: $release"
-  exit 0
-fi
 
 sh scripts/kconfig/merge_config.sh -m -O "$OUT_DIR" "${base[@]}" "${fragments[@]}"
 kmake O="$OUT_DIR" olddefconfig
@@ -214,12 +184,11 @@ for symbol in erofs_fs_type ksu_handle_sys_reboot $root_symbols \
     echo "Missing linked $ROOT_NAME/SUSFS symbol: $symbol" >&2; exit 1; }
 done
 fi
-if [[ "${NOMOUNT_MODE:-lkm}" == integrate ]]; then
+if [[ "${NOMOUNT_MODE:-integrate}" == integrate ]]; then
   grep -q '^CONFIG_NOMOUNT=y' "$OUT_DIR/.config" || { echo "NoMount is not built in" >&2; exit 1; }
   test -s "$OUT_DIR/fs/nomount/nomount.o" || { echo "NoMount was not compiled into the kernel" >&2; exit 1; }
-fi
-if [[ -n "${EXTRA_MODULE_DIR:-}" ]]; then
-  echo "Building out-of-tree module in $EXTRA_MODULE_DIR"
-  kmake O="$OUT_DIR" M="$EXTRA_MODULE_DIR" CONFIG_NOMOUNT=m -j"$JOBS" modules
+  # Linked into vmlinux, not only compiled: its start function is there.
+  grep -Eq '[[:space:]]nomount_init$' "$OUT_DIR/kernel-symbols.txt" || { echo "NoMount is not linked into the kernel (no nomount_init)" >&2; exit 1; }
+  echo "NoMount: built into the kernel"
 fi
 echo "Build finished: $(cat "$OUT_DIR/include/config/kernel.release")"

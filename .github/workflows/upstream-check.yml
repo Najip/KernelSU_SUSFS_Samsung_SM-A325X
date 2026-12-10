@@ -5,8 +5,9 @@ run-name: Upstream check${{ github.event_name == 'workflow_dispatch' && ' (manua
 # patch or NoMount (master only) get new commits since the last check? The
 # newest commits seen are saved in configs/upstream-state.json on the default
 # branch. When something is new, one Build Kernel run (commit mode Latest,
-# release type Pre-release, NoMount master) rebuilds the kernel (kernel tree,
-# BakaSU or SUSFS changed) or only the NoMount module (NoMount changed).
+# release type Pre-release, NoMount master built in) rebuilds the kernels
+# that changed. NoMount is built into the kernel, so a new NoMount rebuilds
+# both kernels (with the matching NoMount module inside their ZIPs).
 on:
   schedule:
     # 07:00, 15:00 and 23:00 in Jakarta (UTC+7)

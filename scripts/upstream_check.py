@@ -9,7 +9,7 @@ Watched (Aigis with BakaSU is the only kernel):
                 module or NoMount (the KernelSU / BakaSU / KSUN / SukiSU /
                 NoMount submodules or folders, .gitmodules) or only docs
                 (README, *.md, docs/, .github/) are ignored: the build fetches
-                BakaSU itself and builds NoMount itself.
+                BakaSU itself and builds NoMount into the kernel itself.
   bakasu        BakaSU (KSU_REPO / KSU_REF, the BAKASU_BRANCH of sources.conf, main)
   xxksu         xxKSU (Najip/xxKSU): the commit of its newest release with a
                 manager APK (pre-releases too), not the branch tip, so a build
@@ -20,11 +20,12 @@ Watched (Aigis with BakaSU is the only kernel):
                 are ignored.
 
 Only what changed is rebuilt, in one Build Kernel run (Latest, Pre-release,
-NoMount master). The plan (plan= in $GITHUB_OUTPUT) says: kernel = build it
-(kernel tree, BakaSU or SUSFS changed), nomount = keep the kernel ZIP of an
-earlier run and build only NoMount (NoMount changed). "start" picks the
-earlier run and builds the kernel anyway when that run did not succeed or its
-files have expired.
+NoMount master built in). The plan (plan= in $GITHUB_OUTPUT) says per kernel:
+kernel = build it (kernel tree, BakaSU, xxKSU, SUSFS or NoMount changed: NoMount
+is built into the kernel, so a new NoMount is a new kernel), reuse = keep the
+files of an earlier run. "start" picks the earlier run and builds the kernel
+anyway when that run did not succeed, its files have expired, or it is from
+before NoMount was built in.
 
 The state file keeps the newest commit seen of each source and a short
 history of the changes found. The first check only saves the commits
@@ -344,34 +345,36 @@ KERNELS = ("aigis-bakasu", "aigis-xxksu")
 
 
 def build_plan(changed):
-    """Per kernel: kernel (build), nomount (keep the kernel, build NoMount) or reuse."""
+    """Per kernel: kernel (build it) or reuse (keep the files of an earlier run)."""
     c = set(changed)
     full = set()
-    if c & {"aigis", "susfs"}:
+    # NoMount is built into both kernels: a new NoMount means new kernels.
+    if c & {"aigis", "susfs", "nomount"}:
         full = set(KERNELS)
     else:
         if "bakasu" in c:
             full.add("aigis-bakasu")
         if "xxksu" in c:
             full.add("aigis-xxksu")
-    if not full and "nomount" not in changed:
+    if not full:
         return {}
-    return {k: "kernel" if k in full else ("nomount" if "nomount" in changed else "reuse") for k in KERNELS}
+    return {k: "kernel" if k in full else "reuse" for k in KERNELS}
 
 
 FILE_NAMES = {
-    "aigis-bakasu-kernel": "Kernel ZIP (Aigis with BakaSU)",
-    "aigis-bakasu-nomount": "NoMount module (BakaSU)",
-    "aigis-xxksu-kernel": "Kernel ZIP (Aigis with xxKSU)",
-    "aigis-xxksu-nomount": "NoMount module (xxKSU)",
+    "aigis-bakasu-kernel": "Kernel ZIP (Aigis with BakaSU, NoMount built in)",
+    "aigis-xxksu-kernel": "Kernel ZIP (Aigis with xxKSU, NoMount built in)",
 }
+
+# In the run-name of every build with NoMount built in (master branch).
+BUILTIN = "NoMount built-in-master"
 
 
 def title_ok(title):
     """Is this run-name the Build Kernel run the upstream check starts?"""
     return (title.startswith("A325X ") and "+ SUSFS kernel (Aigis)" in title
             and "(Latest) (upstream)" in title
-            and "NoMount lkm-master" in title and "+ Pre-release" in title)
+            and BUILTIN in title and "+ Pre-release" in title)
 
 
 def run_id(url):
@@ -388,6 +391,9 @@ def usable(repo, rid, kernel):
     run = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/actions/runs/{rid}"], text=True))
     if run.get("conclusion") != "success":
         print(f"Run {rid}: {run.get('status')} {run.get('conclusion')}, not used for {kernel}.")
+        return False
+    if BUILTIN not in (run.get("display_title") or ""):
+        print(f"Run {rid}: from before NoMount was built into the kernel, not used for {kernel}.")
         return False
     arts = json.loads(subprocess.check_output(
         ["gh", "api", f"repos/{repo}/actions/runs/{rid}/artifacts?per_page=100"], text=True)).get("artifacts", [])
@@ -408,12 +414,12 @@ def start(state_path, plan_path, repo, ref):
     reuse = {}
     for k in KERNELS:
         mode = plan.get(k, "kernel")
+        if mode == "nomount":
+            # A plan saved before NoMount was built in: that is a kernel build now.
+            mode = "kernel"
         if mode != "kernel":
             built = run_id((files.get(f"{k}-kernel") or {}).get("run", ""))
-            # nomount: the run that built this kernel has its kernel kit (no compile).
-            # reuse: the last run has its newest NoMount module too.
-            order = (built, last) if mode == "nomount" else (last, built)
-            rid = next((r for r in order if usable(repo, r, k)), "")
+            rid = next((r for r in (last, built) if usable(repo, r, k)), "")
             if not rid:
                 print(f"{k}: no earlier run with its files, building it.")
                 mode = "kernel"
@@ -426,7 +432,7 @@ def start(state_path, plan_path, repo, ref):
          "--json", "url", "--jq", ".[].url"], text=True).split())
     subprocess.check_call(["gh", "workflow", "run", "kernel.yml", "--repo", repo, "--ref", ref,
                            "-f", "commit_mode=Latest", "-f", "release_type=Pre-release",
-                           "-f", "nomount_branch=master", "-f", "nomount_only=false",
+                           "-f", "nomount_branch=master",
                            "-f", f"reuse={json.dumps(reuse, separators=(',', ':'))}"])
     url = title = ""
     for _ in range(12):
@@ -444,9 +450,7 @@ def start(state_path, plan_path, repo, ref):
     rebuilt = set()
     for k, r in reuse.items():
         if r["mode"] == "kernel":
-            rebuilt |= {f"{k}-kernel", f"{k}-nomount"}
-        elif r["mode"] == "nomount":
-            rebuilt.add(f"{k}-nomount")
+            rebuilt.add(f"{k}-kernel")
     for f in rebuilt:
         files[f] = {"run": url or "started", "date": now}
     state["last_build"] = {"run": url or "started", "date": now, "plan": reuse}

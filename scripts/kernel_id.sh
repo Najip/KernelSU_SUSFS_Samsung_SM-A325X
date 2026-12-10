@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Prints the kernel ID: 16 hex chars that only depend on the kernel itself
 # (kernel release, every CONFIG_ line of .config and the symbol CRCs in
-# Module.symvers). A NoMount module carries the ID of the kernel it was built
-# against, so any module built for the same kernel matches, whichever run
-# built it (kernel compiled in the same job, saved kernel kit, or a rebuild).
+# Module.symvers). The NoMount module in the kernel ZIP carries the ID of the
+# kernel it was made for (NoMount is built into that kernel), so the ZIP can
+# tell whether an installed NoMount module belongs to this kernel.
 #
 #   kernel_id.sh <folder with .config, Module.symvers, include/config/kernel.release or kernel.release>
 set -euo pipefail

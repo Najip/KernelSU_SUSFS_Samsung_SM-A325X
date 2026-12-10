@@ -1,5 +1,5 @@
 name: Build Kernel
-run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.nomount_only && format('A325X NoMount {0} LKM only', inputs.nomount_branch) || (inputs.root_flavor == 'No root' && inputs.release_type != 'Release' && 'A325X no-root kernel' || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU')))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ format(' NoMount {0}-{1}', inputs.nomount, inputs.nomount_branch) }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
+run-name: ${{ inputs.release_type == 'Release from pre-release' && format('A325X publish {0} as Release', inputs.pre_release != '' && inputs.pre_release || 'the newest pre-release') || '' }}${{ inputs.release_type != 'Release from pre-release' && (inputs.commit_mode == 'Promoted' && 'A325X promote the newest default Latest build' || (inputs.root_flavor == 'No root' && inputs.release_type != 'Release' && 'A325X no-root kernel' || format('A325X {0} + SUSFS kernel', inputs.release_type == 'Release' && 'BakaSU + xxKSU' || (inputs.root_flavor == 'xxKSU' && 'xxKSU' || (inputs.root_flavor == 'BakaSU' && 'BakaSU' || 'BakaSU + xxKSU'))))) || '' }} (Aigis)${{ inputs.bakasu_branch != '' && inputs.bakasu_branch != 'main' && format(' (BakaSU {0})', inputs.bakasu_branch) || '' }}${{ inputs.commit_mode != 'Promoted' && !inputs.network_fix && ' (no network fix)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.valhall_gpu && ' (Valhall GPU)' || '' }}${{ inputs.commit_mode != 'Promoted' && inputs.compiler == 'main' && ' (main compiler)' || '' }}${{ inputs.test_fixes != '' && format(' (TEST {0})', inputs.test_fixes) || '' }} (${{ inputs.commit_mode }})${{ startsWith(inputs.reuse, '{') && ' (upstream)' || '' }}${{ inputs.reuse != '' && !startsWith(inputs.reuse, '{') && ' (reused run)' || '' }}${{ inputs.root_flavor != 'No root' && format(' NoMount built-in-{0}', inputs.nomount_branch) || '' }}${{ inputs.release_type != 'CI' && inputs.release_type != 'Release from pre-release' && format(' + {0}', inputs.release_type) || '' }}${{ github.ref_name != 'main' && format(' [{0}]', github.ref_name) || '' }}
 
 # Run it: Actions -> Build Kernel -> Run workflow.
 # Every source (Aigis kernel, BakaSU, xxKSU, SUSFS patch, NoMount) is downloaded fresh during the run.
@@ -50,24 +50,13 @@ on:
           - aigis
           - main
         default: aigis
-      nomount:
-        description: 'NoMount. lkm = module built for this kernel, inside the kernel ZIP and also as a separate ZIP + .ko (default). integrate = built into the kernel'
-        type: choice
-        options:
-          - lkm
-          - integrate
-        default: lkm
       nomount_branch:
-        description: 'NoMount branch'
+        description: 'NoMount branch. NoMount is built into every root kernel; its module (nm tool, scripts, WebUI) is made from the same commit and installed by the kernel ZIP'
         type: choice
         options:
           - master
           - dev
         default: master
-      nomount_only:
-        description: 'Build only the NoMount module (no kernel ZIP). Uses the saved kernel kit of the same kernel when there is one, otherwise compiles the kernel to match it'
-        type: boolean
-        default: false
       commit_mode:
         description: 'Which commits to use. Latest = newest of every source (testing). Verified = the pinned commits saved by Promoted (not required for any release type). Promoted = no kernel rebuild: take the newest Latest run with the default kernel options and save its commits as Verified'
         type: choice
@@ -90,7 +79,7 @@ on:
         type: string
         default: ''
       reuse:
-        description: 'Leave empty for a normal build (the Upstream check fills it itself). Paste a run link (or its number) = keep the kernel ZIP of that run, and its NoMount module too when it has one from the chosen NoMount branch (else a new one is built). nomount <run link> = always build a new NoMount module. Needs commit mode Latest'
+        description: 'Leave empty for a normal build (the Upstream check fills it itself). Paste a run link (or its number) = keep the kernel ZIPs of that run (with NoMount built in and its module inside) instead of building them. Needs commit mode Latest'
         type: string
         default: ''
 
@@ -107,7 +96,8 @@ env:
   TEST_FIXES: ${{ inputs.test_fixes }}
   COMPANION: ${{ inputs.companion }}
   KERNEL_TAG: ${{ inputs.uname_tag }}
-  NOMOUNT_MODE: ${{ inputs.nomount || 'lkm' }}
+  # NoMount is built into every root kernel (the separate LKM is no longer made).
+  NOMOUNT_MODE: integrate
   NOMOUNT_REF: ${{ inputs.nomount_branch || 'master' }}
   GH_TOKEN: ${{ github.token }}
 
@@ -126,7 +116,6 @@ jobs:
             scripts/resolve_commits.py
             scripts/xxksu_release.py
             scripts/promoted_source.py
-            scripts/kernel_kit.py
             scripts/test_fixes.py
             scripts/sources.conf
             configs/verified.json
@@ -136,7 +125,6 @@ jobs:
         env:
           MODE: ${{ inputs.commit_mode }}
           TYPE: ${{ inputs.release_type }}
-          NM_ONLY: ${{ inputs.nomount_only }}
           REUSE: ${{ inputs.reuse }}
           PRE_RELEASE: ${{ inputs.pre_release }}
           FLAVOR: ${{ inputs.root_flavor }}
@@ -147,32 +135,22 @@ jobs:
             # A new flavor: nothing of it is published, pinned or reused yet.
             [[ "$TYPE" == CI ]] || fail "No root: choose release type CI (its files stay on the run page)."
             [[ "$MODE" == Latest ]] || fail "No root: choose commit mode Latest (it has no verified commits yet)."
-            [[ "$NM_ONLY" != true && -z "$REUSE" ]] || fail "No root: untick NoMount only and leave the reuse box empty (it has no NoMount module)."
+            [[ -z "$REUSE" ]] || fail "No root: leave the reuse box empty (nothing of it is kept from earlier runs)."
             echo "No root: the NoMount and companion module options are ignored (root modules)."
           fi
           if [[ -n "$REUSE" ]]; then
-            [[ "$MODE" == Latest && "$NM_ONLY" != true && "$NOMOUNT_MODE" == lkm ]] \
-              || fail "reuse needs commit mode Latest, NoMount lkm and NoMount only unticked."
+            [[ "$MODE" == Latest ]] || fail "reuse needs commit mode Latest."
             [[ "$TYPE" == CI || "$TYPE" == Pre-release || "$TYPE" == Release ]] \
               || fail "reuse can make a CI build, a Pre-release or a Release (not Release from pre-release: that one takes no run)."
           fi
           # Release works with every commit mode (Verified is not required).
           if [[ "$TYPE" == 'Release from pre-release' ]]; then
-            [[ "$NM_ONLY" != true ]] || fail "NoMount only builds are not released. Untick NoMount only."
             echo "No build: ${PRE_RELEASE:-the newest pre-release} becomes the full Release (commit mode is not checked)."
             exit 0
           fi
           [[ "$BAKASU_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "BakaSU branch '$BAKASU_BRANCH': letters, digits and . _ / - only."
           git ls-remote --exit-code https://github.com/Baka-SU/BakaSU "refs/heads/$BAKASU_BRANCH" >/dev/null \
             || fail "BakaSU has no branch '$BAKASU_BRANCH'. Use main (default) or another branch of Baka-SU/BakaSU."
-          if [[ "$NM_ONLY" == true ]]; then
-            [[ "$NOMOUNT_MODE" == lkm ]] || fail "NoMount only needs the NoMount option lkm."
-            [[ "$TYPE" == CI ]] || fail "NoMount only builds are not released. Choose CI."
-            [[ "$MODE" != Promoted ]] || fail "NoMount only does not work with Promoted (Promoted already builds the module when it is missing)."
-          fi
-          if [[ "$MODE" == Promoted && "$NOMOUNT_MODE" == integrate ]]; then
-            fail "Promoted takes the kernel of a default Latest build, where NoMount is a separate LKM. Choose lkm."
-          fi
           echo "Options are fine."
       - name: Choose self-hosted PC or GitHub runner
         id: pick
@@ -187,7 +165,6 @@ jobs:
           ROOT_FLAVOR: ${{ inputs.root_flavor }}
           RELEASE_TYPE: ${{ inputs.release_type }}
           COMMIT_MODE: ${{ inputs.commit_mode }}
-          NM_ONLY: ${{ inputs.nomount_only }}
           REUSE: ${{ inputs.reuse }}
           BRANCH: ${{ github.ref_name }}
         run: python3 scripts/plan_build.py
@@ -398,7 +375,7 @@ jobs:
           retention-days: 30
 
   build:
-    name: ${{ matrix.source }} - ${{ matrix.build_kernel == 'true' && 'Build kernel' || 'Build the NoMount module' }}
+    name: ${{ matrix.source }} - Build kernel
     needs: [pick, app]
     # The app job is skipped in most runs: that must not skip this job, a
     # failed or cancelled one must.
@@ -413,7 +390,7 @@ jobs:
       KERNEL_SOURCE: ${{ matrix.source }}
       # Artifact name suffix: -aigis-bakasu (the same names as before).
       SFX: ${{ format('-{0}', matrix.source) }}
-      # Kernel kit key part (always "inline" for BakaSU).
+      # Root module hook style ("inline" for BakaSU).
       KSU_HOOK: ${{ matrix.ksu_hook }}
       NETWORK_FIX: ${{ matrix.network_fix }}
       # Fix names, also when a commit was typed in the box (plan_build.py).
@@ -423,8 +400,6 @@ jobs:
       # Promoted: the tag of the Latest run, so the module matches its kernel.
       KERNEL_TAG: ${{ matrix.kernel_tag }}
       BUILD_KERNEL: ${{ matrix.build_kernel }}
-      BUILD_NOMOUNT: ${{ matrix.build_nomount }}
-      KIT_ID: ${{ matrix.kit_id }}
       KERNEL_REF: ${{ matrix.kernel_ref }}
       KSU_REF: ${{ matrix.ksu_ref }}
       # xxKSU: the last good release, used when the newest does not build.
@@ -433,6 +408,10 @@ jobs:
       KERNEL_BRANCH: ${{ matrix.kernel_branch }}
       KSU_BRANCH: ${{ matrix.ksu_branch }}
       SUSFS_BRANCH: ${{ matrix.susfs_branch }}
+      # NoMount, built into the kernel: the commit chosen by plan_build.py, so
+      # the driver in the kernel and the module in its ZIP are the same.
+      NOMOUNT_COMMIT: ${{ matrix.nomount_ref }}
+      NOMOUNT_REF: ${{ matrix.nomount_branch || inputs.nomount_branch || 'master' }}
     timeout-minutes: 180
     defaults:
       run:
@@ -441,8 +420,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # Promoted: the same build-repo commit as the Latest run, so the module matches its kernel.
-          # reuse (nomount): the build-repo commit of the run its kernel comes from.
           ref: ${{ matrix.checkout_sha || needs.pick.outputs.checkout_sha }}
           fetch-depth: 1
 
@@ -521,9 +498,6 @@ jobs:
           echo "TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
 
       - name: Download sources and apply patches
-        env:
-          # A module-only build needs the kernel exactly as it was, with NoMount separate.
-          NOMOUNT_MODE: ${{ env.BUILD_KERNEL == 'true' && env.NOMOUNT_MODE || 'lkm' }}
         run: |
           set -euo pipefail
           if ! bash scripts/prepare_sources.sh 2>&1 | tee "$BUILD_LOG"; then
@@ -533,20 +507,11 @@ jobs:
             python3 scripts/sources_extra.py
           fi
 
-      - name: Download the kernel kit
-        if: env.KIT_ID != ''
-        run: |
-          set -euo pipefail
-          python3 scripts/kernel_kit.py download "$KIT_ID" "$BUILD_WORK/kit"
-          echo "KIT_DIR=$BUILD_WORK/kit" >> "$GITHUB_ENV"
-
       - name: Compile kernel
-        if: env.KIT_ID == ''
         run: |
           set -euo pipefail
           if ! bash scripts/build_kernel.sh 2>&1 | tee -a "$BUILD_LOG"; then
             # The newest xxKSU does not compile: prepare again with the last good one and build that.
-            [[ "$BUILD_KERNEL" == true ]] || exit 1
             bash scripts/xxksu_fallback.sh compile || exit 1
             bash scripts/build_kernel.sh 2>&1 | tee -a "$BUILD_LOG"
           fi
@@ -568,6 +533,45 @@ jobs:
       - name: Build the companion binaries (scrubber + dl.jar)
         if: env.BUILD_KERNEL == 'true' && env.COMPANION == 'true' && matrix.source != 'aigis-noroot'
         run: bash scripts/build_companion_bin.sh
+
+      # After the companion's Zig: the NoMount tools use their own pinned Zig.
+      - name: Set up Zig (NoMount)
+        if: matrix.source != 'aigis-noroot'
+        run: |
+          set -euo pipefail
+          # Zig is only used as a C compiler (zig cc) for the NoMount tools.
+          # 1) Reuse the Zig already on this machine (the one the last good
+          #    build used): no download at all.
+          # 2) Else download a fixed stable version, with time limits so a
+          #    slow or unreachable server fails the step instead of hanging.
+          ZIG_VERSION=0.17.1
+          ZIG_SHA256=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+          dir="$HOME/.local/zig"
+          if [[ -x "$dir/zig" ]] && timeout 30 "$dir/zig" version >/dev/null 2>&1; then
+            echo "Using the Zig already installed: $("$dir/zig" version)"
+          else
+            [[ "$(uname -m)" == x86_64 ]] || { echo "Only x86_64 runners are set up for the pinned Zig" >&2; exit 1; }
+            url="https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+            tmp=$(mktemp)
+            curl -fL --connect-timeout 20 --max-time 600 --retry 3 --retry-delay 5 -o "$tmp" "$url"
+            echo "$ZIG_SHA256  $tmp" | sha256sum -c -
+            rm -rf "$dir"; mkdir -p "$dir"
+            tar xJf "$tmp" -C "$dir" --strip-components=1
+            rm -f "$tmp"
+            echo "Installed Zig $("$dir/zig" version)"
+          fi
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Build the NoMount module for this kernel
+        if: matrix.source != 'aigis-noroot'
+        run: |
+          set -euo pipefail
+          # NoMount is built into this kernel; its module (nm tool, scripts,
+          # WebUI, no .ko) is made from the same NoMount commit and goes into
+          # the kernel ZIP (next step).
+          bash scripts/build_nomount.sh "$PACKAGE_DIR/nomount" 2>&1 | tee -a "$BUILD_LOG"
+          ls -l "$PACKAGE_DIR/nomount"
+          echo "NM_ZIP=$(ls "$PACKAGE_DIR"/nomount/NoMount-*.zip)" >> "$GITHUB_ENV"
 
       - name: Download the companion app
         if: env.BUILD_KERNEL == 'true' && needs.app.result == 'success' && contains(format(' {0} ', matrix.test_fixes), ' app-control ')
@@ -603,84 +607,6 @@ jobs:
             cat "$PACKAGE_DIR/build-info.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Save the kernel kit (for NoMount builds without a kernel compile)
-        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
-        run: |
-          set -euo pipefail
-          kit="$BUILD_WORK/kit-out"
-          mkdir -p "$kit"
-          cp "$OUT_DIR/.config" "$OUT_DIR/Module.symvers" "$kit/"
-          cp "$OUT_DIR/include/config/kernel.release" "$kit/kernel.release"
-          commit() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]['commit'])" "$INFO_DIR/sources.json" "$1"; }
-          KERNEL_REF=$(commit kernel); KSU_REF=$(commit ksu); SUSFS_REF=$(commit susfs)
-          export KERNEL_REF KSU_REF SUSFS_REF
-          part=separate
-          # A kernel with NoMount built in is a different kernel: own kit key.
-          [[ "$NOMOUNT_MODE" != integrate ]] || part="integrate@$(commit nomount)"
-          k=$(NOMOUNT_PART=$part python3 scripts/kernel_kit.py key)
-          echo "Kernel kit key: $k"
-          echo "KIT_NAME=kernel-kit-$k" >> "$GITHUB_ENV"
-          echo "KIT_OUT=$kit" >> "$GITHUB_ENV"
-
-      - name: Set up Zig (NoMount)
-        if: env.BUILD_NOMOUNT == 'true'
-        run: |
-          set -euo pipefail
-          # Zig is only used as a C compiler (zig cc) for the NoMount tools.
-          # 1) Reuse the Zig already on this machine (the one the last good
-          #    build used): no download at all.
-          # 2) Else download a fixed stable version, with time limits so a
-          #    slow or unreachable server fails the step instead of hanging.
-          ZIG_VERSION=0.17.1
-          ZIG_SHA256=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
-          dir="$HOME/.local/zig"
-          if [[ -x "$dir/zig" ]] && timeout 30 "$dir/zig" version >/dev/null 2>&1; then
-            echo "Using the Zig already installed: $("$dir/zig" version)"
-          else
-            [[ "$(uname -m)" == x86_64 ]] || { echo "Only x86_64 runners are set up for the pinned Zig" >&2; exit 1; }
-            url="https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
-            tmp=$(mktemp)
-            curl -fL --connect-timeout 20 --max-time 600 --retry 3 --retry-delay 5 -o "$tmp" "$url"
-            echo "$ZIG_SHA256  $tmp" | sha256sum -c -
-            rm -rf "$dir"; mkdir -p "$dir"
-            tar xJf "$tmp" -C "$dir" --strip-components=1
-            rm -f "$tmp"
-            echo "Installed Zig $("$dir/zig" version)"
-          fi
-          echo "$dir" >> "$GITHUB_PATH"
-
-      - name: Build the NoMount ${{ env.NOMOUNT_REF }} module
-        if: env.BUILD_NOMOUNT == 'true'
-        run: |
-          set -euo pipefail
-          # Same commits and settings as the kernel. Either the kernel
-          # compiled in this job, or the saved kernel kit of that kernel.
-          if [[ -n "${KIT_DIR:-}" ]]; then
-            NOMOUNT_KIT=$KIT_DIR bash scripts/build_nomount.sh "$PACKAGE_DIR/nomount" 2>&1 | tee -a "$BUILD_LOG"
-          else
-            NOMOUNT_REUSE_BUILD=true bash scripts/build_nomount.sh "$PACKAGE_DIR/nomount" 2>&1 | tee -a "$BUILD_LOG"
-          fi
-          ls -l "$PACKAGE_DIR/nomount"
-          echo "NM_ZIP=$(ls "$PACKAGE_DIR"/nomount/NoMount-*.zip)" >> "$GITHUB_ENV"
-          echo "NM_KO=$PACKAGE_DIR/nomount/nomount-4.14-$KERNEL_SOURCE.ko" >> "$GITHUB_ENV"
-
-      - name: Put the NoMount module into the flashable ZIP (installed by TWRP)
-        if: env.BUILD_KERNEL == 'true' && env.BUILD_NOMOUNT == 'true' && env.NOMOUNT_MODE == 'lkm'
-        run: |
-          set -euo pipefail
-          bash scripts/bundle_nomount.sh "$ZIP_PATH" "$NM_ZIP" "$PACKAGE_DIR/build-info.txt" "$INFO_FILE" 2>&1 | tee -a "$BUILD_LOG"
-          (cd "$PACKAGE_DIR" && sha256sum "$(basename "$ZIP_PATH")" > SHA256SUMS.txt)
-
-      - name: Check the module matches the promoted kernel
-        if: env.BUILD_KERNEL != 'true' && matrix.kernel_release != ''
-        env:
-          WANT_RELEASE: ${{ matrix.kernel_release }}
-        run: |
-          set -euo pipefail
-          got=$(cat "$OUT_DIR/include/config/kernel.release")
-          echo "Kernel release here: $got, promoted kernel: $WANT_RELEASE"
-          [[ "$got" == "$WANT_RELEASE" ]] || { echo "::error::Kernel release differs from the promoted kernel."; exit 1; }
 
       - name: Upload flashable ZIP
         if: env.BUILD_KERNEL == 'true'
@@ -718,31 +644,14 @@ jobs:
           archive: false
           retention-days: 30
 
+      # The same module is inside the kernel ZIP; this copy is for reinstalling
+      # it from the manager without flashing the kernel again.
       - name: Upload NoMount module ZIP
-        if: env.BUILD_NOMOUNT == 'true'
+        if: matrix.source != 'aigis-noroot'
         uses: actions/upload-artifact@v7
         with:
           path: ${{ env.NM_ZIP }}
           archive: false
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload nomount-4.14-${{ matrix.source }}.ko
-        if: env.BUILD_NOMOUNT == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ env.NM_KO }}
-          archive: false
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload the kernel kit
-        if: env.BUILD_KERNEL == 'true' && matrix.source != 'aigis-noroot'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.KIT_NAME }}
-          path: ${{ env.KIT_OUT }}/
-          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
 
@@ -760,15 +669,6 @@ jobs:
             ${{ env.PACKAGE_DIR }}/nomount/
             ${{ env.PACKAGE_DIR }}/companion/
             ${{ env.PACKAGE_DIR }}/app/
-          retention-days: 30
-
-      - name: Keep the NoMount files for the promoted build
-        if: env.BUILD_KERNEL != 'true' && (inputs.commit_mode == 'Promoted' || inputs.reuse != '')
-        uses: actions/upload-artifact@v7
-        with:
-          name: promoted-nomount-${{ matrix.source }}
-          path: ${{ env.PACKAGE_DIR }}/nomount/
-          if-no-files-found: error
           retention-days: 30
 
       - name: Upload logs for troubleshooting
@@ -816,35 +716,19 @@ jobs:
           for src in $SOURCES; do
             ONLY=$src python3 scripts/promoted_source.py download "$(jq -r --arg s "$src" '.[$s]' <<<"$RUNS")" source
           done
-      - name: Download the NoMount modules built now
-        if: needs.pick.outputs.build_any == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          pattern: promoted-nomount-*
-          path: promoted
       - name: Put the files together
         run: |
           set -euo pipefail
-          # One matching artifact lands without its folder: put it back in one.
-          if [[ -d promoted ]] && ! compgen -G 'promoted/promoted-nomount-*/' >/dev/null && [[ -n "$(ls -A promoted)" ]]; then
-            src=${SOURCES%% *}
-            mkdir -p "promoted/promoted-nomount-$src"
-            find promoted -mindepth 1 -maxdepth 1 ! -name "promoted-nomount-$src" -exec mv {} "promoted/promoted-nomount-$src/" \;
-          fi
           for src in $SOURCES; do
-            if [[ -d "promoted/promoted-nomount-$src" ]]; then
-              # Only the module built now, not the one of the Latest run.
-              find "source/$src" -path '*/nomount/*' -type f -delete
-            fi
-            if [[ -d "promoted/promoted-nomount-$src" ]]; then
-              mkdir -p "source/$src/promoted"
-              mv "promoted/promoted-nomount-$src" "source/$src/promoted/nomount"
-            fi
             python3 scripts/promoted_source.py collect "source/$src" "release/$src"
-            if [[ "$NOMOUNT_MODE" == lkm ]]; then
-              ls "release/$src"/nomount/*.ko "release/$src"/nomount/NoMount-*.zip >/dev/null \
-                || { echo "::error::No NoMount module for the promoted $src build."; exit 1; }
-            fi
+            # NoMount built in, with its module inside the kernel ZIP (plan_build.py
+            # already refused older runs; checked once more on the files themselves).
+            grep -q '^NoMount: built into the kernel' "release/$src/build-info.txt" \
+              || { echo "::error::The $src kernel of that run does not have NoMount built in."; exit 1; }
+            for kz in "release/$src"/*.zip; do
+              unzip -Z1 "$kz" | grep -x 'nomount/module.prop.in' >/dev/null \
+                || { echo "::error::$(basename "$kz") has no NoMount module inside."; exit 1; }
+            done
             run=$(jq -r --arg s "$src" '.[$s]' <<<"$RUNS")
             echo "${{ inputs.commit_mode == 'Promoted' && 'Promoted' || 'Kernel ZIP taken' }} from: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "release/$src/build-info.txt"
           done
@@ -872,7 +756,7 @@ jobs:
     # default branch: never a test build (those stay on the run page, they may
     # not boot), never a NoMount-only run (no kernel in it) and never the
     # no-root flavor (new; its files stay on the run page).
-    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && inputs.root_flavor != 'No root' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && !inputs.nomount_only && github.ref_name == github.event.repository.default_branch)) }}
+    if: ${{ !cancelled() && !failure() && inputs.release_type != 'Release from pre-release' && inputs.root_flavor != 'No root' && (inputs.commit_mode != 'Promoted' || needs.pick.outputs.promote_ok == 'true') && (inputs.release_type != 'CI' || (inputs.test_fixes == '' && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -959,19 +843,13 @@ jobs:
             [[ $src == "$plain" ]] || sfx=-$src
             d=files/release-files-$src
             [[ -d "$d" ]] || { echo "::error::No release files for the $src kernel."; exit 1; }
-            files=("$d"/nomount/*)
-            if [[ "$NOMOUNT_MODE" == lkm ]]; then
-              ((${#files[@]})) || { echo "::error::The NoMount module of the $src kernel was not built."; exit 1; }
-            fi
-            if [[ "$NOMOUNT_MODE" == lkm ]]; then
-              # Every kernel ZIP carries the NoMount module built for it.
-              nmz=("$d"/nomount/NoMount-*.zip)
-              ((${#nmz[@]} == 1)) || { echo "::error::Expected one NoMount ZIP for the $src kernel, found ${#nmz[@]}."; exit 1; }
-              for kz in "$d"/*.zip; do
-                bash scripts/bundle_nomount.sh "$kz" "${nmz[0]}" "$d/build-info.txt"
-              done
-            fi
-            # The NoMount files (module ZIP, .ko) and the companion module ZIP are
+            # Every kernel ZIP carries the NoMount module made for it (NoMount is
+            # built into the kernel).
+            for kz in "$d"/*.zip; do
+              unzip -Z1 "$kz" | grep -x 'nomount/module.prop.in' >/dev/null \
+                || { echo "::error::$(basename "$kz") has no NoMount module inside."; exit 1; }
+            done
+            # The separate NoMount module ZIP and the companion module ZIP are
             # not attached to releases: every kernel ZIP carries both modules, and
             # the separate files stay in the run's artifacts.
             mv "$d"/*.zip release/

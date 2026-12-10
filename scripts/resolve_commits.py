@@ -4,7 +4,9 @@
   resolve_commits.py resolve
     COMMIT_MODE=Latest|Verified|Promoted
     Writes kernel_ref, ksu_ref, susfs_ref, the matching *_branch values and
-    commit_mode to $GITHUB_OUTPUT (and to stdout).
+    commit_mode to $GITHUB_OUTPUT (and to stdout), and for the root kernels
+    nomount_ref / nomount_branch: NoMount is built into them, so its commit
+    is one of the kernel's sources (branch NOMOUNT_REF, default master).
 
     KERNEL_SOURCE=aigis-bakasu (the default), aigis-xxksu, or aigis-noroot
     (older pins: mzggr, aigis). aigis-noroot has no root module and no SUSFS:
@@ -77,7 +79,7 @@ def load_conf(source=None):
         'python3 -c "import json,os,sys; keys=sys.argv[1:]; '
         'print(json.dumps({k: os.environ.get(k, \"\") for k in keys}))" '
         + " ".join(name for _, repo, ref, _, _ in SOURCES for name in (repo, ref))
-        + " SUSFS_PATCH XXKSU_STABLE_REF"
+        + " SUSFS_PATCH XXKSU_STABLE_REF NOMOUNT_REPO"
     )
     raw = subprocess.check_output(["bash", "-c", script, "bash", str(ROOT / "scripts/sources.conf")], text=True, env=env)
     return json.loads(raw)
@@ -157,6 +159,13 @@ def resolve():
                 fail(f"Verified {key} repo is {repo}, but sources.conf has {expected}. Run Promoted again.")
             out[ref_out] = commit
             out[branch_out] = item.get("branch") or conf[ref_var]
+        # NoMount is built into the kernel: its commit is pinned with the others.
+        item = data.get("nomount") or {}
+        if is_sha((item.get("commit") or "").strip()):
+            out["nomount_ref"] = item["commit"].strip()
+            out["nomount_branch"] = item.get("branch") or os.environ.get("NOMOUNT_REF", "master")
+        else:
+            missing.append("nomount")
         if missing:
             fail(
                 "No verified commits yet for "
@@ -179,6 +188,11 @@ def resolve():
                     out["ksu_fallback_ref"] = stable["commit"]
                 continue
             out[ref_out] = tip(conf[repo_var], branch)
+        # NoMount is built into the kernel: the branch tip now, so the driver in
+        # the kernel and the module in its ZIP are from the same commit.
+        nm_branch = os.environ.get("NOMOUNT_REF", "").strip() or "master"
+        out["nomount_branch"] = nm_branch
+        out["nomount_ref"] = tip(conf["NOMOUNT_REPO"], nm_branch)
     emit(out)
 
 
