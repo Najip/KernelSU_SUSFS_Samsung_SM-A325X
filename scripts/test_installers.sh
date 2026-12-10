@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the installer snippets the kernel ZIP runs on the phone
-# (anykernel/app-install.sh, anykernel/noroot-install.sh). They are run here
+# (anykernel/app-install.sh, anykernel/noroot-install.sh,
+# anykernel/nomount-check.sh). They are run here
 # in a sandbox folder: every phone path (/data, /sdcard, /system/bin) is
 # moved into it, and the recovery's own commands are small stand-ins.
 #
@@ -229,6 +230,70 @@ $(snippet <(echo "$post") "$f" 0)")
   out=$(run "$f" 0 "ROM_VENDOR_OK=1; ROM_JPEG=1
 $(snippet <(echo "$post") "$f" 0)")
   want "$out" "left alone" "no-root note, modules of an earlier root kernel"
+
+  # NoMount module (NoMount is built into the kernel; the ZIP carries the
+  # module made for it, kernel ID KID1).
+  local nmc m
+  nmc=$(sed 's|@KERNEL_ID@|KID1|g' "$ROOT/anykernel/nomount-check.sh")
+  nm_zip_module() {  # the module as the kernel ZIP carries it
+    mkdir -p "$f/ak/nomount/bin" "$f/ak/nomount/webroot"
+    printf 'id=nomount\nmetamodule=true\nversion=v2.3.1 (786-6849f00a, built-in)\nkernelId=%s\n' "${1:-KID1}" > "$f/ak/nomount/module.prop"
+    echo ELF64 > "$f/ak/nomount/bin/nm-arm64"; echo ELF32 > "$f/ak/nomount/bin/nm-arm"
+    for x in customize.sh post-fs-data.sh service.sh metamount.sh common.sh; do echo "# $x" > "$f/ak/nomount/$x"; done
+  }
+  old_lkm_module() {  # an installed module of the LKM time
+    mkdir -p "$f/data/adb/modules/nomount/lkm" "$f/data/adb/modules/nomount/bin"
+    printf 'id=nomount\nmetamodule=true\nversion=v2.2.0 (700-aaaa, LKM 4.14)\nkernelId=%s\n' "${1:-OLDID}" > "$f/data/adb/modules/nomount/module.prop"
+    echo KO > "$f/data/adb/modules/nomount/lkm/nomount.ko"; echo LDR > "$f/data/adb/modules/nomount/lkm/lkmloader"
+    echo OLDNM > "$f/data/adb/modules/nomount/bin/nm"
+  }
+  m=$f/data/adb/modules/nomount
+  #  TWRP, no module yet: installed, the nm tool in place, no driver files.
+  sandbox "$f"; mkdir -p "$f/data/adb/modules"; nm_zip_module
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "NoMount module installed" "nomount, TWRP, fresh"
+  want "$(cat "$m/bin/nm" 2>/dev/null)" "ELF64" "nomount, TWRP: the 64-bit nm tool"
+  nofile "$m/bin/nm-arm" "nomount, TWRP: other nm builds removed"
+  nofile "$m/customize.sh" "nomount, TWRP: no installer left"
+  nofile "$m/lkm" "nomount, TWRP: no lkm folder"
+  want "$(readlink "$f/data/adb/metamodule")" "data/adb/modules/nomount" "nomount, TWRP: metamodule link"
+  want "$(readlink "$f/data/adb/ksu/bin/nm")" "data/adb/modules/nomount/bin/nm" "nomount, TWRP: nm on the manager's path"
+  #  TWRP, the LKM module of an older kernel: replaced, its driver files gone.
+  sandbox "$f"; nm_zip_module; old_lkm_module
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "was not made for this kernel" "nomount, TWRP, old LKM module: noticed"
+  want "$(cat "$m/module.prop")" "kernelId=KID1" "nomount, TWRP, old LKM module: replaced"
+  nofile "$m/lkm/nomount.ko" "nomount, TWRP, old LKM module: no .ko left"
+  want "$(cat "$m/bin/nm")" "ELF64" "nomount, TWRP, old LKM module: new nm tool"
+  #  The module made for this kernel is installed: left as it is.
+  sandbox "$f"; nm_zip_module; old_lkm_module KID1; touch "$m/keepme"
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "matches this kernel" "nomount, same kernel ID"
+  isfile "$m/keepme" "nomount, same kernel ID: untouched"
+  #  Android running: staged for the next boot, the running one kept.
+  sandbox "$f"; nm_zip_module; old_lkm_module
+  out=$(run "$f" 1 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "NoMount module staged" "nomount, Android: staged"
+  want "$(cat "$f/data/adb/modules_update/nomount/module.prop" 2>/dev/null)" "kernelId=KID1" "nomount, Android: new module staged"
+  isfile "$m/update" "nomount, Android: update marker for the manager"
+  isfile "$m/lkm/nomount.ko" "nomount, Android: running module not touched"
+  nofile "$f/data/adb/modules_update/nomount/lkm" "nomount, Android: staged module has no lkm folder"
+  #  Marked for removal in the manager: left alone.
+  sandbox "$f"; nm_zip_module; old_lkm_module; touch "$m/remove"
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "marked for removal" "nomount, marked for removal"
+  want "$(cat "$m/module.prop")" "kernelId=OLDID" "nomount, marked for removal: not replaced"
+  #  Another metamodule installed: nothing installed.
+  sandbox "$f"; nm_zip_module; mkdir -p "$f/data/adb/modules/meta_overlay"
+  printf 'id=meta_overlay\nmetamodule=1\n' > "$f/data/adb/modules/meta_overlay/module.prop"
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "Another metamodule is installed (meta_overlay)" "nomount, other metamodule"
+  nofile "$m" "nomount, other metamodule: nothing installed"
+  #  A module in the ZIP for another kernel (packaging mistake): refused.
+  sandbox "$f"; mkdir -p "$f/data/adb/modules"; nm_zip_module OTHER
+  out=$(run "$f" 0 "$(snippet <(echo "$nmc") "$f" 1)")
+  want "$out" "is for kernel ID OTHER, not KID1" "nomount, wrong module in the ZIP"
+  nofile "$m" "nomount, wrong module in the ZIP: nothing installed"
 }
 
 # Not under /tmp: the installer never copies the APK next to a ZIP in /tmp.

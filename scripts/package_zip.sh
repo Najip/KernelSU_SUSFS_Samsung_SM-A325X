@@ -3,6 +3,8 @@
 #
 #   KERNEL_DIR, OUT_DIR, INFO_DIR  same as the other scripts (required)
 #   PACKAGE_DIR  where the ZIP and txt files go (required)
+#   NM_ZIP       root kernels: the NoMount module built for this kernel
+#                (scripts/build_nomount.sh); the ZIP installs it when flashed
 # Prints nothing special; writes $PACKAGE_DIR/zip-name.txt with the ZIP name.
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
@@ -66,27 +68,34 @@ date=$(date -u +%Y%m%d)
 suffix=
 [[ "${VALHALL_GPU:-false}" == true ]] && suffix=$suffix-vgpu
 [[ "${KERNEL_SOURCE%-*}" == aigis && "$KERNEL_TOOLCHAIN" == aosp ]] && suffix=$suffix-aospclang
-NOMOUNT_MODE=${NOMOUNT_MODE:-lkm}
+# NoMount is built into every root kernel (the separate LKM is gone).
+NOMOUNT_MODE=${NOMOUNT_MODE:-integrate}
 [[ "$NOROOT" == true ]] && NOMOUNT_MODE=no
-[[ "$NOMOUNT_MODE" == integrate ]] && suffix=$suffix-nm
+case "$NOMOUNT_MODE" in integrate|no) ;; *) echo "NOMOUNT_MODE=$NOMOUNT_MODE: NoMount is only built into the kernel now (integrate)" >&2; exit 1 ;; esac
 # A build with test fixes is another kernel than the normal build of the same
 # commits: its ZIP name says so.
 test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null || echo "${TEST_FIXES:-}")
 [[ -n "${test_names// /}" ]] && suffix=$suffix-test
-case "$NOMOUNT_MODE" in
-  integrate)
-    nomount_line="built into the kernel ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"]'))"
-    nomount_short="built-in ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"][:8]'))"
-    ;;
-  lkm)
-    nomount_line="separate LKM (${NOMOUNT_REF:-master})"
-    nomount_short="LKM (${NOMOUNT_REF:-master})"
-    ;;
-  *)
-    nomount_line="not included"
-    nomount_short="not included"
-    ;;
-esac
+nm_line=
+if [[ "$NOMOUNT_MODE" == integrate ]]; then
+  nomount_line="built into the kernel ($(read_json '["nomount"]["release"]') @ $(read_json '["nomount"]["commit"]'))"
+  nomount_short="built-in ($(read_json '["nomount"]["release"]') @ $(read_json '["nomount"]["commit"][:8]'))"
+  # The NoMount module (nm tool, scripts, WebUI) made for this kernel: it must
+  # be from the commit built into the kernel and carry this kernel's ID.
+  [[ -s "${NM_ZIP:-}" ]] || { echo "NM_ZIP: the NoMount module for this kernel is missing (scripts/build_nomount.sh)" >&2; exit 1; }
+  mkdir "$work/nomount"
+  unzip -q "$NM_ZIP" -d "$work/nomount"
+  nm_id=$(sed -n 's/^kernelId=//p' "$work/nomount/module.prop" | head -n1 | tr -d '\r ')
+  [[ "$nm_id" == "$kernel_id" ]] || { echo "NoMount module $(basename "$NM_ZIP") is for kernel ID ${nm_id:-none}, not $kernel_id" >&2; exit 1; }
+  nm_commit=$(read_json '["nomount"]["commit"]')
+  [[ "$(basename "$NM_ZIP")" == *"-n${nm_commit:0:8}.zip" ]] || { echo "NoMount module $(basename "$NM_ZIP") is not from the NoMount commit in the kernel (${nm_commit:0:8})" >&2; exit 1; }
+  # v2.3.1 (786-6849f00a, built-in) on the banner.
+  nomount_short=$(sed -n 's/^version=//p' "$work/nomount/module.prop" | tr -d "\r'" | head -n1)
+  nm_line="NoMount module in this ZIP (installed when you flash): $(basename "$NM_ZIP")"
+else
+  nomount_line="not included"
+  nomount_short="not included"
+fi
 if [[ "$NOROOT" == true ]]; then
   # No SUSFS version and no root module commit to name.
   name="${KERNEL_LABEL}-${ROOT_NAME}-${date}-k${kshort}${suffix}"
@@ -153,8 +162,8 @@ hide_module_props() {
 cp "$IMAGE" "$ak3/Image"
 
 # Flasher additions, run after the kernel is written:
-#  - every zip: NoMount check (warns when the installed NoMount LKM was not
-#    built for this kernel, by kernel ID)
+#  - every root zip: the NoMount module made for this kernel is installed or
+#    replaced (anykernel/nomount-check.sh)
 add_after_boot() {
   python3 - "$ak3/anykernel.sh" "$1" <<'PY'
 import sys
@@ -219,9 +228,10 @@ if [[ "$NOROOT" == true ]]; then
   add_after_boot "$work/noroot-post.sh"
   grep -q '^noroot_note;' "$ak3/anykernel.sh"
 else
-sed -e "s|@KERNEL_ID@|$kernel_id|" -e "s|@KERNEL_RELEASE@|$release|" -e "s|@NOMOUNT_MODE@|${NOMOUNT_MODE:-lkm}|" \
-  "$ROOT/anykernel/nomount-check.sh" > "$work/nomount-check.sh"
+sed -e "s|@KERNEL_ID@|$kernel_id|" "$ROOT/anykernel/nomount-check.sh" > "$work/nomount-check.sh"
+if grep -q '@[A-Z_]*@' "$work/nomount-check.sh"; then echo "nomount-check.sh: a placeholder was not filled in" >&2; exit 1; fi
 add_after_boot "$work/nomount-check.sh"
+cp -a "$work/nomount" "$ak3/nomount"
 fi
 if [[ "$NOROOT" == true ]]; then
   # The ROM check and the no-root check that uses it run before the kernel
@@ -335,6 +345,7 @@ fi
   if [[ -n "${test_names// /}" ]]; then echo "TEST BUILD, fixes not yet proven on a phone: $test_names"; fi
   [[ "$NOROOT" == true ]] || echo "BakaSU hook style: SUSFS inline hooks (compile-time calls inside the kernel functions)"
   echo "NoMount: $nomount_line"
+  [[ -z "$nm_line" ]] || echo "$nm_line"
   echo "Companion module: $companion_line"
   echo "Companion app: $app_line"
   echo "Patches applied:"
@@ -368,6 +379,12 @@ if [[ "$NOROOT" == true ]]; then
 else
   unzip -l "$zip_path" | grep 'jpeg-bbr/module.prop.in' >/dev/null
   unzip -l "$zip_path" | grep 'jpeg-bbr/service.sh' >/dev/null
+  # NoMount: the module for the built-in driver, with no driver files.
+  nm_list=$(unzip -Z1 "$zip_path" | grep '^nomount/' || true)
+  grep -qx 'nomount/module.prop.in' <<<"$nm_list" && grep -qx 'nomount/bin/nm-arm64' <<<"$nm_list" \
+    || { echo "$zip_path: the NoMount module is missing" >&2; exit 1; }
+  if grep -E '\.ko$|lkmloader' <<<"$nm_list"; then echo "$zip_path: NoMount driver files in the ZIP (above): the driver is in the kernel" >&2; exit 1; fi
+  unzip -p "$zip_path" anykernel.sh | grep '^nomount_check;' >/dev/null
   [[ "${COMPANION:-true}" != true ]] || unzip -l "$zip_path" | grep 'companion/webroot/index.html' >/dev/null
 fi
 [[ -z "${APP_APK:-}" ]] || unzip -p "$zip_path" "app/$app_file" | cmp - "$APP_APK"

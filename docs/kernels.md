@@ -25,7 +25,7 @@ A third choice, **No root**, builds the same kernel with no root at all (see [No
 - The base patch `patches/base/0001-aigis-legion-to-bakasu-susfs.patch` puts the 4.14 SUSFS inline hooks into the Aigis tree in the places BakaSU expects. `patches/bakasu/0001-bakasu-auto-selinux-hide.patch` takes out the kernel's own SELinux hide hooks, since BakaSU (from 16 Nov 2026) hooks those places itself on 4.14. BakaSU itself is not patched (its build refuses a changed copy).
 - Version: BakaSU counts it from its git history (for example version code 35284, `v4.2.0-rc3-a049dee8`), so the manager shows the kernel as matching.
 - Manager app: taken from the BakaSU **Build Manager** run made from the same BakaSU commit (the `arm64-v8a` APK, under its original name). If that commit has no manager build (BakaSU only builds the manager when the app or kernel code changes), the newest earlier one is used and the run shows a warning.
-- NoMount: the module `NoMount-...-aigis-bakasu-...zip` is built for this kernel and also travels inside the kernel ZIP. Modules built for other kernels do not fit; the flasher replaces them.
+- NoMount: built into the kernel. Its module (`NoMount-...-builtin-4.14-aigis-bakasu-...zip`: the `nm` tool, scripts and WebUI, no `.ko`) is the module ZIP of the same NoMount release (without its `.ko` files) and travels inside the kernel ZIP. Modules made for other kernels do not fit; the flasher replaces them.
 
 ## xxKSU
 
@@ -33,7 +33,7 @@ A third choice, **No root**, builds the same kernel with no root at all (see [No
 - Hook style: manual hooks, next to the SUSFS hooks. The base patch `patches/base/0001-aigis-legion-to-xxksu-susfs.patch` puts them into the Aigis tree; `patches/kernelsu/0001-native-wrappers.patch` and `0002-susfs-lifecycle-calls.patch` are applied to xxKSU itself.
 - Manager app: the `KernelSU_...apk` of the newest [Najip/xxKSU release](https://github.com/Najip/xxKSU/releases), built from the same `sync-mojito` code.
 - Updates: each new Najip/xxKSU release starts a pre-release build of this kernel (both flavors) through the `KERNEL_DISPATCH_TOKEN` secret; the upstream check also watches `sync-mojito`.
-- NoMount: the module `NoMount-...-aigis-xxksu-...zip` is built for the xxKSU kernel and travels inside its ZIP.
+- NoMount: built into the kernel, the same way; its module `NoMount-...-builtin-4.14-aigis-xxksu-...zip` travels inside the xxKSU kernel ZIP.
 - Why it is here again: the kernel started with xxKSU, moved to BakaSU only on 2026-11-23 and dropped xxKSU when `backslashxx/KernelSU` was taken down. Since backslashxx kept working on it in the mojito tree, it was added back on 2026-11-26. See the README.
 
 ## No root

@@ -3,12 +3,12 @@
 
   promoted_source.py find
     Finds the most recent successful "Build Kernel" run with commit mode
-    Latest and the default kernel options (NoMount not built in, not a
-    NoMount-only run, compiler aigis) on $BRANCH that built every kernel in
-    $SOURCES ("aigis-bakasu aigis-xxksu"; older runs: "mzggr", "aigis") and whose
-    files have not expired yet. Runner, release type, the Aigis GPU
-    (Valhall or stock) and whether the NoMount LKM was built do not matter. Writes
-    source_run, source_url and source_sha to $GITHUB_OUTPUT.
+    Latest and the default kernel options (NoMount latest release built in, compiler aigis)
+    on $BRANCH that built every kernel in $SOURCES ("aigis-bakasu
+    aigis-xxksu"; older runs: "mzggr", "aigis") and whose files have not
+    expired yet. Runner, release type and the Aigis GPU (Valhall or stock) do
+    not matter. Runs from before NoMount was built in (a separate LKM) are
+    not taken. Writes source_run, source_url and source_sha to $GITHUB_OUTPUT.
 
   promoted_source.py download <run id> <artifacts folder>
     Downloads the release-files-<kernel> artifacts of that run (aigis-bakasu,
@@ -17,8 +17,9 @@
 
   promoted_source.py inspect <artifacts folder>/<source>
     Reads the downloaded files of one kernel of that run. Writes the commits
-    (kernel_ref, ksu_ref, susfs_ref and *_branch), hook, tuning, valhall_gpu,
-    kernel_release, build_sha and has_nomount to $GITHUB_OUTPUT.
+    (kernel_ref, ksu_ref, susfs_ref, nomount_ref, nomount_release and *_branch), hook, tuning,
+    valhall_gpu, kernel_release and build_sha to $GITHUB_OUTPUT. Stops when
+    the kernel does not have NoMount built in with its module in the ZIP.
 
   promoted_source.py collect <artifacts folder> <output folder>
     Copies the kernel ZIP, build-info.txt, sources.json and any NoMount files
@@ -113,9 +114,11 @@ def find():
         if "(TEST " in title:
             print(f"Skipping run {run['id']} ({title}): a test build.")
             continue
-        # Older runs: only the default options.
-        if ("[syscall_table]" in title or "[branch_link]" in title or "integrate" in title or "LKM only" in title
-                or "(main compiler)" in title):
+        # Only the default options: NoMount latest built in. Runs from before
+        # NoMount came from its releases (NoMount lkm-..., integrate-...,
+        # built-in-master) are not taken.
+        if ("[syscall_table]" in title or "[branch_link]" in title or "LKM only" in title
+                or "(main compiler)" in title or "NoMount latest built-in" not in title):
             print(f"Skipping run {run['id']} ({title}): not the default options.")
             continue
         built = built_sources(title)
@@ -138,7 +141,7 @@ def find():
         return
     kernels = " and ".join(sorted(wanted))
     message = (f"Nothing to promote: no successful Latest build of {kernels} with the default options "
-               f"(NoMount not built in, compiler aigis) with files left on {branch}. Run Build Kernel with commit "
+               f"(NoMount latest release built in, compiler aigis) with files left on {branch}. Run Build Kernel with commit "
                f"mode Latest first, then run Promoted again.")
     print(f"::warning title=Nothing promoted::{message}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -224,17 +227,23 @@ def inspect(folder):
         out[branch_out] = item.get("branch") or ""
     hook = "manual"  # the only hook option of this workflow (BakaSU uses its SUSFS inline hooks)
     tuning = info_value(info, "Performance tuning") or "false"
+    # NoMount built in, and the kernel ZIP carries the module made for it.
     nm_line = info_value(info, "NoMount")
-    if nm_line.startswith("built into"):
-        fail(f"The Latest run does not use the default options (NoMount {nm_line}).")
-    has_ko = any(p.suffix == ".ko" for p in nomount)
-    nm_zips = [p.name for p in nomount if p.name.startswith("NoMount-") and p.suffix == ".zip"]
-    has_nm_zip = bool(nm_zips)
-    nm_branch = ""
-    if has_ko and nm_zips:
-        import re
-        m = re.match(r"NoMount-[^-]+-(dev|master)-lkm-", nm_zips[0])
-        nm_branch = m.group(1) if m else ""
+    if not nm_line.startswith("built into"):
+        fail(f"That run's kernel has NoMount {nm_line or 'unknown'}, not built in (a build from before "
+             "NoMount was built into the kernel): build the kernel again instead.")
+    import zipfile
+    with zipfile.ZipFile(zip_path) as z:
+        if "nomount/module.prop.in" not in z.namelist():
+            fail(f"{zip_path.name} has no NoMount module inside: build the kernel again instead.")
+    item = src.get("nomount") or {}
+    if not item.get("commit"):
+        fail("sources.json of that run has no NoMount commit.")
+    if not item.get("release"):
+        fail("That run's NoMount is not from a NoMount release (a build from before releases were used): "
+             "build the kernel again instead.")
+    out["nomount_ref"] = item["commit"]
+    out["nomount_release"] = item["release"]
     out.update({
         "zip_name": zip_path.stem,
         "hook": hook,
@@ -245,9 +254,7 @@ def inspect(folder):
         # Older runs had no uname tag.
         "kernel_tag": "" if info_value(info, "uname tag") in ("", "none") else info_value(info, "uname tag"),
         "build_sha": (src.get("build_repo") or {}).get("commit", ""),
-        "has_nomount": str(has_ko and has_nm_zip).lower(),
         "network_fix": "false" if info_value(info, "Network fix (UDP GSO)") == "not applied" else "true",
-        "nomount_branch": nm_branch,
         # Fixes not yet proven on a phone that this kernel was built with.
         "test_fixes": info_value(info, "TEST BUILD, fixes not yet proven on a phone") or "",
     })

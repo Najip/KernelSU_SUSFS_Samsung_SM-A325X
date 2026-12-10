@@ -4,7 +4,11 @@
   resolve_commits.py resolve
     COMMIT_MODE=Latest|Verified|Promoted
     Writes kernel_ref, ksu_ref, susfs_ref, the matching *_branch values and
-    commit_mode to $GITHUB_OUTPUT (and to stdout).
+    commit_mode to $GITHUB_OUTPUT (and to stdout), and for the root kernels
+    nomount_ref / nomount_release: NoMount is built into them from a NoMount
+    release (NOMOUNT_RELEASE: a tag, or latest = the newest release), so the
+    release and its commit are among the kernel's sources
+    (scripts/nomount_release.py).
 
     KERNEL_SOURCE=aigis-bakasu (the default), aigis-xxksu, or aigis-noroot
     (older pins: mzggr, aigis). aigis-noroot has no root module and no SUSFS:
@@ -77,7 +81,7 @@ def load_conf(source=None):
         'python3 -c "import json,os,sys; keys=sys.argv[1:]; '
         'print(json.dumps({k: os.environ.get(k, \"\") for k in keys}))" '
         + " ".join(name for _, repo, ref, _, _ in SOURCES for name in (repo, ref))
-        + " SUSFS_PATCH XXKSU_STABLE_REF"
+        + " SUSFS_PATCH XXKSU_STABLE_REF NOMOUNT_REPO"
     )
     raw = subprocess.check_output(["bash", "-c", script, "bash", str(ROOT / "scripts/sources.conf")], text=True, env=env)
     return json.loads(raw)
@@ -157,6 +161,13 @@ def resolve():
                 fail(f"Verified {key} repo is {repo}, but sources.conf has {expected}. Run Promoted again.")
             out[ref_out] = commit
             out[branch_out] = item.get("branch") or conf[ref_var]
+        # NoMount is built into the kernel: its release is pinned with the others.
+        item = data.get("nomount") or {}
+        if is_sha((item.get("commit") or "").strip()) and item.get("release"):
+            out["nomount_ref"] = item["commit"].strip()
+            out["nomount_release"] = item["release"]
+        else:
+            missing.append("nomount (a NoMount release)")
         if missing:
             fail(
                 "No verified commits yet for "
@@ -179,6 +190,15 @@ def resolve():
                     out["ksu_fallback_ref"] = stable["commit"]
                 continue
             out[ref_out] = tip(conf[repo_var], branch)
+        # NoMount is built into the kernel from a NoMount release (the newest
+        # one, or the tag asked for); the kernel ZIP carries that release's module.
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import nomount_release
+        rel = nomount_release.resolve(os.environ.get("NOMOUNT_RELEASE", "").strip() or "latest",
+                                      conf["NOMOUNT_REPO"])
+        print(f"NoMount: release {rel['tag']} ({rel['commit'][:12]}, {rel['asset']})", file=sys.stderr)
+        out["nomount_release"] = rel["tag"]
+        out["nomount_ref"] = rel["commit"]
     emit(out)
 
 
@@ -215,6 +235,8 @@ def pins(src, conf):
         commit = (item.get("commit") or "").strip()
         if is_sha(commit):
             out[key] = {"repo": item.get("repo", ""), "branch": item.get("branch") or item.get("ref", ""), "commit": commit}
+            if item.get("release"):
+                out[key]["release"] = item["release"]  # NoMount: the release it came from
     return out
 
 

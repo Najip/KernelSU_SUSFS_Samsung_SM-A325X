@@ -58,7 +58,7 @@ shopt -s nullglob
     # A pre-release from before 2026-12-08 still has the module ZIPs.
     echo "The kernel ZIP already carries its NoMount module (installed or replaced when you flash, see docs/flashing.md)."
   else
-    mods="the NoMount module built for it"
+    mods="the NoMount module made for it (NoMount itself is built into the kernel)"
     grep -qs '^Companion module: not included' "$dir/build-info.txt" || mods="$mods and the companion module"
     echo "Every kernel ZIP carries $mods, and installs them when you flash (see docs/flashing.md). The module ZIPs on their own are only in the Actions artifacts of the build."
   fi

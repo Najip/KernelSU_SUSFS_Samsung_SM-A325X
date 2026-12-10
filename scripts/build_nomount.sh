@@ -1,149 +1,106 @@
 #!/usr/bin/env bash
-# Builds the NoMount module for the kernel sources already chosen.
+# Makes the NoMount module for a kernel that has NoMount built in.
 #
-# Expects the same environment as a kernel build (KERNEL_DIR is created here),
-# plus NOMOUNT_REF (master or dev).
-# NOMOUNT_REUSE_BUILD=true reuses a kernel compiled in this job;
-# NOMOUNT_KIT=<folder> uses a kernel kit instead of compiling the kernel.
-# The last argument is the folder the ZIP and nomount-4.14.ko are copied to.
+# NoMount has two parts: the driver in the kernel and the module (the "nm"
+# tool, the boot scripts and the WebUI) that tells the driver what to do. The
+# driver is compiled into the kernel from the commit of a NoMount release
+# (CONFIG_NOMOUNT=y, see prepare_sources.sh). The module is that same
+# release's own module ZIP, downloaded from NoMount's releases (built by
+# NoMount's CI, so nothing is compiled here), with the .ko files and the
+# loader taken out: the "nm" tool and the driver are always the same release.
+# The kernel ZIP carries it (package_zip.sh, NM_ZIP) and installs it when it
+# is flashed (anykernel/nomount-check.sh).
+#
+# Run after the kernel is compiled: reads the NoMount release from
+# $INFO_DIR/sources.json and the kernel ID from $OUT_DIR. Needs network
+# (GitHub API: GH_TOKEN or GITHUB_TOKEN is used when set).
+#
+#   build_nomount.sh <output folder>
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd)
 # shellcheck source=sources.conf
 . "$ROOT/scripts/sources.conf"
 dest=${1:?give the output folder}
 mkdir -p "$dest"
-dest=$(cd -- "$dest" && pwd)   # absolute: the script changes folders later
-: "${NOMOUNT_REF:?NOMOUNT_REF is required}"
+dest=$(cd -- "$dest" && pwd)
+: "${INFO_DIR:?}" "${OUT_DIR:?}" "${KERNEL_SOURCE:?}"
 KVER=4.14
+
+read_nm() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['nomount'].get(sys.argv[2]) or '')" "$INFO_DIR/sources.json" "$1"; }
+repo=$(read_nm repo) || { echo "sources.json has no NoMount entry: is NoMount built into this kernel?" >&2; exit 1; }
+sha=$(read_nm commit)
+tag=$(read_nm release)
+[[ -n "$tag" ]] || { echo "sources.json has no NoMount release" >&2; exit 1; }
+grep -q '^CONFIG_NOMOUNT=y' "$OUT_DIR/.config" || { echo "NoMount is not built into this kernel" >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-export BUILD_WORK=$work
-if [[ -n "${NOMOUNT_KIT:-}" ]]; then
-  # Kernel tree already prepared at the same commits; the kernel itself is not
-  # compiled. The kit (.config, Module.symvers, kernel.release) comes from the
-  # full build of that kernel, so the module matches it exactly.
-  : "${KERNEL_DIR:?}" "${OUT_DIR:?}" "${INFO_DIR:?}" "${TOOLCHAIN:?}"
-  export KERNEL_KIT=$NOMOUNT_KIT
-  mkdir -p "$OUT_DIR"
-elif [[ "${NOMOUNT_REUSE_BUILD:-false}" == true ]]; then
-  # Reuse the kernel this job just compiled (same KERNEL_DIR, OUT_DIR,
-  # INFO_DIR, TOOLCHAIN). Only the module is compiled; the kernel is
-  # already up to date, so make has almost nothing left to do.
-  : "${KERNEL_DIR:?}" "${OUT_DIR:?}" "${INFO_DIR:?}" "${TOOLCHAIN:?}"
-  [[ -s "$OUT_DIR/vmlinux" ]] || { echo "No compiled kernel in $OUT_DIR" >&2; exit 1; }
+rel=$(python3 "$ROOT/scripts/nomount_release.py" resolve "$tag" "$repo")
+field() { python3 -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$rel" "$1"; }
+[[ "$(field commit)" == "$sha" ]] \
+  || { echo "NoMount release $tag is now at $(field commit), but the driver in this kernel is from $sha" >&2; exit 1; }
+asset=$(field asset)
+echo "NoMount module for the built-in driver: release $tag ($asset), $repo @ $sha"
+curl -fsSL --retry 3 --retry-delay 5 -o "$work/release.zip" "$(field url)"
+got=$(sha256sum "$work/release.zip" | cut -d' ' -f1)
+want=$(field digest)
+if [[ -n "$want" ]]; then
+  [[ "$want" == "sha256:$got" ]] || { echo "NoMount $asset: sha256 $got, GitHub says $want" >&2; exit 1; }
+  echo "NoMount $asset: sha256 $got (matches GitHub)"
 else
-  export KERNEL_DIR=$work/kernel
-  export OUT_DIR=$work/out
-  export INFO_DIR=$work/info
-  export TOOLCHAIN=${TOOLCHAIN:-$work/toolchain}
-  bash "$ROOT/scripts/prepare_sources.sh"
+  echo "NoMount $asset: sha256 $got (GitHub gave no digest to compare)"
 fi
-bash "$ROOT/scripts/fetch_toolchain.sh" "$TOOLCHAIN"
-
-log=$work/build.log
-up=$work/nomount
-git clone -q --branch "$NOMOUNT_REF" "$NOMOUNT_REPO" "$up"
-src=$up/kernel/src
-for f in Makefile nomount.c nomount.h; do
-  [[ -f "$src/$f" ]] || { echo "NoMount $NOMOUNT_REF has no kernel/src/$f" >&2; exit 1; }
-done
-[[ -f "$up/module/module.prop" ]]
-sha=$(git -C "$up" rev-parse HEAD)
-count=$(git -C "$up" rev-list --count HEAD)
-mod_src=$work/nomount-kmod
-mkdir -p "$mod_src"
-cp -f "$src"/nomount.c "$src"/nomount.h "$mod_src/"
-[[ -f "$src/Kconfig" ]] && cp -f "$src/Kconfig" "$mod_src/"
-{
-  echo "# NoMount $sha ($count commits), copied by CI."
-  printf 'ccflags-y += -DNOMOUNT_COMMIT_COUNT=\\"%s\\"\n' "$count"
-  echo
-  sed -n '/^obj-\$(CONFIG_NOMOUNT)/,$p' "$src/Makefile"
-} > "$mod_src/Makefile"
-grep -q 'obj-\$(CONFIG_NOMOUNT)' "$mod_src/Makefile"
-echo "Using NoMount $NOMOUNT_REF at $sha ($count commits)"
-
-EXTRA_MODULE_DIR=$mod_src bash "$ROOT/scripts/build_kernel.sh" 2>&1 | tee "$log"
-[[ -s "$mod_src/nomount.ko" ]]
-release=$(cat "$OUT_DIR/include/config/kernel.release")
-vermagic=$(strings "$mod_src/nomount.ko" | grep -m1 '^vermagic=' || true)
-echo "kernel.release: $release"
-echo "$vermagic"
-case "$vermagic" in
-  "vermagic=$release "*) ;;
-  *) echo "vermagic does not match kernel.release" >&2; exit 1 ;;
-esac
-# Kernel ID of the kernel this module was built against (same for every
-# build of that kernel); the kernel zip warns when it does not match.
-kernel_id=$(bash "$ROOT/scripts/kernel_id.sh" "$OUT_DIR")
-echo "Kernel ID: $kernel_id"
-artifacts=$work/artifacts
-mkdir -p "$artifacts"
-install -m644 "$mod_src/nomount.ko" "$artifacts/nomount-$KVER.ko"
-"$TOOLCHAIN/bin/llvm-strip" --strip-debug "$artifacts/nomount-$KVER.ko"
-
-command -v zig >/dev/null || { echo "zig is not installed" >&2; exit 1; }
-bin=$work/bin
-mkdir -p "$bin"
-cd "$up/userspace/src"
-if grep -q '#include <unistd.h>' nm.h; then
-  zig cc -target aarch64-linux -Oz -mcmodel=tiny -static -ffreestanding -fno-unwind-tables -fno-ident \
-    -Wno-invalid-noreturn -mllvm -enable-machine-outliner=always nm.c -o "$bin/nm-arm64"
-  zig cc -target arm-linux -Oz -static -ffreestanding -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-    -ffunction-sections -fdata-sections -Wl,--gc-sections nm.c -o "$bin/nm-arm"
-else
-  zig cc -target aarch64-linux -Oz -mcmodel=tiny -static -nostdlib -ffreestanding -fno-unwind-tables \
-    -fno-ident -Wno-invalid-noreturn -mllvm -enable-machine-outliner=always -Wl,--entry=_start nm.c -o "$bin/nm-arm64"
-  zig cc -target arm-linux -Oz -static -nostdlib -ffreestanding -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-    -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--entry=_start nm.c -o "$bin/nm-arm"
-fi
-git clone -q --depth=1 "$LKMLOADER_REPO" "$work/lkmloader"
-lkm_sha=$(git -C "$work/lkmloader" rev-parse HEAD)
-cd "$work/lkmloader"
-zig cc -target aarch64-linux -Oz -mcmodel=tiny -static -Wl,--gc-sections,-z,norelro -fno-unwind-tables \
-  -fno-ident -flto -fmerge-all-constants -fomit-frame-pointer -mllvm -enable-machine-outliner=always \
-  src/lkmloader.c -o "$bin/lkmloader-arm64"
-zig cc -target arm-linux -Oz -static -Wl,--gc-sections,-z,norelro -fno-unwind-tables \
-  -fno-ident -flto -fmerge-all-constants -fomit-frame-pointer src/lkmloader.c -o "$bin/lkmloader-arm"
-
 mod=$work/module
-rm -rf "$mod"
-cp -a "$up/module" "$mod"
-mkdir -p "$mod/bin" "$mod/lkm"
-cp "$bin"/* "$mod/bin/"
-cp "$artifacts/nomount-$KVER.ko" "$mod/lkm/nomount-$KVER.ko"
+mkdir -p "$mod"
+unzip -q "$work/release.zip" -d "$mod"
+[[ -f "$mod/module.prop" && -f "$mod/bin/nm-arm64" ]] \
+  || { echo "NoMount $asset has no module.prop or bin/nm-arm64" >&2; exit 1; }
+grep -qx 'id=nomount' "$mod/module.prop" || { echo "NoMount $asset: module id is not nomount" >&2; exit 1; }
+base_ver=$(sed -n 's/^version=//p' "$mod/module.prop" | tr -d '\r' | head -n1 | cut -d' ' -f1)
+[[ "$base_ver" == "$tag" ]] || { echo "NoMount $asset: module.prop says $base_ver, release is $tag" >&2; exit 1; }
+count=$(sed -n 's/^versionCode=//p' "$mod/module.prop" | tr -d '\r ' | head -n1)
+
+# Nothing of the loadable driver: no .ko, no loader. Only the ARM nm tools.
+rm -rf "$mod/lkm"
+rm -f "$mod"/bin/lkmloader-* "$mod"/bin/nm-x86*
+# Installed from the manager, NoMount's own installer finds the driver in the
+# kernel and removes its lkm folder; only its loader move would complain that
+# there is no loader. Make that move happen only when a loader is there.
+sed -i 's|^mv "\$MODPATH/bin/lkmloader-\$ARCH_BIN" "\$MODPATH/lkm/lkmloader"$|[ -f "$MODPATH/bin/lkmloader-$ARCH_BIN" ] \&\& mkdir -p "$MODPATH/lkm" \&\& mv "$MODPATH/bin/lkmloader-$ARCH_BIN" "$MODPATH/lkm/lkmloader"|' "$mod/customize.sh"
+sed -i 's|^set_perm "\$MODPATH/lkm/lkmloader" 0 0 0755$|[ -f "$MODPATH/lkm/lkmloader" ] \&\& set_perm "$MODPATH/lkm/lkmloader" 0 0 0755|' "$mod/customize.sh"
+if grep -nE '^(mv|set_perm) .*lkmloader' "$mod/customize.sh"; then
+  echo "::warning::NoMount's customize.sh still moves the loader unconditionally (lines above): installing this module from the manager prints a harmless error."
+fi
+
+kernel_id=$(bash "$ROOT/scripts/kernel_id.sh" "$OUT_DIR")
 kshort=$(python3 -c "import json;print(json.load(open('$INFO_DIR/sources.json'))['kernel']['commit'][:8])")
 nshort=${sha:0:8}
-base_ver=$(sed -n 's/^version=//p' "$mod/module.prop" | tr -d '\r ' | head -n1)
-sed -i "s/^versionCode=.*/versionCode=${count}/" "$mod/module.prop"
-sed -i "s/^version=.*/version=${base_ver} (${count}-${nshort}, LKM ${KVER})/" "$mod/module.prop"
-sed -i "s/^description=.*/& Built for kernel ID ${kernel_id}./" "$mod/module.prop"
-sed -i '/^kernelId=/d' "$mod/module.prop"
+sed -i "s/^version=.*/version=${tag} (${count}-${nshort}, built-in)/" "$mod/module.prop"
+sed -i "s/^description=.*/& For the A325X kernel with NoMount built in, kernel ID ${kernel_id}./" "$mod/module.prop"
+# No update check of its own: the "nm" tool must stay the version of the driver
+# in the kernel, so NoMount is updated together with the kernel (a new kernel
+# ZIP brings the module that matches it).
+sed -i '/^updateJson=/d; /^kernelId=/d' "$mod/module.prop"
 echo "kernelId=$kernel_id" >> "$mod/module.prop"
-name="NoMount-${base_ver}-${NOMOUNT_REF}-lkm-${KVER}-${KERNEL_SOURCE}-k${kshort}-n${nshort}"
-{
-  echo "NoMount LKM for A325X BakaSU + SUSFS kernel"
-  echo "NoMount: $NOMOUNT_REPO branch $NOMOUNT_REF @ $sha ($count commits)"
-  echo "lkmloader: $LKMLOADER_REPO @ $lkm_sha"
-  echo "Built for kernel release: $release"
-  echo "Built for kernel ID: $kernel_id"
-  echo "Kernel sources used:"
-  python3 -c "import json;d=json.load(open('$INFO_DIR/sources.json'));[print(f'  {k}: {v[\"repo\"]} @ {v[\"commit\"]}') for k,v in d.items() if isinstance(v,dict)]"
-  [[ -n "${GITHUB_RUN_ID:-}" ]] && echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-} > "$artifacts/build-info.txt"
-cp "$artifacts/build-info.txt" "$mod/build-info.txt"
-(cd "$mod" && zip -qr9 "$artifacts/$name.zip" .)
-unzip -tq "$artifacts/$name.zip"
-# Not "grep -q": see the note at the APK check in package_zip.sh.
-unzip -l "$artifacts/$name.zip" | grep "lkm/nomount-$KVER.ko" >/dev/null
-unzip -l "$artifacts/$name.zip" | grep 'bin/lkmloader-arm64' >/dev/null
-unzip -l "$artifacts/$name.zip" | grep 'module.prop' >/dev/null
 
-mkdir -p "$dest"
-# File names say which kernel they are for (aigis-bakasu).
-ko_name="nomount-$KVER-${KERNEL_SOURCE}.ko"
-cp -v "$artifacts/$name.zip" "$dest/"
-cp -v "$artifacts/nomount-$KVER.ko" "$dest/$ko_name"
-[[ -s "$dest/$name.zip" && -s "$dest/$ko_name" ]] || { echo "Copy into $dest failed" >&2; ls -l "$dest"; exit 1; }
+name="NoMount-${tag}-release-builtin-${KVER}-${KERNEL_SOURCE}-k${kshort}-n${nshort}"
+{
+  echo "NoMount module for the A325X kernel with NoMount built in"
+  echo "NoMount: $repo release $tag @ $sha ($count commits)"
+  echo "From the release file: $asset (sha256 $got), .ko files and loader removed."
+  echo "The driver is part of the kernel; this module has no .ko and no loader."
+  echo "Built for kernel release: $(cat "$OUT_DIR/include/config/kernel.release")"
+  echo "Built for kernel ID: $kernel_id"
+  if [[ -n "${GITHUB_RUN_ID:-}" ]]; then echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+} > "$mod/build-info.txt"
+(cd "$mod" && zip -qr9 "$dest/$name.zip" .)
+unzip -tq "$dest/$name.zip"
+# Not "grep -q": see the note at the APK check in package_zip.sh.
+list=$(unzip -Z1 "$dest/$name.zip")
+for f in module.prop bin/nm-arm64 post-fs-data.sh metamount.sh; do
+  grep -qx "$f" <<<"$list" || { echo "NoMount module has no $f" >&2; exit 1; }
+done
+if grep -E '\.ko$|lkmloader' <<<"$list"; then
+  echo "NoMount module still has driver files (above): it must have none" >&2; exit 1
+fi
 echo "NoMount module: $dest/$name.zip"

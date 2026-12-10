@@ -62,7 +62,8 @@ def versions_from(args, state):
             if rv:
                 v[name] = rv
     if args.build_info:
-        # "NoMount module in this ZIP (...): NoMount-v2.3.1-master-lkm-4.14-....zip"
+        # "NoMount module in this ZIP (...): NoMount-v2.3.1-release-builtin-4.14-....zip"
+        # (older builds: ...-master-lkm-4.14-....zip)
         with open(args.build_info) as f:
             for line in f:
                 m = re.search(r"\bNoMount-v(\d+(?:\.\d+){1,3})-", line)

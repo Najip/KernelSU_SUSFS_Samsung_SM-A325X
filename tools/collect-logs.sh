@@ -127,7 +127,12 @@ fi
   if [ "$MODE" = android ]; then
     echo "Root: $(cat "$OUT/ksud-version.txt" 2>/dev/null | head -n 1)"
     echo "SUSFS: $(cat "$OUT/susfs-version.txt" 2>/dev/null | head -n 1)"
-    echo "NoMount loaded: $(grep -q '^nomount ' /proc/modules 2>/dev/null && echo yes || echo 'no (or built in)')"
+    # NoMount is built into the kernel now; older kernels loaded it as a module.
+    nm_bin=/data/adb/ksu/bin/nm
+    if grep -q '^nomount ' /proc/modules 2>/dev/null; then nm_where="loaded as a module (older kernel)"
+    elif [ -x "$nm_bin" ] && "$nm_bin" version >/dev/null 2>&1; then nm_where="built into the kernel, answering"
+    else nm_where="not answering (NoMount module not installed, or not started)"; fi
+    echo "NoMount: $nm_where"
     echo
     echo "== Root / SUSFS kernel messages (first 40)"
     grep -a -iE "bakasu|kernelsu|ksu|susfs" "$OUT/susfs-dmesg.txt" 2>/dev/null | head -n 40
