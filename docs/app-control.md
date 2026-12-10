@@ -61,6 +61,8 @@ Only Android's installer creates those folders: one per installed package name, 
 
 Only the phone's main user is accepted. In a second user, a work profile or a cloned app, the app shows "The kernel did not accept the app".
 
+**One more rule for every caller:** a request counts only when it comes from the user id that opened the control file (`ctl_is_opener` in the patch). An app could open its own control file and hand it to a program with rights, for example as the place where a root program writes its output. Such a write is refused, also when the writer is root. Without this rule a line of that output could count as a request from root.
+
 ## What a plan changes
 
 Each plan is a row of a table in the C file, the same numbers as the companion module's plans:

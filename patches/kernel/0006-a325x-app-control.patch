@@ -15,10 +15,10 @@ this patch) and docs/app-control.md of the build repo.
 
 diff --git a/Documentation/a325x-ctl.txt b/Documentation/a325x-ctl.txt
 new file mode 100644
-index 000000000..0bc74d768
+index 000000000..207cd037d
 --- /dev/null
 +++ b/Documentation/a325x-ctl.txt
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,148 @@
 +A325X companion app control: /proc/<pid>/a325x_ctl
 +===================================================
 +
@@ -69,6 +69,12 @@ index 000000000..0bc74d768
 +Everybody else gets "Permission denied" on every write, and a read shows
 +only: version, root, allowed=0.
 +
++For all of them one more rule: the request must come from the user id that
++opened the control file. A control file opened by one user and handed to a
++program of another user (as its output, for example) is refused there, also
++when that other program is root. So a program without rights cannot get a
++program with rights to make a request for it.
++
 +What it trusts: Android's rule that a package name belongs to one installed
 +app. The kernel does not check who signed the app. An app with this package
 +name that someone else built would be accepted, if the user installed it in
@@ -104,7 +110,8 @@ index 000000000..0bc74d768
 +                    (with the root module attached also: fastboot, safe,
 +                    soft, ui)
 +  agent <0|1>       root only: the root module attaches / detaches
-+  state <plan> <0|1>  root only, the attached module: what it has active
++  state <plan> <0|1>  root only, while the module is attached: what the
++                    module has active
 +  wait <number>     root only: sleeps until the request number is not
 +                    <number> any more
 +
@@ -222,10 +229,10 @@ index 000000000..7cd0bdb19
 +ccflags-y += -I$(srctree)/drivers/misc/mediatek/base/power/$(MTK_PLATFORM)
 diff --git a/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c b/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c
 new file mode 100644
-index 000000000..f930ec2b7
+index 000000000..41a18ef0d
 --- /dev/null
 +++ b/drivers/misc/mediatek/a325x_ctl/a325x_ctl.c
-@@ -0,0 +1,702 @@
+@@ -0,0 +1,720 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * A325X companion app control: /proc/<pid>/a325x_ctl
@@ -240,7 +247,8 @@ index 000000000..f930ec2b7
 + * the ROM. The file is the same for every process; who is asking is decided
 + * from the caller, never from the <pid> in the path.
 + *
-+ * Who may ask (everyone else gets -EACCES and reads only three lines):
++ * Who may ask (everyone else gets -EACCES and reads only three lines), and
++ * only through a control file the same user has opened:
 + *  - root (uid 0) and the adb shell (uid 2000);
 + *  - the app that proves it is the companion app: it opens its own data
 + *    folder and gives the number of that open file ("auth <fd>"). The folder
@@ -500,10 +508,24 @@ index 000000000..f930ec2b7
 +	return uid_eq(current_euid(), GLOBAL_ROOT_UID);
 +}
 +
-+static bool ctl_allowed(const struct ctl_file *cf)
++/*
++ * Is the caller the user who opened this file? Asked before anything else:
++ * otherwise a program without rights could open the file and hand it to a
++ * program with rights (root, the shell) as the place to write its output,
++ * and a line of that output would count as a request from root.
++ */
++static bool ctl_is_opener(const struct file *file)
 +{
++	return uid_eq(file->f_cred->euid, current_euid());
++}
++
++static bool ctl_allowed(const struct file *file)
++{
++	const struct ctl_file *cf = file->private_data;
 +	kuid_t uid = current_euid();
 +
++	if (!ctl_is_opener(file))
++		return false;
 +	if (uid_eq(uid, GLOBAL_ROOT_UID) ||
 +	    uid_eq(uid, make_kuid(&init_user_ns, CTL_UID_SHELL)))
 +		return true;
@@ -719,8 +741,12 @@ index 000000000..f930ec2b7
 +	return 0;
 +}
 +
-+/* "state <plan> <0|1>": the module tells what it has active. */
-+static int ctl_cmd_state(struct file *file, char *arg)
++/*
++ * "state <plan> <0|1>": the module tells what it has active. From any root
++ * process while the module is attached: its plan is also changed from its
++ * own page, which is another process than the attached one.
++ */
++static int ctl_cmd_state(char *arg)
 +{
 +	char *flag;
 +	bool ultra;
@@ -728,7 +754,7 @@ index 000000000..f930ec2b7
 +
 +	if (!ctl_is_root())
 +		return -EPERM;
-+	if (ctl_agent != file)
++	if (!ctl_agent)
 +		return -EINVAL;
 +	flag = strchr(arg, ' ');
 +	if (!flag)
@@ -799,8 +825,7 @@ index 000000000..f930ec2b7
 +static ssize_t ctl_read(struct file *file, char __user *ubuf, size_t count,
 +			loff_t *ppos)
 +{
-+	struct ctl_file *cf = file->private_data;
-+	bool allowed = ctl_allowed(cf);
++	bool allowed = ctl_allowed(file);
 +	const struct ctl_plan *plan;
 +	ssize_t ret;
 +	char *buf;
@@ -882,13 +907,13 @@ index 000000000..f930ec2b7
 +
 +		if (kstrtouint(arg, 10, &fd))
 +			return -EINVAL;
-+		if (!ctl_fd_is_app_dir(fd))
++		if (!ctl_is_opener(file) || !ctl_fd_is_app_dir(fd))
 +			return -EACCES;
 +		cf->uid = current_euid();
 +		cf->authed = true;
 +		return count;
 +	}
-+	if (!ctl_allowed(cf))
++	if (!ctl_allowed(file))
 +		return -EACCES;
 +
 +	if (!strcmp(cmd, "wait")) {
@@ -914,7 +939,7 @@ index 000000000..f930ec2b7
 +	else if (!strcmp(cmd, "agent"))
 +		err = ctl_cmd_agent(file, arg);
 +	else if (!strcmp(cmd, "state"))
-+		err = ctl_cmd_state(file, arg);
++		err = ctl_cmd_state(arg);
 +	else
 +		err = -EINVAL;
 +	mutex_unlock(&ctl_lock);
