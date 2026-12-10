@@ -14,7 +14,7 @@ This repo stores no kernel source. The GitHub Actions workflows download every s
   - **BakaSU**, from its `main` branch, with its SUSFS inline hooks (calls compiled into the kernel, the fastest style that works with SUSFS). The manager is the BakaSU build of the same BakaSU commit.
   - **xxKSU** by backslashxx, from the `sync-mojito` branch of [Najip/xxKSU](https://github.com/Najip/xxKSU), with manual hooks next to the SUSFS hooks. The manager comes from the matching Najip/xxKSU release.
 - SUSFS v2.4.0: the core files (`fs/susfs.c`, `susfs.h`, `susfs_def.h`) come from JackA1ltman's patch. All features on: sus path, sus mount, sus kstat, spoof uname, spoof cmdline, open redirect, sus map, priority UID filter, hide symbols, logging.
-- Upstream NoMount, built for this exact kernel. The kernel ZIP carries it and installs or replaces it when you flash; it is also released as a separate ZIP. Or built into the kernel with the `integrate` option.
+- Upstream NoMount, built into the kernel (no separate LKM). The kernel ZIP carries the NoMount module made from the same NoMount commit (the `nm` tool, scripts and WebUI) and installs or replaces it when you flash.
 - Valhall GPU with Aigis' drivers module (default), or the stock A32 GPU. Aigis' own CPU/GPU tuning. The ZIP checks your ROM and skips the drivers module when the ROM already has the Valhall r32p1 drivers (LumiROM 9.0.4 and newer), and the JPEG + BBR fix module when the ROM has those fixes.
 - Network fix by Juan (LumiROM): UDP-only GSO for IPv4 and IPv6, ticked by default. No LTO.
 - Flashlight fixes by aartzz: the torch no longer turns itself off after the flash timeout, and the camera's flash fault check gets an answer (no more "No such command" log spam). Always on.
@@ -74,8 +74,7 @@ Other parts (pinned in this repo):
 |---|---|---|
 | Toolchain | ZyC Clang 14.0.6 (as the Aigis CI builds it), or AOSP Clang prebuilt clang-r450784d with **Compiler** `main` | see `scripts/zyc_clang14.conf`, `scripts/aosp_clang14.conf` |
 | Flasher | The Aigis tree's own `AnyKernel` folder (AnyKernel3) | from the kernel commit |
-| NoMount LKM | [maxsteeel/nomount](https://github.com/maxsteeel/nomount) | `master` (default) or `dev`, chosen when you run the workflow |
-| LKM loader | [maxsteeel/lkmloader](https://github.com/maxsteeel/lkmloader) | latest at build time |
+| NoMount (built into the kernel, and its module) | [maxsteeel/nomount](https://github.com/maxsteeel/nomount) | `master` (default) or `dev`, chosen when you run the workflow |
 
 Upstream repos and branches are set in `scripts/sources.conf`.
 
@@ -103,7 +102,7 @@ Upstream repos and branches are set in `scripts/sources.conf`.
 - [Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU): root on `main` (kernel part and manager app).
 - backslashxx for xxKSU, the second root flavor (kernel part and manager app). His kernel-side updates are synced from [ximi-mojito/android_kernel_xiaomi_mojito](https://github.com/ximi-mojito/android_kernel_xiaomi_mojito/tree/personal) into [Najip/xxKSU](https://github.com/Najip/xxKSU) (`sync-mojito`); xxKSU also powered the first A32 builds.
 - [simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu): SUSFS, and [JackA1ltman/NonGKI_Kernel_Build_2nd](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd) for the non-GKI 4.14 port.
-- [maxsteeel/nomount](https://github.com/maxsteeel/nomount) and [maxsteeel/lkmloader](https://github.com/maxsteeel/lkmloader): NoMount LKM.
+- [maxsteeel/nomount](https://github.com/maxsteeel/nomount): NoMount (built into the kernel) and its module; [maxsteeel/lkmloader](https://github.com/maxsteeel/lkmloader) loaded it in earlier builds.
 - [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3): flashable ZIP.
 - Juan (LumiROM): the network fix (UDP GSO), the mzggr tuning (earlier builds), the BBR fix and the first JPEG fix.
 - [aartzz](https://github.com/samsung-mt6768-aosp/android_kernel_samsung_mt6768/tree/sm5714-fix): the SM5714 flashlight fixes.

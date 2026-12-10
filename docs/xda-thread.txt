@@ -34,7 +34,7 @@ A non-GKI 4.14 kernel for the Galaxy A32 4G with root and hiding built in:
 [*][B]xxKSU[/B] by backslashxx (KernelSU fork for non-GKI kernels), manual hooks, kept up to date from his mojito kernel work
 [/LIST]
 [*][B]SUSFS v2.4.0[/B] by simonpunk, 4.14 port by JackA1ltman, all features on
-[*][B]NoMount[/B] by maxsteeel, installed by the kernel ZIP (or built in)
+[*][B]NoMount[/B] by maxsteeel, built into the kernel; its module is installed by the kernel ZIP
 [*]Network fix (UDP GSO) by Juan (LumiROM), no LTO
 [*]JPEG + BBR fix: fixes blank JPEG photos in Telegram and other apps on One UI 9 ports (lets apps use the kernel's mtk_mm memory heap), keeps TCP on BBR. A small module installed by the kernel ZIP, based on Juan's (LumiROM) fix
 [/LIST]
@@ -51,7 +51,6 @@ Each release has:
 [LIST]
 [*]BakaSU kernel ZIP: [ICODE]A325X-Aigis-BakaSU-SUSFS-...zip[/ICODE] and its manager app [ICODE]BakaSU_...apk[/ICODE]
 [*]xxKSU kernel ZIP: [ICODE]A325X-Aigis-xxKSU-SUSFS-...zip[/ICODE] and its manager app [ICODE]KernelSU_...apk[/ICODE]
-[*]NoMount module for each kernel (already inside the kernel ZIP too): [ICODE]NoMount-...-aigis-bakasu-...zip[/ICODE] / [ICODE]NoMount-...-aigis-xxksu-...zip[/ICODE]
 [/LIST]
 
 [SIZE=5][B]Installation[/B][/SIZE]
@@ -69,7 +68,7 @@ Bootloop? Go back to recovery and restore the boot backup (or flash your stock b
 The kernel with the Valhall GPU (default). It also installs the Valhall GPU drivers module, so no extra step is needed.
 
 [B]Do I need the NoMount module?[/B]
-Recommended, and the kernel ZIP already installs it. If you flash the separate NoMount ZIP, use the one from the same release.
+NoMount is built into the kernel; its module (the [ICODE]nm[/ICODE] tool, scripts and WebUI) tells it what to do, and the kernel ZIP installs the one made for that kernel. Do not install another NoMount ZIP: the module must be the same NoMount version as the kernel. Without the module, NoMount in the kernel does nothing.
 
 [B]BakaSU or xxKSU?[/B]
 Both are the same Aigis kernel with the same SUSFS and NoMount; only the root part and its manager differ. The kernel started with xxKSU, moved to BakaSU on 2026-11-23 and dropped xxKSU when backslashxx's own KernelSU repo was taken down. He kept updating xxKSU inside his mojito kernel tree, so since 2026-11-26 my fork [URL='https://github.com/Najip/xxKSU']Najip/xxKSU[/URL] follows those updates daily and xxKSU is back. Pick the one you like.
@@ -92,7 +91,7 @@ Releases are tested by me on my phone. Pre-releases are built automatically when
 Reports without logs cannot be fixed. Please include:
 [LIST]
 [*]Your model (A325F/M/N), ROM and Android version
-[*]The exact ZIP name you flashed and the NoMount ZIP name
+[*]The exact ZIP name you flashed
 [*]The logs, collected like this:
 [/LIST]
 [B]Phone logs (bootloop, root or SUSFS problem):[/B]
@@ -123,7 +122,7 @@ Every release lists the exact commits it was built from, so it can be rebuilt 1:
 [*]backslashxx for xxKSU
 [*]mzggr0914 for the A32 kernel tree (used in earlier builds), Samsung-MT6769-Devs for the SLM base
 [*]simonpunk for SUSFS, JackA1ltman for the non-GKI 4.14 port
-[*]maxsteeel for NoMount and lkmloader
+[*]maxsteeel for NoMount (and lkmloader, used by earlier builds)
 [*]osm0sis for AnyKernel3
 [*]Juan (LumiROM) for the network fix (UDP GSO), the mzggr tuning (earlier builds), the BBR fix and the first JPEG fix
 [/LIST]

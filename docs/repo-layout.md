@@ -40,14 +40,13 @@
 | `configs/verified.json` | Commits pinned by the last successful `Promoted` build |
 | `scripts/resolve_commits.py` | Picks the commits for Latest, Verified and Promoted |
 | `scripts/promoted_source.py` | Finds and collects the `Latest` run that `Promoted` takes its files from |
-| `scripts/build_nomount.sh` | Builds the NoMount module (after a kernel compile, or from a kernel kit) |
+| `scripts/build_nomount.sh` | Builds the NoMount module for a kernel with NoMount built in (the `nm` tool, scripts and WebUI from the same NoMount commit; no driver files) |
 | `scripts/bakasu_manager.py` | Finds the BakaSU Build Manager run of the BakaSU commit and downloads its APK |
-| `scripts/kernel_kit.py` | Kernel kit key, lookup and download |
 | `scripts/kernel_id.sh` | Kernel ID that the flasher uses to check the NoMount module |
 | `anykernel/nomount-check.sh`, `anykernel/valhall-install.sh`, `anykernel/jpeg-bbr-install.sh` | Flasher steps added after the kernel is written (NoMount check/install, Valhall drivers module, JPEG + BBR fix module) |
 | `anykernel/rom-check.sh` | Flash-time ROM check, run after the kernel is written: reads the ROM's vendor and odm partitions (also a ROM flashed just before the kernel ZIP) and skips, or removes, the Valhall drivers module when the ROM already has the r32p1 GPU drivers (LumiROM 9.0.4 and newer), and the JPEG + BBR fix module when the ROM has both fixes |
 | `anykernel/jpeg-bbr/` | The JPEG + BBR fix module (by Juan, LumiROM) that every kernel ZIP installs; `rom-check.sh` skips what the ROM already fixes and removes the module when the ROM has both |
-| `configs/nomount-integrate.config` | Turns on NoMount built into the kernel (`integrate`) |
+| `configs/nomount-integrate.config` | Turns on NoMount built into the kernel (every root kernel) |
 | `configs/` | Config fragments merged after the tree's own fragments |
 | `docs/` | These pages (the README sources table is the only part updated automatically) |
 | `docs/images/` | Pictures for the README and these pages, each one screen of the Galaxy A32 4G: 1080 x 2400 pixels at 420 dpi (411 x 914 dp), dark theme, Android's status bar left out. `app-*.png`: the companion app, drawn by its screenshot task (see `companion-app/README.md`). `webui-*.png`: the companion module's WebUI page in Chrome on a PC at that screen size, with the module's own script working on a folder that stands in for the phone |
