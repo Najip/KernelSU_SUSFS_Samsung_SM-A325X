@@ -63,7 +63,7 @@ Without a signing key the APK is signed with the debug key of the machine that b
 
 Next to the APK the build writes `app-info.txt`: the APK's SHA-256, its permissions and the SHA-256 of the certificate it was signed with. To check an APK you got from somewhere: `apksigner verify --print-certs <the apk>` must show the same certificate as a build you trust.
 
-Pictures of the screen, drawn on the PC without a phone (dark theme, A32 screen size):
+Pictures of the screen, drawn on the PC without a phone. Each is one screen of the Galaxy A32 4G: 1080 x 2400 pixels at the phone's 420 dpi (411 x 914 dp), dark theme, Android's status bar left out. The same task checks the layout at that size and fails when something that is tapped is smaller than 48 dp, a text is cut off, or something is wider than the screen:
 
 ```sh
 cd companion-app

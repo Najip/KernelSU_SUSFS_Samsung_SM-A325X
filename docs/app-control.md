@@ -15,13 +15,13 @@ This page is for anyone who wants to check what the companion app and its kernel
 
 | No-root kernel | Root kernel |
 | --- | --- |
-| ![The app on a no-root kernel: status, ultra switch, power plan list](images/app-no-root.png) | ![The app on a root kernel: the plan list is greyed out](images/app-root.png) |
+| <img src="images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch, power plan list"> | <img src="images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out"> |
 
 | Ultra performance on | A kernel without the control |
 | --- | --- |
-| ![The app with ultra performance switched on](images/app-no-root-ultra.png) | ![The app on a kernel without the control: only a note and Report an issue](images/app-other-kernel.png) |
+| <img src="images/app-no-root-ultra.png" width="250" alt="The app with ultra performance switched on"> | <img src="images/app-other-kernel.png" width="250" alt="The app on a kernel without the control: only a note and Report an issue"> |
 
-Drawn on a PC from the app's own layout (see [companion-app/README.md](../companion-app/README.md)); the power menu opens from the symbol at the top right.
+Each picture is one screen of the Galaxy A32 4G (1080 x 2400 pixels at 420 dpi) without Android's status bar, drawn on a PC from the app's own layout (see [companion-app/README.md](../companion-app/README.md)). What does not fit on one screen is reached by scrolling; the power menu opens from the symbol at the top right.
 
 On a root kernel the plans and the full restart menu are in the companion module's WebUI:
 

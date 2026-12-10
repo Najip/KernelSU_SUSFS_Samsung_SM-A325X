@@ -37,7 +37,7 @@ The **companion app** needs no root: power plans on the [no-root kernel](docs/ke
 |---|---|
 | <img src="docs/images/app-no-root.png" width="250" alt="The app on a no-root kernel: status, ultra switch and the power plan list"> | <img src="docs/images/app-root.png" width="250" alt="The app on a root kernel: the plan list is greyed out and points to the module"> |
 
-The pictures are drawn on a PC, in the dark theme, from the real WebUI page and the app's own layout; no phone was used for them.
+Each picture is one screen of the Galaxy A32 4G (1080 x 2400 pixels at the phone's 420 dpi), in the dark theme and without Android's status bar. They are drawn on a PC from the real WebUI page and the app's own layout; no phone was used for them.
 
 ## Why there are two root flavors
 
