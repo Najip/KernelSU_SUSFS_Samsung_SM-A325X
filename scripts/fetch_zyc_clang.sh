@@ -57,7 +57,8 @@ mv "$dest.tmp" "$dest"
 
 # ZyC ld.lld links against libxml2.so.2; newer distros only ship .so.16.
 # The Aigis CI symlinks it system-wide; here a private folder is enough.
-if ldd "$dest/bin/ld.lld" 2>/dev/null | grep -q 'libxml2.so.2 => not found'; then
+# Not "grep -q": see the note at the APK check in package_zip.sh.
+if ldd "$dest/bin/ld.lld" 2>/dev/null | grep 'libxml2.so.2 => not found' >/dev/null; then
   newer=$(ls /lib/x86_64-linux-gnu/libxml2.so.* /usr/lib/x86_64-linux-gnu/libxml2.so.* 2>/dev/null | head -n1 || true)
   [[ -n "$newer" ]] || { echo "ld.lld needs libxml2 (install libxml2)" >&2; exit 1; }
   mkdir -p "$dest/compat-lib"

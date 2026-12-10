@@ -27,5 +27,6 @@ rm -f "$zip"
 # SOURCE only says where this copy came from; it is not part of the module.
 (cd "$src" && zip -qr9X "$zip" . -x SOURCE '*~') >&2
 unzip -tq "$zip" >&2
-unzip -l "$zip" | grep -q 'META-INF/com/google/android/update-binary'
+# Not "grep -q": see the note at the APK check in package_zip.sh.
+unzip -l "$zip" | grep 'META-INF/com/google/android/update-binary' >/dev/null
 echo "$zip"

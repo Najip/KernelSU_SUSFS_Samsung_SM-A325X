@@ -69,6 +69,10 @@ suffix=
 NOMOUNT_MODE=${NOMOUNT_MODE:-lkm}
 [[ "$NOROOT" == true ]] && NOMOUNT_MODE=no
 [[ "$NOMOUNT_MODE" == integrate ]] && suffix=$suffix-nm
+# A build with test fixes is another kernel than the normal build of the same
+# commits: its ZIP name says so.
+test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null || echo "${TEST_FIXES:-}")
+[[ -n "${test_names// /}" ]] && suffix=$suffix-test
 case "$NOMOUNT_MODE" in
   integrate)
     nomount_line="built into the kernel ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"]'))"
@@ -185,7 +189,9 @@ app_line="not included"
 rm -rf "$PACKAGE_DIR/app"
 if [[ -n "${APP_APK:-}" ]]; then
   [[ -s "$APP_APK" ]] || { echo "APP_APK=$APP_APK: no such file" >&2; exit 1; }
-  unzip -l "$APP_APK" | grep -q 'AndroidManifest.xml' || { echo "$APP_APK is not an Android app" >&2; exit 1; }
+  # Not "grep -q": it stops reading at the first match, unzip then dies while
+  # still writing, and with pipefail a good file is called bad now and then.
+  unzip -l "$APP_APK" | grep 'AndroidManifest.xml' >/dev/null || { echo "$APP_APK is not an Android app" >&2; exit 1; }
   app_file=$(basename "$APP_APK")
   [[ "$app_file" =~ ^[A-Za-z0-9._-]+\.apk$ ]] || { echo "APK name '$app_file': letters, digits and . _ - only" >&2; exit 1; }
   mkdir "$ak3/app"
@@ -326,7 +332,6 @@ fi
   echo "JPEG + BBR fix module $(sed -n 's/^version=//p' "$ROOT/anykernel/jpeg-bbr/module.prop") (apps get access to /dev/dma_heap/mtk_mm; BBR by Juan, LumiROM): installed to /data/adb/modules/a32-jpeg-bbr"
   fi
   echo "Network fix (UDP GSO): $([[ "${NETWORK_FIX:-true}" == true ]] && echo applied || echo 'not applied')"
-  test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null || echo "${TEST_FIXES:-}")
   if [[ -n "${test_names// /}" ]]; then echo "TEST BUILD, fixes not yet proven on a phone: $test_names"; fi
   [[ "$NOROOT" == true ]] || echo "BakaSU hook style: SUSFS inline hooks (compile-time calls inside the kernel functions)"
   echo "NoMount: $nomount_line"

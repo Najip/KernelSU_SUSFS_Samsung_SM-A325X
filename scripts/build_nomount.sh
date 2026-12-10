@@ -135,9 +135,10 @@ name="NoMount-${base_ver}-${NOMOUNT_REF}-lkm-${KVER}-${KERNEL_SOURCE}-k${kshort}
 cp "$artifacts/build-info.txt" "$mod/build-info.txt"
 (cd "$mod" && zip -qr9 "$artifacts/$name.zip" .)
 unzip -tq "$artifacts/$name.zip"
-unzip -l "$artifacts/$name.zip" | grep -q "lkm/nomount-$KVER.ko"
-unzip -l "$artifacts/$name.zip" | grep -q 'bin/lkmloader-arm64'
-unzip -l "$artifacts/$name.zip" | grep -q 'module.prop'
+# Not "grep -q": see the note at the APK check in package_zip.sh.
+unzip -l "$artifacts/$name.zip" | grep "lkm/nomount-$KVER.ko" >/dev/null
+unzip -l "$artifacts/$name.zip" | grep 'bin/lkmloader-arm64' >/dev/null
+unzip -l "$artifacts/$name.zip" | grep 'module.prop' >/dev/null
 
 mkdir -p "$dest"
 # File names say which kernel they are for (aigis-bakasu).
