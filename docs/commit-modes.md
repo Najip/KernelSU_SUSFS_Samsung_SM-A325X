@@ -12,9 +12,9 @@ Every build picks the commits of the kernel, BakaSU and the SUSFS patch in one o
 
 The pins were reset on 23 Nov 2026. Until the first `Promoted` run after that, `Verified` stops with "No verified commits yet": run `Latest`, test it, then `Promoted`.
 
-Which `Latest` runs `Promoted` accepts: a BakaSU build with NoMount built in (every build since 10 Dec 2026; the run name says `NoMount built-in-...`) and **Compiler** `aigis`. The runner (my PC or GitHub), **Valhall GPU** (Promoted keeps the GPU of that run) and the release type do not matter. Runs from before NoMount was built into the kernel (NoMount as a separate LKM) and runs older than 23 Nov 2026 are never taken. Runs with other options are skipped. If no run fits, `Promoted` ends with the warning "Nothing promoted" and changes nothing.
+Which `Latest` runs `Promoted` accepts: a BakaSU build with the newest NoMount release built in (the run name says `NoMount latest built-in`) and **Compiler** `aigis`. The runner (my PC or GitHub), **Valhall GPU** (Promoted keeps the GPU of that run) and the release type do not matter. Runs from before NoMount releases were used (NoMount as a separate LKM, or built in from a branch) and runs older than 23 Nov 2026 are never taken. Runs with other options are skipped. If no run fits, `Promoted` ends with the warning "Nothing promoted" and changes nothing.
 
-`Promoted` builds nothing: the kernel ZIP of that `Latest` run already has NoMount built in and carries the NoMount module made for it. The NoMount commit is pinned with the others (kernel, root module, SUSFS), so a `Verified` build compiles the same NoMount into the kernel.
+`Promoted` builds nothing: the kernel ZIP of that `Latest` run already has NoMount built in and carries the NoMount module made for it. The NoMount release and its commit are pinned with the others (kernel, root module, SUSFS), so a `Verified` build compiles the same NoMount into the kernel and carries the same release's module.
 
 With **Release** set to `CI`, the files are kept as artifacts of the `Promoted` run (and, on the default branch, published as the rolling `canary` pre-release). With `Pre-release`, they are published as a pre-release. The kernel options are ignored in `Promoted`; they come from the `Latest` run.
 

@@ -14,7 +14,7 @@ This repo stores no kernel source. The GitHub Actions workflows download every s
   - **BakaSU**, from its `main` branch, with its SUSFS inline hooks (calls compiled into the kernel, the fastest style that works with SUSFS). The manager is the BakaSU build of the same BakaSU commit.
   - **xxKSU** by backslashxx, from the `sync-mojito` branch of [Najip/xxKSU](https://github.com/Najip/xxKSU), with manual hooks next to the SUSFS hooks. The manager comes from the matching Najip/xxKSU release.
 - SUSFS v2.4.0: the core files (`fs/susfs.c`, `susfs.h`, `susfs_def.h`) come from JackA1ltman's patch. All features on: sus path, sus mount, sus kstat, spoof uname, spoof cmdline, open redirect, sus map, priority UID filter, hide symbols, logging.
-- Upstream NoMount, built into the kernel (no separate LKM). The kernel ZIP carries the NoMount module made from the same NoMount commit (the `nm` tool, scripts and WebUI) and installs or replaces it when you flash.
+- Upstream NoMount, built into the kernel (no separate LKM). NoMount comes from its newest release: the driver is built from that release's commit, and the kernel ZIP carries that release's own module (the `nm` tool, scripts and WebUI, without the `.ko` files) and installs or replaces it when you flash.
 - Valhall GPU with Aigis' drivers module (default), or the stock A32 GPU. Aigis' own CPU/GPU tuning. The ZIP checks your ROM and skips the drivers module when the ROM already has the Valhall r32p1 drivers (LumiROM 9.0.4 and newer), and the JPEG + BBR fix module when the ROM has those fixes.
 - Network fix by Juan (LumiROM): UDP-only GSO for IPv4 and IPv6, ticked by default. No LTO.
 - Flashlight fixes by aartzz: the torch no longer turns itself off after the flash timeout, and the camera's flash fault check gets an answer (no more "No such command" log spam). Always on.
@@ -74,7 +74,7 @@ Other parts (pinned in this repo):
 |---|---|---|
 | Toolchain | ZyC Clang 14.0.6 (as the Aigis CI builds it), or AOSP Clang prebuilt clang-r450784d with **Compiler** `main` | see `scripts/zyc_clang14.conf`, `scripts/aosp_clang14.conf` |
 | Flasher | The Aigis tree's own `AnyKernel` folder (AnyKernel3) | from the kernel commit |
-| NoMount (built into the kernel, and its module) | [maxsteeel/nomount](https://github.com/maxsteeel/nomount) | `master` (default) or `dev`, chosen when you run the workflow |
+| NoMount (built into the kernel, and its module) | [maxsteeel/nomount](https://github.com/maxsteeel/nomount) | its newest release (default) or a release tag chosen when you run the workflow; the driver is built from that release's commit and its module is that release's own ZIP |
 
 Upstream repos and branches are set in `scripts/sources.conf`.
 

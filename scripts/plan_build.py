@@ -15,7 +15,7 @@ Environment (set by the workflow's pick job):
                  for every kernel of this run). NoMount is built into the
                  kernel, so a NoMount update is a kernel build: there is no
                  "NoMount only" any more.
-  NOMOUNT_REF, NETWORK_FIX,
+  NOMOUNT_RELEASE, NETWORK_FIX,
   TEST_FIXES     fixes not yet proven on a phone: fix names, "all", or a
                  commit (SHA, short SHA or link) that added one, see
                  test_fixes.py; only with release type CI
@@ -66,7 +66,7 @@ def bad(rid):
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 REF_KEYS = ("kernel_ref", "ksu_ref", "susfs_ref", "nomount_ref",
-            "kernel_branch", "ksu_branch", "susfs_branch", "nomount_branch")
+            "kernel_branch", "ksu_branch", "susfs_branch", "nomount_release")
 
 
 def fail(message):
@@ -265,7 +265,7 @@ def main():
     matrix = [x for x in entries if x["build_kernel"] == "true"]
     for i, x in enumerate(matrix):
         x["first"] = "true" if i == 0 else "false"
-        nm = f"NoMount {x.get('nomount_branch')} @ {x.get('nomount_ref', '')[:12]} built in" if x.get("nomount_ref") else "no NoMount"
+        nm = f"NoMount {x.get('nomount_release')} ({x.get('nomount_ref', '')[:12]}) built in" if x.get("nomount_ref") else "no NoMount"
         print(f"{x['source']}: kernel ZIP, {nm}")
     # Manager apps of this run: BakaSU (from same commit) and/or xxKSU (from Najip/xxKSU latest release).
     out["bakasu_ref"] = next((x["ksu_ref"] for x in entries if x["source"] == "aigis-bakasu"), "")

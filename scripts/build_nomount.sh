@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Builds the NoMount module for a kernel that has NoMount built in.
+# Makes the NoMount module for a kernel that has NoMount built in.
 #
 # NoMount has two parts: the driver in the kernel and the module (the "nm"
 # tool, the boot scripts and the WebUI) that tells the driver what to do. The
-# driver is compiled into the kernel (CONFIG_NOMOUNT=y, see prepare_sources.sh);
-# this script makes the module that goes with it: no .ko and no loader, and
-# from the same NoMount commit as the driver, so the "nm" tool and the driver
-# always speak the same version. The kernel ZIP carries it (package_zip.sh,
-# NM_ZIP) and installs it when it is flashed (anykernel/nomount-check.sh).
+# driver is compiled into the kernel from the commit of a NoMount release
+# (CONFIG_NOMOUNT=y, see prepare_sources.sh). The module is that same
+# release's own module ZIP, downloaded from NoMount's releases (built by
+# NoMount's CI, so nothing is compiled here), with the .ko files and the
+# loader taken out: the "nm" tool and the driver are always the same release.
+# The kernel ZIP carries it (package_zip.sh, NM_ZIP) and installs it when it
+# is flashed (anykernel/nomount-check.sh).
 #
-# Run after the kernel is compiled: reads the NoMount commit from
-# $INFO_DIR/sources.json and the kernel ID from $OUT_DIR. Needs zig (as the C
-# compiler for the nm tool).
+# Run after the kernel is compiled: reads the NoMount release from
+# $INFO_DIR/sources.json and the kernel ID from $OUT_DIR. Needs network
+# (GitHub API: GH_TOKEN or GITHUB_TOKEN is used when set).
 #
 #   build_nomount.sh <output folder>
 set -euo pipefail
@@ -24,47 +26,43 @@ dest=$(cd -- "$dest" && pwd)
 : "${INFO_DIR:?}" "${OUT_DIR:?}" "${KERNEL_SOURCE:?}"
 KVER=4.14
 
-command -v zig >/dev/null || { echo "zig is not installed" >&2; exit 1; }
-read_nm() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['nomount'][sys.argv[2]])" "$INFO_DIR/sources.json" "$1"; }
+read_nm() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['nomount'].get(sys.argv[2]) or '')" "$INFO_DIR/sources.json" "$1"; }
 repo=$(read_nm repo) || { echo "sources.json has no NoMount entry: is NoMount built into this kernel?" >&2; exit 1; }
 sha=$(read_nm commit)
-branch=$(read_nm branch)
+tag=$(read_nm release)
+[[ -n "$tag" ]] || { echo "sources.json has no NoMount release" >&2; exit 1; }
 grep -q '^CONFIG_NOMOUNT=y' "$OUT_DIR/.config" || { echo "NoMount is not built into this kernel" >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-up=$work/nomount
-git clone -q "$repo" "$up"
-git -C "$up" checkout -q "$sha"
-[[ "$(git -C "$up" rev-parse HEAD)" == "$sha" ]]
-count=$(git -C "$up" rev-list --count HEAD)
-[[ -f "$up/module/module.prop" && -f "$up/userspace/src/nm.c" ]] \
-  || { echo "NoMount $sha has no module/module.prop or userspace/src/nm.c" >&2; exit 1; }
-echo "NoMount module for the built-in driver: $repo $branch @ $sha ($count commits)"
-
-# The nm tool, the same way NoMount's own CI builds it.
-bin=$work/bin
-mkdir -p "$bin"
-cd "$up/userspace/src"
-if grep -q '#include <unistd.h>' nm.h; then
-  zig cc -target aarch64-linux -Oz -mcmodel=tiny -static -ffreestanding -fno-unwind-tables -fno-ident \
-    -Wno-invalid-noreturn -mllvm -enable-machine-outliner=always nm.c -o "$bin/nm-arm64"
-  zig cc -target arm-linux -Oz -static -ffreestanding -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-    -ffunction-sections -fdata-sections -Wl,--gc-sections nm.c -o "$bin/nm-arm"
+rel=$(python3 "$ROOT/scripts/nomount_release.py" resolve "$tag" "$repo")
+field() { python3 -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$rel" "$1"; }
+[[ "$(field commit)" == "$sha" ]] \
+  || { echo "NoMount release $tag is now at $(field commit), but the driver in this kernel is from $sha" >&2; exit 1; }
+asset=$(field asset)
+echo "NoMount module for the built-in driver: release $tag ($asset), $repo @ $sha"
+curl -fsSL --retry 3 --retry-delay 5 -o "$work/release.zip" "$(field url)"
+got=$(sha256sum "$work/release.zip" | cut -d' ' -f1)
+want=$(field digest)
+if [[ -n "$want" ]]; then
+  [[ "$want" == "sha256:$got" ]] || { echo "NoMount $asset: sha256 $got, GitHub says $want" >&2; exit 1; }
+  echo "NoMount $asset: sha256 $got (matches GitHub)"
 else
-  zig cc -target aarch64-linux -Oz -mcmodel=tiny -static -nostdlib -ffreestanding -fno-unwind-tables \
-    -fno-ident -Wno-invalid-noreturn -mllvm -enable-machine-outliner=always -Wl,--entry=_start nm.c -o "$bin/nm-arm64"
-  zig cc -target arm-linux -Oz -static -nostdlib -ffreestanding -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-    -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--entry=_start nm.c -o "$bin/nm-arm"
+  echo "NoMount $asset: sha256 $got (GitHub gave no digest to compare)"
 fi
-
 mod=$work/module
-cp -a "$up/module" "$mod"
-mkdir -p "$mod/bin"
-cp "$bin"/nm-arm64 "$bin"/nm-arm "$mod/bin/"
-# Nothing of the loadable driver: no .ko, no loader.
+mkdir -p "$mod"
+unzip -q "$work/release.zip" -d "$mod"
+[[ -f "$mod/module.prop" && -f "$mod/bin/nm-arm64" ]] \
+  || { echo "NoMount $asset has no module.prop or bin/nm-arm64" >&2; exit 1; }
+grep -qx 'id=nomount' "$mod/module.prop" || { echo "NoMount $asset: module id is not nomount" >&2; exit 1; }
+base_ver=$(sed -n 's/^version=//p' "$mod/module.prop" | tr -d '\r' | head -n1 | cut -d' ' -f1)
+[[ "$base_ver" == "$tag" ]] || { echo "NoMount $asset: module.prop says $base_ver, release is $tag" >&2; exit 1; }
+count=$(sed -n 's/^versionCode=//p' "$mod/module.prop" | tr -d '\r ' | head -n1)
+
+# Nothing of the loadable driver: no .ko, no loader. Only the ARM nm tools.
 rm -rf "$mod/lkm"
-rm -f "$mod"/bin/lkmloader-*
+rm -f "$mod"/bin/lkmloader-* "$mod"/bin/nm-x86*
 # Installed from the manager, NoMount's own installer finds the driver in the
 # kernel and removes its lkm folder; only its loader move would complain that
 # there is no loader. Make that move happen only when a loader is there.
@@ -77,9 +75,7 @@ fi
 kernel_id=$(bash "$ROOT/scripts/kernel_id.sh" "$OUT_DIR")
 kshort=$(python3 -c "import json;print(json.load(open('$INFO_DIR/sources.json'))['kernel']['commit'][:8])")
 nshort=${sha:0:8}
-base_ver=$(sed -n 's/^version=//p' "$mod/module.prop" | tr -d '\r ' | head -n1)
-sed -i "s/^versionCode=.*/versionCode=${count}/" "$mod/module.prop"
-sed -i "s/^version=.*/version=${base_ver} (${count}-${nshort}, built-in)/" "$mod/module.prop"
+sed -i "s/^version=.*/version=${tag} (${count}-${nshort}, built-in)/" "$mod/module.prop"
 sed -i "s/^description=.*/& For the A325X kernel with NoMount built in, kernel ID ${kernel_id}./" "$mod/module.prop"
 # No update check of its own: the "nm" tool must stay the version of the driver
 # in the kernel, so NoMount is updated together with the kernel (a new kernel
@@ -87,14 +83,15 @@ sed -i "s/^description=.*/& For the A325X kernel with NoMount built in, kernel I
 sed -i '/^updateJson=/d; /^kernelId=/d' "$mod/module.prop"
 echo "kernelId=$kernel_id" >> "$mod/module.prop"
 
-name="NoMount-${base_ver}-${branch}-builtin-${KVER}-${KERNEL_SOURCE}-k${kshort}-n${nshort}"
+name="NoMount-${tag}-release-builtin-${KVER}-${KERNEL_SOURCE}-k${kshort}-n${nshort}"
 {
   echo "NoMount module for the A325X kernel with NoMount built in"
-  echo "NoMount: $repo branch $branch @ $sha ($count commits)"
+  echo "NoMount: $repo release $tag @ $sha ($count commits)"
+  echo "From the release file: $asset (sha256 $got), .ko files and loader removed."
   echo "The driver is part of the kernel; this module has no .ko and no loader."
   echo "Built for kernel release: $(cat "$OUT_DIR/include/config/kernel.release")"
   echo "Built for kernel ID: $kernel_id"
-  [[ -n "${GITHUB_RUN_ID:-}" ]] && echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+  if [[ -n "${GITHUB_RUN_ID:-}" ]]; then echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
 } > "$mod/build-info.txt"
 (cd "$mod" && zip -qr9 "$dest/$name.zip" .)
 unzip -tq "$dest/$name.zip"

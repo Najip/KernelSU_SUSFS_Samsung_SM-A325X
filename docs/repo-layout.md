@@ -40,7 +40,8 @@
 | `configs/verified.json` | Commits pinned by the last successful `Promoted` build |
 | `scripts/resolve_commits.py` | Picks the commits for Latest, Verified and Promoted |
 | `scripts/promoted_source.py` | Finds and collects the `Latest` run that `Promoted` takes its files from |
-| `scripts/build_nomount.sh` | Builds the NoMount module for a kernel with NoMount built in (the `nm` tool, scripts and WebUI from the same NoMount commit; no driver files) |
+| `scripts/build_nomount.sh` | Makes the NoMount module for a kernel with NoMount built in: the module ZIP of the same NoMount release, downloaded and checked, with no driver files |
+| `scripts/nomount_release.py` | Finds a NoMount release (the newest, or a tag): its commit and its module ZIP |
 | `scripts/bakasu_manager.py` | Finds the BakaSU Build Manager run of the BakaSU commit and downloads its APK |
 | `scripts/kernel_id.sh` | Kernel ID that the flasher uses to check the NoMount module |
 | `anykernel/nomount-check.sh`, `anykernel/valhall-install.sh`, `anykernel/jpeg-bbr-install.sh` | Flasher steps added after the kernel is written (NoMount check/install, Valhall drivers module, JPEG + BBR fix module) |

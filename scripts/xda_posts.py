@@ -91,7 +91,7 @@ def parse_versions(md):
         susfs = m.group(1)
 
     nomount = ""
-    m = re.search(r"\bNoMount-(v?\d+(?:\.\d+)+[A-Za-z0-9._]*?)-(?:master|dev|main|lkm|[0-9a-f]{7,})", md)
+    m = re.search(r"\bNoMount-(v?\d+(?:\.\d+)+[A-Za-z0-9._]*?)-(?:master|dev|main|lkm|release|[0-9a-f]{7,})", md)
     if not m:
         m = re.search(r"\bNoMount-(v?\d+(?:\.\d+)+)", md)
     if m:

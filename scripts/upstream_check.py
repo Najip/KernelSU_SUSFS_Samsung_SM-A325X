@@ -16,11 +16,15 @@ Watched (Aigis with BakaSU is the only kernel):
                 starts only when that release and its APK exist
   susfs         SUSFS_REPO / SUSFS_REF, only commits that touched SUSFS_PATCH
                 (the 4.14 patch the build uses)
-  nomount       NOMOUNT_REPO, master branch only. Commits that only touch docs
-                are ignored.
+  nomount       NOMOUNT_REPO: the commit of its newest release (not a
+                pre-release) with its module ZIP, not the master tip. NoMount
+                makes its releases from master; the build takes the driver
+                from that release's commit and the module from that release's
+                ZIP (scripts/nomount_release.py), so a build starts only when
+                a new NoMount release is out.
 
 Only what changed is rebuilt, in one Build Kernel run (Latest, Pre-release,
-NoMount master built in). The plan (plan= in $GITHUB_OUTPUT) says per kernel:
+newest NoMount release built in). The plan (plan= in $GITHUB_OUTPUT) says per kernel:
 kernel = build it (kernel tree, BakaSU, xxKSU, SUSFS or NoMount changed: NoMount
 is built into the kernel, so a new NoMount is a new kernel), reuse = keep the
 files of an earlier run. "start" picks the earlier run and builds the kernel
@@ -116,6 +120,13 @@ def xxksu_newest(repo):
     return shas.get(f"refs/tags/{tag}^{{}}") or shas.get(f"refs/tags/{tag}")
 
 
+def nomount_newest(repo):
+    """The newest NoMount release that has its module ZIP: tag and commit."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import nomount_release
+    return nomount_release.resolve("latest", repo)
+
+
 def patch_digest(repo, sha):
     """The code change of a commit (its added and removed lines per file, like
     git patch-id), so the same change rebased elsewhere gives the same value."""
@@ -206,12 +217,6 @@ def ignored_path(path):
     return any(IGNORED_SEGMENTS.match(p) for p in parts)
 
 
-def docs_path(path):
-    """True for files that are only docs (for NoMount)."""
-    parts = path.split("/")
-    return parts[0] in (".github", "docs") or path.lower().endswith(".md") or parts[-1].upper().startswith("README")
-
-
 def kernel_commits(repo, old, new, ignore=ignored_path):
     """Split the commits in old..new into (relevant, ignored) commit lists,
     or None when they cannot be listed (rewritten branch, too many)."""
@@ -251,8 +256,8 @@ def main(conf_path, state_path):
         "bakasu": ("BakaSU", slug(bk["KSU_REPO"]), bk["KSU_REF"], None),
         "xxksu": ("xxKSU", slug(xk["KSU_REPO"]), xk["KSU_REF"], None),
         "susfs": ("Jack's SUSFS (4.14 patch)", slug(bk["SUSFS_REPO"]), bk["SUSFS_REF"], bk["SUSFS_PATCH"]),
-        # NoMount: master only.
-        "nomount": ("NoMount", slug(bk["NOMOUNT_REPO"]), "master", None),
+        # NoMount: its newest release (set below), not the master tip.
+        "nomount": ("NoMount", slug(bk["NOMOUNT_REPO"]), "releases", None),
     }
     # xxKSU: watch its newest release, not the branch tip (its APK must exist).
     pin = {}
@@ -261,6 +266,11 @@ def main(conf_path, state_path):
         if newest:
             pin["xxksu"] = newest
             print(f"xxKSU: newest release is {newest[:12]}")
+    # NoMount: watch its newest release (the build uses its module ZIP).
+    rel = nomount_newest(bk["NOMOUNT_REPO"])
+    pin["nomount"] = rel["commit"]
+    watched["nomount"] = (f"NoMount {rel['tag']}",) + watched["nomount"][1:]
+    print(f"NoMount: newest release is {rel['tag']} ({rel['commit'][:12]})")
     state_file = Path(state_path)
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
     old = state.get("sources", {})
@@ -291,11 +301,10 @@ def main(conf_path, state_path):
                 changed.append(key)
                 report += [f"### {label}: now watching {repo} `{ref}`", f"- `{cur['commit'][:8]}` {cur['subject']}", ""]
             print(f"{label}: {repo}@{ref} {cur['commit'][:12]} (saved)")
-        elif prev["commit"] != cur["commit"] and key in ("aigis", "nomount") and \
-                (split := kernel_commits(repo, prev["commit"], cur["commit"],
-                                         docs_path if key == "nomount" else ignored_path)) is not None:
+        elif prev["commit"] != cur["commit"] and key == "aigis" and \
+                (split := kernel_commits(repo, prev["commit"], cur["commit"])) is not None:
             relevant, ignored = split
-            why = "docs only" if key == "nomount" else "root module, NoMount or docs only"
+            why = "root module, NoMount or docs only"
             skipped = [commit_line(repo, c) + f" (ignored: {why})" for c in ignored]
             if relevant:
                 changed.append(key)
@@ -366,8 +375,8 @@ FILE_NAMES = {
     "aigis-xxksu-kernel": "Kernel ZIP (Aigis with xxKSU, NoMount built in)",
 }
 
-# In the run-name of every build with NoMount built in (master branch).
-BUILTIN = "NoMount built-in-master"
+# In the run-name of every build with the newest NoMount release built in.
+BUILTIN = "NoMount latest built-in"
 
 
 def title_ok(title):
@@ -393,7 +402,7 @@ def usable(repo, rid, kernel):
         print(f"Run {rid}: {run.get('status')} {run.get('conclusion')}, not used for {kernel}.")
         return False
     if BUILTIN not in (run.get("display_title") or ""):
-        print(f"Run {rid}: from before NoMount was built into the kernel, not used for {kernel}.")
+        print(f"Run {rid}: from before the newest NoMount release was built in, not used for {kernel}.")
         return False
     arts = json.loads(subprocess.check_output(
         ["gh", "api", f"repos/{repo}/actions/runs/{rid}/artifacts?per_page=100"], text=True)).get("artifacts", [])
@@ -432,7 +441,7 @@ def start(state_path, plan_path, repo, ref):
          "--json", "url", "--jq", ".[].url"], text=True).split())
     subprocess.check_call(["gh", "workflow", "run", "kernel.yml", "--repo", repo, "--ref", ref,
                            "-f", "commit_mode=Latest", "-f", "release_type=Pre-release",
-                           "-f", "nomount_branch=master",
+                           "-f", "nomount_release=latest",
                            "-f", f"reuse={json.dumps(reuse, separators=(',', ':'))}"])
     url = title = ""
     for _ in range(12):

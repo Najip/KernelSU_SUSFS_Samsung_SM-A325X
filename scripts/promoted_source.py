@@ -3,7 +3,7 @@
 
   promoted_source.py find
     Finds the most recent successful "Build Kernel" run with commit mode
-    Latest and the default kernel options (NoMount built in, compiler aigis)
+    Latest and the default kernel options (NoMount latest release built in, compiler aigis)
     on $BRANCH that built every kernel in $SOURCES ("aigis-bakasu
     aigis-xxksu"; older runs: "mzggr", "aigis") and whose files have not
     expired yet. Runner, release type and the Aigis GPU (Valhall or stock) do
@@ -17,7 +17,7 @@
 
   promoted_source.py inspect <artifacts folder>/<source>
     Reads the downloaded files of one kernel of that run. Writes the commits
-    (kernel_ref, ksu_ref, susfs_ref, nomount_ref and *_branch), hook, tuning,
+    (kernel_ref, ksu_ref, susfs_ref, nomount_ref, nomount_release and *_branch), hook, tuning,
     valhall_gpu, kernel_release and build_sha to $GITHUB_OUTPUT. Stops when
     the kernel does not have NoMount built in with its module in the ZIP.
 
@@ -114,10 +114,11 @@ def find():
         if "(TEST " in title:
             print(f"Skipping run {run['id']} ({title}): a test build.")
             continue
-        # Only the default options. Runs from before NoMount was built in
-        # (NoMount lkm-..., integrate-... without its module) are not taken.
+        # Only the default options: NoMount latest built in. Runs from before
+        # NoMount came from its releases (NoMount lkm-..., integrate-...,
+        # built-in-master) are not taken.
         if ("[syscall_table]" in title or "[branch_link]" in title or "LKM only" in title
-                or "(main compiler)" in title or "NoMount built-in" not in title):
+                or "(main compiler)" in title or "NoMount latest built-in" not in title):
             print(f"Skipping run {run['id']} ({title}): not the default options.")
             continue
         built = built_sources(title)
@@ -140,7 +141,7 @@ def find():
         return
     kernels = " and ".join(sorted(wanted))
     message = (f"Nothing to promote: no successful Latest build of {kernels} with the default options "
-               f"(NoMount built in, compiler aigis) with files left on {branch}. Run Build Kernel with commit "
+               f"(NoMount latest release built in, compiler aigis) with files left on {branch}. Run Build Kernel with commit "
                f"mode Latest first, then run Promoted again.")
     print(f"::warning title=Nothing promoted::{message}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -238,8 +239,11 @@ def inspect(folder):
     item = src.get("nomount") or {}
     if not item.get("commit"):
         fail("sources.json of that run has no NoMount commit.")
+    if not item.get("release"):
+        fail("That run's NoMount is not from a NoMount release (a build from before releases were used): "
+             "build the kernel again instead.")
     out["nomount_ref"] = item["commit"]
-    out["nomount_branch"] = item.get("branch") or ""
+    out["nomount_release"] = item["release"]
     out.update({
         "zip_name": zip_path.stem,
         "hook": hook,

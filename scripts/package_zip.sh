@@ -78,8 +78,8 @@ test_names=$(python3 "$ROOT/scripts/test_fixes.py" "${TEST_FIXES:-}" 2>/dev/null
 [[ -n "${test_names// /}" ]] && suffix=$suffix-test
 nm_line=
 if [[ "$NOMOUNT_MODE" == integrate ]]; then
-  nomount_line="built into the kernel ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"]'))"
-  nomount_short="built-in ($(read_json '["nomount"]["branch"]') @ $(read_json '["nomount"]["commit"][:8]'))"
+  nomount_line="built into the kernel ($(read_json '["nomount"]["release"]') @ $(read_json '["nomount"]["commit"]'))"
+  nomount_short="built-in ($(read_json '["nomount"]["release"]') @ $(read_json '["nomount"]["commit"][:8]'))"
   # The NoMount module (nm tool, scripts, WebUI) made for this kernel: it must
   # be from the commit built into the kernel and carry this kernel's ID.
   [[ -s "${NM_ZIP:-}" ]] || { echo "NM_ZIP: the NoMount module for this kernel is missing (scripts/build_nomount.sh)" >&2; exit 1; }
