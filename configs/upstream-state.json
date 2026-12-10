@@ -1,6 +1,6 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-12-09T23:05:29Z",
+  "checked": "2026-12-10T13:02:42Z",
   "sources": {
     "aigis": {
       "commit": "b5dd8e5188f9716fcdd71f5f8333f91bce4fb026",
@@ -36,12 +36,12 @@
       "path": "Patches/Patch/susfs_patch_to_4.14.patch"
     },
     "nomount": {
-      "commit": "6849f00a342b80338fb4398765f75f014dbcd557",
-      "date": "2026-11-21T14:17:41Z",
-      "subject": "kernel: resolve virtual backing paths (#129)",
-      "name": "NoMount",
+      "commit": "dcd77d03e9912f397a586d7da81694d1628f170e",
+      "date": "2026-11-19T19:26:25Z",
+      "subject": "nomount: bump the version from v2.3.0 to v2.3.1",
+      "name": "NoMount v2.3.1",
       "repo": "https://github.com/maxsteeel/nomount",
-      "branch": "master"
+      "branch": "releases"
     }
   },
   "history": [
