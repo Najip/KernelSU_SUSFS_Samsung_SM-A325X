@@ -1766,7 +1766,7 @@
         !running && b.BENCH_RESULT === "1" ? ksuExec(SCRIPT + "bench result") : Promise.resolve({ stdout: "" })
       ]).then(function (out) {
         renderBench(b, out[0].stdout, out[1].stdout);
-        if (running) benchTimer = setTimeout(loadBench, 3000);
+        benchTimer = running ? setTimeout(loadBench, 3000) : null;
       });
     });
   }
@@ -1950,7 +1950,7 @@
       var running = h.HC_STATE === "running";
       heatLast = h;
       renderHeat(h, running ? (parts[1] || "") : undefined);
-      if (running) heatTimer = setTimeout(loadHeat, HEAT_POLL); else heatLoadOut(h);
+      if (running) heatTimer = setTimeout(loadHeat, HEAT_POLL); else { heatTimer = null; heatLoadOut(h); }
     });
   }
   // Browser preview: the check before, during and after.
@@ -2568,7 +2568,26 @@
     });
   });
   // Back from Settings or the notification: show where the test is.
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadBench(); loadHeat(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadBench(); loadHeat(); planSync(); } });
+
+  // The companion app can set the plan too (the module carries it out, see
+  // app_ctl.sh). So that this page shows the same plan as the app: when the
+  // page is looked at, it asks every few seconds which plan is in use, and
+  // loads everything again only when that changed. Only on a kernel where
+  // the app's requests reach the module, and not during a plan test or heat
+  // guard check (those set plans of their own and measure the phone).
+  var planSyncBusy = false;
+  function planSync() {
+    if (planSyncBusy || document.hidden || !hasBridge() || st.APPCTL !== "on" || benchTimer || heatTimer) return;
+    if (document.querySelector(".overlay.show")) return;
+    planSyncBusy = true;
+    ksuExec(SCRIPT + "planis").then(function (res) {
+      planSyncBusy = false;
+      var now = res.stdout.trim();
+      if (res.errno === 0 && now && st.PLAN && now !== st.PLAN) load();
+    });
+  }
+  setInterval(planSync, 4000);
 
   document.getElementById("heatStartBtn").addEventListener("click", function () {
     if (!hasBridge()) { heatDemo = demoHeat("running"); loadHeat(); return; }

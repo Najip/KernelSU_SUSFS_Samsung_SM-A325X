@@ -5,6 +5,7 @@
 #
 #   companion.sh status            KEY=VALUE lines for the WebUI
 #   companion.sh plan <name>       default | battery | balanced | performance | ultra | custom
+#   companion.sh planis            prints the plan in use
 #   companion.sh custom <key> <v>  one value of the Custom plan (see custom_keys below)
 #   companion.sh set <key> <value> one Advanced setting (see adv_keys below)
 #   companion.sh lumi <cmd>        LumiROM 9 tuning: status|set|compile|apps|off|on (see lumi_*)
@@ -2078,6 +2079,10 @@ case "$1" in
     snapshot_defaults
     apply_plan "$2" || exit 1
     echo "ok" ;;
+  planis)
+    # The plan in use, and nothing else: the page asks this now and then to
+    # notice a plan that the companion app has set.
+    cfg_get plan default ;;
   set)
     kernel_ok || { echo "refused: $kernel_reason" >&2; exit 2; }
     adv_valid "$2" "$3" || { echo "bad value: $2 $3" >&2; exit 1; }
