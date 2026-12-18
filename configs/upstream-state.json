@@ -1,6 +1,6 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-12-17T20:17:16Z",
+  "checked": "2026-12-18T03:58:03Z",
   "sources": {
     "aigis": {
       "commit": "b5dd8e5188f9716fcdd71f5f8333f91bce4fb026",
@@ -36,15 +36,35 @@
       "path": "Patches/Patch/susfs_patch_to_4.14.patch"
     },
     "nomount": {
-      "commit": "dcd77d03e9912f397a586d7da81694d1628f170e",
-      "date": "2026-11-19T19:26:25Z",
-      "subject": "nomount: bump the version from v2.3.0 to v2.3.1",
-      "name": "NoMount v2.3.1",
+      "commit": "950d2ca6193d26fcd460e39397c31758e04d06ae",
+      "date": "2026-12-17T23:36:02Z",
+      "subject": "nomount: bump the version from v2.3.1 to v2.4.0",
+      "name": "NoMount v2.4.0",
       "repo": "https://github.com/maxsteeel/nomount",
       "branch": "releases"
     }
   },
   "history": [
+    {
+      "found": "2026-12-18T03:58:03Z",
+      "changed": [
+        "nomount"
+      ],
+      "commits": {
+        "nomount": "950d2ca6193d26fcd460e39397c31758e04d06ae"
+      },
+      "build": {
+        "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50221087772",
+        "plan": {
+          "aigis-bakasu": {
+            "mode": "kernel"
+          },
+          "aigis-xxksu": {
+            "mode": "kernel"
+          }
+        }
+      }
+    },
     {
       "found": "2026-12-17T20:17:16Z",
       "changed": [
@@ -587,8 +607,8 @@
   ],
   "files": {
     "aigis-bakasu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50148175333",
-      "date": "2026-12-17T20:17:20Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50221087772",
+      "date": "2026-12-18T03:58:06Z"
     },
     "aigis-bakasu-nomount": {
       "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
@@ -599,13 +619,13 @@
       "date": "2026-12-09T23:05:32Z"
     },
     "aigis-xxksu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50148175333",
-      "date": "2026-12-17T20:17:20Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50221087772",
+      "date": "2026-12-18T03:58:06Z"
     }
   },
   "last_build": {
-    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50148175333",
-    "date": "2026-12-17T20:17:20Z",
+    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50221087772",
+    "date": "2026-12-18T03:58:06Z",
     "plan": {
       "aigis-bakasu": {
         "mode": "kernel"
