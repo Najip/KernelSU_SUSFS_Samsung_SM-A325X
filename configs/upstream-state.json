@@ -1,6 +1,6 @@
 {
   "note": "Saved by the Upstream check workflow. Newest commit seen of each watched source.",
-  "checked": "2026-12-20T14:04:17Z",
+  "checked": "2026-12-22T15:34:02Z",
   "sources": {
     "aigis": {
       "commit": "b5dd8e5188f9716fcdd71f5f8333f91bce4fb026",
@@ -11,9 +11,9 @@
       "branch": "bpf-5.15-legion"
     },
     "bakasu": {
-      "commit": "fa2d5e6d9b12ad1afea5e3c36463aca3ef6b42cd",
-      "date": "2026-12-20T09:19:46Z",
-      "subject": "manager: update translations from Weblate (#721)",
+      "commit": "ed005f8dd0eef218ec2b8b7f06a22004797a9c09",
+      "date": "2026-12-22T13:27:21Z",
+      "subject": "ksud: Update Rust crate zip to v9 (#718)",
       "name": "BakaSU",
       "repo": "https://github.com/Baka-SU/BakaSU",
       "branch": "main"
@@ -45,6 +45,27 @@
     }
   },
   "history": [
+    {
+      "found": "2026-12-22T15:34:02Z",
+      "changed": [
+        "bakasu"
+      ],
+      "commits": {
+        "bakasu": "ed005f8dd0eef218ec2b8b7f06a22004797a9c09"
+      },
+      "build": {
+        "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/51097331977",
+        "plan": {
+          "aigis-bakasu": {
+            "mode": "kernel"
+          },
+          "aigis-xxksu": {
+            "mode": "reuse",
+            "run": "50634965130"
+          }
+        }
+      }
+    },
     {
       "found": "2026-12-20T14:04:17Z",
       "changed": [
@@ -670,8 +691,8 @@
   ],
   "files": {
     "aigis-bakasu-kernel": {
-      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50634965130",
-      "date": "2026-12-20T14:04:20Z"
+      "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/51097331977",
+      "date": "2026-12-22T15:34:06Z"
     },
     "aigis-bakasu-nomount": {
       "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/48427001263",
@@ -687,15 +708,15 @@
     }
   },
   "last_build": {
-    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/50634965130",
-    "date": "2026-12-20T14:04:20Z",
+    "run": "https://github.com/Najip/KernelSU_SUSFS_Samsung_SM-A325X/actions/runs/51097331977",
+    "date": "2026-12-22T15:34:06Z",
     "plan": {
       "aigis-bakasu": {
         "mode": "kernel"
       },
       "aigis-xxksu": {
         "mode": "reuse",
-        "run": "50530094861"
+        "run": "50634965130"
       }
     }
   }
